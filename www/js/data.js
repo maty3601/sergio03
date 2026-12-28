@@ -91,16 +91,17 @@ const SAY = {
   enterrador: ['Es el dueño del local, {n}. Cuando tiemble el suelo, CORRE.', '¡Debajo! ¡Está debajo!'], abadesa: ['A la luz no se mueve. Enciende los braseros con tu fuego.', '¡Los apagó! ¡Enciende uno!'],
   primero: ['No... Él no. {n}, no lo escuches.', 'Lleva mi... lleva una vela. Qué casualidad.'], bosswin: ['Ganaste. Estoy tan sorprendida como tú.'],
   door: ['Puerta azul: te vas con todo. Escalera: sigues conmigo.'], spare: ['Esto ya lo viví.', 'Aquí abajo todo me suena.'],
+  perfect: ['Eso fue... ¿a propósito?', 'Bloqueo perfecto. Voy a fingir que no lo vi.', 'Mira, sabe usar los brazos.'],
   storm: ['Llueve. Encantador. Soy una VELA.']
 };
 const DEATHS = {
   oscuridad: ['La vela se apagó. Algo te encontró.', 'Última frase de la vela: «te lo dije».'],
   golpe: ['{e} apagó la vela.', '{e} te dejó a oscuras.'],
 };
-const TUTOR = [
-  { t: .6, s: 'Arrastra el dedo y caminas. Hasta ahí llegas, supongo.' },
-  { t: 7, s: 'El arma golpea sola. Tú solo acércate y finge valor.' },
-  { t: 14, s: 'Un toque corto y escupo fuego. Me cuesta cera, así que apunta bien.' },
-  { t: 22, s: 'Mis chispas se van hacia la escalera. Es corriente de aire, no magia.' },
-  { t: 30, s: 'Si ves cabos de vela, tráelos. Son mi cintura.' }];
+const TUTOR = [                                    // el juego se detiene hasta que las lees
+  { t: 1.5, s: 'Arrastra el dedo y caminas. Hasta ahí llegas, supongo. El arma golpea sola cuando te acercas.' },
+  { t: 9, s: 'Si ves un «!» rojo, alguien va a golpear. Desliza el dedo rápido o pulsa Esquivar: mientras ruedas, nada te toca.' },
+  { t: 17, s: '¿No quieres rodar? Mantén pulsado Bloquear. Si lo haces justo antes del golpe, lo dejas aturdido.' },
+  { t: 25, s: 'Un toque corto, o el botón Fuego, y escupo una llamarada. Me cuesta cera, así que apunta bien.' },
+  { t: 34, s: 'Mis chispas se van hacia la escalera. Es corriente de aire, no magia. Y si ves cabos de vela, tráelos: son mi cintura.' }];
 const MOOD = { normal: '(-_¬)', susto: '(O_O)', enojo: '(>_<)', feliz: '(^_-)', triste: '(;_;)' };

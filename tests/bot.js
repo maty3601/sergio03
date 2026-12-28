@@ -6,7 +6,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   p.on('pageerror', e => errs.push(e.stack)); await p.addInitScript(() => { window.requestAnimationFrame = () => 0; });
   await p.goto('file://' + path.resolve(__dirname, '../www/index.html'));
   const r = await p.evaluate(([from, n, gear]) => {
-    const G = GAME, res = []; if (gear) gear.split(',').forEach((g, i) => SAVE.usa[Object.keys(KINDS)[i]] = g); SAVE.tutor = 1;
+    const G = GAME, res = []; if (gear) gear.split(',').forEach((g, i) => SAVE.usa[Object.keys(KINDS)[i]] = g); SAVE.tutor2 = 1;
     const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
     for (let k = 0; k < n; k++) {
       G.start(from); let t = 0, path = null, pt = 0, stuck = 0, tgt, lx = 0, ly = 0, floors = [], fl = G.floor, ft = 0, hurt = {}, lw = G.P.wax;
@@ -20,7 +20,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
         else if (f && f[0] < 15) { dx -= (f[1].x - P.x) / f[0] * .9; dy -= (f[1].y - P.y) / f[0] * .9; }
         G.input.x = dx; G.input.y = dy; G.input.blaze = !!(P.leech || (foes.filter(q => q[0] < 28).length > 1 || (f && f[0] < 22 && f[1].st === 'rush')) && P.wax > 25 && Math.random() < .12);
         if (Math.abs(P.x - lx) + Math.abs(P.y - ly) < .05) { if (++stuck > 40) { P.kx = (Math.random() - .5) * 200; P.ky = (Math.random() - .5) * 200; stuck = 0; } } else stuck = 0; lx = P.x; ly = P.y;
-        if (G.tax && G.gold > 10) G.pay(); lw = P.wax; G.tick(1 / 30); if (lw - P.wax > 3 && P.hurt > .25) hurt[G.cause] = (hurt[G.cause] || 0) + 1; t += 1 / 30;
+        if (f && f[0] < 26 && ((f[1].st === 'swing' && f[1].t < .2) || f[1].st === 'rush') && Math.random() < .25) G.input.dodge = { x: -dy, y: dx }; if (G.tax && G.gold > 10) G.pay(); lw = P.wax; G.tick(1 / 30); if (lw - P.wax > 3 && P.hurt > .25) hurt[G.cause] = (hurt[G.cause] || 0) + 1; t += 1 / 30;
         if (!isFinite(P.x + P.wax)) throw Error('NaN');
       }
       res.push({ fin: UI.open, piso: G.floor, t: Math.round(t), oro: G.gold, v: G.kills, pisos: floors.join(','), jefe: G.boss ? G.boss.hp + '/' + G.boss.max : '', golpes: JSON.stringify(hurt) });

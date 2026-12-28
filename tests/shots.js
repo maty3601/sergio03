@@ -7,7 +7,7 @@ const { chromium, devices } = require('playwright'); const path = require('path'
   await p.goto('file://' + path.resolve(__dirname, '../www/index.html')); await p.waitForTimeout(2500);
   const s = n => p.screenshot({ path: `${out}/${n}.png` }); await s('portada');
   for (const f of [1, 3, 5, 6, 7, 9, 10]) {
-    await p.evaluate(f => { UI.hide(); GAME.start(f); GAME.L.seen.fill(1); const P = GAME.P, L = GAME.L; let i = 0; if (!L.boss) for (const k of ['acechador', 'muerto', 'monja', 'recaudador'].slice(0, 3)) { const e = GAME.foe(k, P.x + [-17, 17, 2][i], P.y + [-4, 2, 16][i++]); e.stun = 99; e.see = 1; L.foes.push(e); } else { P.x = 155; P.y = 160; } }, f);
+    await p.evaluate(f => { SAVE.tutor2 = 1; UI.hide(); GAME.start(f); GAME.L.seen.fill(1); const P = GAME.P, L = GAME.L; let i = 0; if (!L.boss) for (const k of ['acechador', 'muerto', 'monja', 'recaudador'].slice(0, 3)) { const e = GAME.foe(k, P.x + [-17, 17, 2][i], P.y + [-4, 2, 16][i++]); e.stun = 99; e.see = 1; L.foes.push(e); } else { P.x = 155; P.y = 160; } }, f);
     await p.waitForTimeout(2600); await s('piso' + f);
   }
   console.log('atlas', await p.evaluate(() => ART.used), 'errores', errs.length, errs.slice(0, 5).join('\n')); await b.close();

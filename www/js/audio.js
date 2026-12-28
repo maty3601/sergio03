@@ -48,6 +48,7 @@ const SND = (() => {
   const FX = {
     blaze: t => { hiss(t, .55, 260, 1900, .7); tone(130, t, .4, 'sawtooth', .16, [sfx], 48); },
     swing: t => hiss(t, .1, 1500, 3600, .12), hit: t => { tone(210, t, .11, 'square', .13, [sfx], 80); hiss(t, .07, 900, 400, .25); },
+    block: t => { tone(880, t, .16, 'square', .09, [sfx], 420); tone(1320, t, .3, 'triangle', .12, [sfx]); hiss(t, .06, 3000, 1500, .3); },
     hurt: t => { tone(150, t, .35, 'sawtooth', .28, [sfx], 45); hiss(t, .25, 700, 160, .5); },
     coin: t => { tone(1180, t, .09, 'square', .05, [sfx]); tone(1760, t + .06, .16, 'square', .05, [sfx]); },
     cabo: t => [523, 659, 880].forEach((f, i) => tone(f, t + i * .07, .28, 'triangle', .14, [sfx])),
