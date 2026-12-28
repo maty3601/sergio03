@@ -6,7 +6,7 @@ Juego de fantasía oscura para Android dibujado con letras de colores. Llevas a 
 - `www/`: el juego. Se abre con `www/index.html`, sin instalar ni compilar nada.
   - `js/gl.js` luz, sombras y resplandor (WebGL 2); `js/art.js` figuras; `js/data.js` objetos, enemigos y frases.
   - `js/level.js` pisos; `js/game.js` partida; `js/ui.js` menús y controles; `js/audio.js` música y efectos.
-- `android/`: aplicación que incluye `www/`. Se compila con `gradle assembleRelease` (JDK 17 o superior y SDK de Android 35).
+- `android/`: aplicación que incluye `www/`. `bash android/compilar.sh` crea `android/build/la-ultima-vela.apk` (JDK 17 o superior y SDK de Android en `ANDROID_HOME`). También hay archivos de Gradle para abrirlo en Android Studio, aún sin probar.
 - `tests/`: pruebas con Playwright. `node tests/ui.js` revisa menús y controles; `sh tests/bots.sh` juega partidas aceleradas.
 
 Para cambiar precios, daño, vida o frases basta con editar `www/js/data.js`.
