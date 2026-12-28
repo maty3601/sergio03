@@ -1,0 +1,109 @@
+// Menús, marcador, controles y arranque.
+'use strict';
+const UI = (() => {
+  const U = { open: null }, $ = i => document.getElementById(i), A = SAVE.aj; let sayTm, typeTm, toastTm, tab = 'arma', back = null, wipe = 0;
+  const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), mmss = s => `${s / 60 | 0}:${String(s % 60 | 0).padStart(2, '0')}`;
+
+  // ---------- Marcador ----------
+  let hw = -1, hg = -1;
+  U.hud = (w, m, g, f) => {
+    w = Math.max(0, w); const n = Math.ceil(w / m * 20), s = Math.ceil(w); if (s !== hw) { hw = s; $('bar').innerHTML = `<i>${'#'.repeat(n)}</i>${'.'.repeat(20 - n)}`; $('secs').textContent = mmss(Math.max(0, s)); $('hud').classList.toggle('low', w / m < .25); }
+    if (g !== hg) { hg = g; $('gold').textContent = '$' + g; } if ($('lvl').textContent !== 'Piso ' + f) $('lvl').textContent = 'Piso ' + f;
+  };
+  U.say = (s, mood) => {
+    clearTimeout(sayTm); clearInterval(typeTm); $('face').textContent = MOOD[mood] || MOOD.normal; const t = $('line'); let i = 0; t.textContent = ''; $('say').classList.add('on'); $('say').setAttribute('aria-label', s);
+    typeTm = setInterval(() => { i += 2; t.textContent = s.slice(0, i); if (i % 6 === 0) SND.play('murmur'); if (i >= s.length) clearInterval(typeTm); }, 34); sayTm = setTimeout(() => $('say').classList.remove('on'), 2600 + s.length * 55);
+  };
+  U.hush = () => $('say').classList.remove('on');
+  U.toast = s => { clearTimeout(toastTm); $('toast').textContent = s; $('toast').classList.add('on'); toastTm = setTimeout(() => $('toast').classList.remove('on'), 2600); };
+  U.floor = (f, n) => U.toast(`Piso ${f}: ${n}`);
+  U.boss = (n, f) => { $('boss').hidden = !n; if (n) { $('bn').textContent = n; const k = Math.ceil(f * 26); $('bb').textContent = '='.repeat(k) + ' '.repeat(26 - k); } };
+  U.tax = c => { $('tax').hidden = !c; if (c) { const no = GAME.gold < c; $('tax').textContent = no ? `Pide $${c} y no te alcanza` : `Pagar $${c}`; $('tax').disabled = no; } };
+
+  // ---------- Pantallas ----------
+  const btn = (act, txt, cls = '') => `<button data-a="${act}" class="${cls}">${txt}</button>`;
+  const head = t => `<header><h2>${t}</h2>${btn('volver', 'Volver', 'sm')}</header>`;
+  const step = (k, n, v) => `<div class="row"><span>${n}</span><div class="stp">${btn('menos:' + k, '-', 'sq')}<b>${'|'.repeat(v)}<u>${'|'.repeat(10 - v)}</u></b>${btn('mas:' + k, '+', 'sq')}</div></div>`;
+  const tog = (k, n) => `<div class="row"><span>${n}</span>${btn('tog:' + k, A[k] ? '[x] Sí' : '[ ] No', 'sm' + (A[k] ? ' on' : ''))}</div>`;
+  const opt = (k, n, o) => `<div class="row col"><span>${n}</span><div class="seg">${o.map(([v, t]) => btn(`set:${k}:${v}`, t, 'sm' + (String(A[k]) === String(v) ? ' on' : ''))).join('')}</div></div>`;
+  const V = {
+    inicio: () => {
+      const sc = SAVE.atajos.length > 1 ? `<div class="seg">${SAVE.atajos.map(f => btn('desde:' + f, f === 11 ? 'Infinito' : 'Piso ' + f, 'sm' + (SAVE.inicio === f ? ' on' : ''))).join('')}</div>` : '';
+      return `<div class="home">${sc}${btn('jugar', 'Bajar a la cripta', 'big')}<div class="tri">${btn('ver:tienda', `Tienda <em>$${SAVE.oro}</em>`)}${btn('ver:bestiario', 'Bestiario')}${btn('ver:ajustes', 'Ajustes')}</div><p class="small">${DIF[A.dif].n}${SAVE.record ? ` · Récord: piso ${SAVE.record}` : ''}${SAVE.fin.ocupar || SAVE.fin.liberar ? ` · Finales: ${+!!SAVE.fin.ocupar + +!!SAVE.fin.liberar} de 2` : ''}</p></div>`;
+    },
+    tienda: () => `${head('Tienda')}<p class="purse">Tienes <b>$${SAVE.oro}</b></p><div class="seg tabs">${Object.entries(KINDS).map(([k, n]) => btn('tab:' + k, n, 'sm' + (tab === k ? ' on' : ''))).join('')}</div><ul class="list">${ITEMS[tab].map(i => {
+      const own = SAVE.tengo.includes(i.id), on = SAVE.usa[tab] === i.id;
+      return `<li class="${on ? 'sel' : ''}"><div><h3>${i.n}</h3><p>${i.d}</p></div>${on ? '<span class="tag">Puesto</span>' : own ? btn('usar:' + i.id, 'Usar', 'sm') : btn('comprar:' + i.id, '$' + i.p, 'sm buy' + (SAVE.oro < i.p ? ' poor' : ''))}</li>`;
+    }).join('')}</ul>`,
+    bestiario: () => `${head('Bestiario')}<ul class="list">${Object.entries(FOES).map(([k, f]) => SAVE.visto[k] ? `<li class="beast"><canvas data-k="${k}"></canvas><div><h3>${f.n}</h3><p>${f.d}</p><p class="q">${f.q}</p><p class="small">Vencidos: ${SAVE.muertes[k] || 0}</p></div></li>` : `<li class="beast off"><pre>  .-.\n (o o)\n  |?|</pre><div><h3>Sin descubrir</h3><p>Ilumínalo para anotarlo aquí.</p></div></li>`).join('')}</ul>`,
+    ajustes: () => `${head('Ajustes')}<div class="set">${opt('dif', 'Dificultad', DIF.map((d, i) => [i, d.n]))}${step('musica', 'Música', A.musica)}${step('efectos', 'Efectos', A.efectos)}${tog('vibra', 'Vibración')}${step('brillo', 'Brillo', A.brillo)}${tog('parpadeo', 'Parpadeo y temblor')}${opt('calidad', 'Calidad', [['auto', 'Automática'], ['alta', 'Máxima'], ['ahorro', 'Ahorro']])}${opt('control', 'Control', [['libre', 'Libre'], ['fijo', 'Joystick fijo']])}${tog('zurdo', 'Modo zurdo')}${step('sens', 'Sensibilidad', A.sens)}<p class="small">${A.control === 'libre' ? 'Arrastra en cualquier parte para caminar. Un toque corto lanza la llamarada.' : 'Joystick a un lado y botón de fuego al otro. El modo zurdo los intercambia.'} La dificultad cambia en la próxima partida.</p>${GAME.mode === 'pause' ? '' : btn('borrar', wipe ? 'Tocar otra vez para borrar todo' : 'Borrar partida', 'danger')}</div>`,
+    pausa: () => `<div class="mid"><h2>Pausa</h2><p>${esc(GAME.nick)}, la vela agradece el descanso.</p>${btn('seguir', 'Seguir', 'big')}${btn('ver:ajustes', 'Ajustes')}${btn('rendir', 'Abandonar partida', 'danger')}<p class="small">Si abandonas, salvas la mitad: $${Math.floor(GAME.gold / 2)}.</p></div>`,
+    fin: d => `<div class="mid"><h2>${d.how === 'escape' ? 'Saliste con vida' : 'Se apagó la vela'}</h2><p>${d.how === 'escape' ? 'La vela sostiene que fue gracias a ella.' : d.cause ? pick(DEATHS.golpe).replace('{e}', esc(d.cause)) : pick(DEATHS.oscuridad)}</p>
+      <dl><div><dt>Piso</dt><dd>${d.floor}</dd></div><div><dt>Tiempo</dt><dd>${mmss(d.time)}</dd></div><div><dt>Vencidos</dt><dd>${d.kills}</dd></div><div><dt>Salvaste</dt><dd class="g">$${d.keep}${d.how === 'escape' ? '' : `<small> de $${d.gold}</small>`}</dd></div></dl>${btn('jugar', 'Otra vez', 'big')}${btn('ver:tienda', `Tienda <em>$${SAVE.oro}</em>`)}${btn('casa', 'Portada')}</div>`,
+    final: () => `<div class="mid story"><h2>El Primer Ladrón cae</h2><p>Al deshacerse deja una vela azul, y la tuya se queda callada por primera vez.</p><p>«Yo también bajé con una pala y un saco. Cuando llegué aquí, alguien tenía que alumbrar al siguiente. Ese alguien fui yo.»</p><p>«Ahora te toca elegir, ${esc(GAME.nick)}. Y no te lo digo con sarcasmo.»</p>${btn('final:ocupar', 'Ocupar su lugar', 'big')}${btn('final:liberar', 'Apagarla y liberarla', 'big')}</div>`,
+    ocupar: () => `<div class="mid story"><h2>Ahora ardes tú</h2><p>La cera te sube por los pies. No duele. La vela, que ya no es vela, se sacude el polvo y se echa tu saco al hombro.</p><p>«Gracias», dice, y sube la escalera sin mirar atrás.</p><p>Mucho después, alguien nuevo baja con una pala. Tropieza en el primer escalón.</p><p>Suspiras. Ya tienes un par de cosas que decirle.</p>${fin()}</div>`,
+    liberar: () => `<div class="mid story"><h2>Buenas noches</h2><p>«Vas a tener que subir a oscuras», dice. «Diez pisos. Sin mí.»</p><p>«Lo sé.»</p><p>«Eres idiota.» Una pausa. «Gracias.»</p><p>Soplas. Entre el humo, por un momento, hay alguien de pie con una pala y una sonrisa torcida.</p><p>Subes a tientas. Nada te ataca. En lo oscuro, todos se han quitado el sombrero.</p>${fin()}</div>`
+  };
+  const fin = () => `<p class="small">Se abrió el descenso infinito. Salvaste todo tu tesoro.</p>${btn('casa', 'Volver a la portada', 'big')}`;
+  U.show = (n, d) => {
+    const s = $('scr'); s.innerHTML = V[n](d); s.dataset.v = n; s.hidden = false; s.scrollTop = 0; U.open = n === 'inicio' ? null : n; $('hud').hidden = $('ctl').hidden = true; if (n !== 'pausa') U.hush(); layout();
+    s.querySelectorAll('canvas[data-k]').forEach(c => portrait(c, c.dataset.k));
+  };
+  U.hide = () => { $('scr').hidden = true; U.open = null; $('hud').hidden = false; layout(); };
+  const redraw = () => { const y = $('scr').scrollTop, n = $('scr').dataset.v; const q = document.activeElement && document.activeElement.dataset.a; U.show(n); $('scr').scrollTop = y; if (q) { const b = [...$('scr').querySelectorAll('button')].find(b => b.dataset.a === q); if (b) b.focus({ preventScroll: true }); } };
+  // retrato en letras para el bestiario
+  function portrait(c, k) {
+    const n = { ladrona: 'sombra', primero: 'primer', mimico: 'cofre' }[k] || k, s = ART.S[n][0][k === 'mimico' ? 3 : k === 'acechador' ? 4 : 0], w = 7, h = 12, ey = ART.S[n + 'Ojos'], x = c.getContext('2d'); c.width = s.w * w; c.height = s.h * h; x.font = '700 11.6px ui-monospace,Menlo,Consolas,"DejaVu Sans Mono","Droid Sans Mono",monospace';
+    for (const [q, tint] of [[s], ey && k !== 'acechador' ? [ey[0][0], '#ff9a3c'] : [null]]) if (q) for (let j = 0; j < q.h; j++) for (let i = 0; i < q.w; i++) { const o = ((q.v + j) * 1024 + q.u + i) * 4, d = ART.data, g = (d[o + 3] & 127); if (!g) continue; x.fillStyle = tint || `rgb(${d[o] * .22},${d[o + 1] * .2},${d[o + 2] * .22})`; if (!tint) x.fillRect(i * w, j * h, w, h); x.fillStyle = tint || `rgb(${d[o]},${d[o + 1]},${d[o + 2]})`; x.fillText(String.fromCharCode(g + 31), i * w, j * h + 9.5); }
+  }
+
+  // ---------- Botones ----------
+  const kindOf = id => Object.keys(ITEMS).find(k => ITEMS[k].some(i => i.id === id));
+  function act(a) {
+    const [k, p, q] = a.split(':'); SND.start(); if (k !== 'comprar') SND.play('ui'); if (k !== 'borrar') wipe = 0;
+    switch (k) {
+      case 'jugar': U.hide(); GAME.start(SAVE.inicio); break; case 'desde': SAVE.inicio = +p; SAVE.save(); redraw(); break;
+      case 'ver': back = $('scr').dataset.v; if (back === 'fin') back = 'inicio'; U.show(p); break; case 'volver': if (back === 'pausa') U.show('pausa'); else { if (GAME.mode !== 'title') GAME.title(); U.show('inicio'); } break;
+      case 'casa': GAME.title(); U.show('inicio'); break; case 'seguir': GAME.pause(false); break; case 'rendir': GAME.cause = 'La cobardía'; GAME.finish('muerte'); break;
+      case 'tab': tab = p; redraw(); break; case 'usar': SAVE.usa[kindOf(p)] = p; SAVE.save(); redraw(); break;
+      case 'comprar': { const i = ITEMS[tab].find(i => i.id === p); if (SAVE.oro < i.p) { SND.play('no'); U.toast(`Te faltan $${i.p - SAVE.oro}`); break; } SAVE.oro -= i.p; SAVE.tengo.push(p); SAVE.usa[tab] = p; SAVE.save(); SND.play('buy'); redraw(); break; }
+      case 'menos': case 'mas': A[p] = Math.max(p === 'sens' || p === 'brillo' ? 1 : 0, Math.min(10, A[p] + (k === 'mas' ? 1 : -1))); applySet(); break; case 'tog': A[p] = !A[p]; if (p === 'vibra' && A.vibra && navigator.vibrate) navigator.vibrate(40); applySet(); break; case 'set': A[p] = p === 'dif' ? +q : q; applySet(); break;
+      case 'borrar': if (!wipe) { wipe = 1; redraw(); } else { wipe = 0; SAVE.wipe(); GAME.title(); U.show('inicio'); U.toast('Partida borrada'); } break;
+      case 'final': SAVE.fin[p] = 1; SAVE.save(); SND.play(p === 'liberar' ? 'out' : 'win'); U.show(p); break;
+    }
+  }
+  function applySet() { SAVE.save(); SND.volume(A.musica / 10, A.efectos / 10); GAME.quality(); redraw(); }
+
+  // ---------- Controles ----------
+  const IN = GAME.input, keys = {}; let stick = null, sx = 0, sy = 0, t0 = 0, moved = 0; const taps = {};
+  const layout = () => { const f = A.control === 'fijo' && !$('hud').hidden; $('ctl').hidden = !f; document.body.classList.toggle('left', A.zurdo); };
+  const ring = (x, y, on) => { const r = $('ring'); r.classList.toggle('on', on); r.style.transform = `translate(${x - 52}px,${y - 52}px)`; };
+  const reach = () => 62 - A.sens * 4;
+  function drive(x, y) { let dx = x - sx, dy = y - sy; const d = Math.hypot(dx, dy), r = reach(); moved = Math.max(moved, d); if (d > r * 1.5 && A.control === 'libre') { sx = x - dx / d * r * 1.5; sy = y - dy / d * r * 1.5; ring(sx, sy, true); } const k = Math.min(1, d / r); if (moved > 9) { IN.x = d ? dx / d * k : 0; IN.y = d ? dy / d * k : 0; } $('knob').style.transform = `translate(${d ? dx / d * Math.min(d, 40) : 0}px,${d ? dy / d * Math.min(d, 40) : 0}px)`; }
+  const pad = $('gl');
+  pad.addEventListener('pointerdown', e => {
+    if (GAME.mode !== 'play') return; SND.start(); e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch (x) { }
+    if (stick === null) {
+      if (A.control === 'fijo') { const cx = A.zurdo ? innerWidth - 84 : 84, cy = innerHeight - 110; if (Math.hypot(e.clientX - cx, e.clientY - cy) > 95) { IN.blaze = true; return; } sx = cx; sy = cy; } else { sx = e.clientX; sy = e.clientY; }
+      stick = e.pointerId; t0 = e.timeStamp; moved = 0; $('knob').style.transform = ''; ring(sx, sy, true); if (A.control === 'fijo') { moved = 20; drive(e.clientX, e.clientY); }
+    } else taps[e.pointerId] = 1, IN.blaze = true;
+  });
+  pad.addEventListener('pointermove', e => { if (e.pointerId === stick) drive(e.clientX, e.clientY); });
+  const up = e => { if (e.pointerId === stick) { if (A.control === 'libre' && moved < 10 && e.timeStamp - t0 < 320 && e.type === 'pointerup') IN.blaze = true; stick = null; IN.x = IN.y = 0; ring(sx, sy, false); } delete taps[e.pointerId]; };
+  pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
+  const KM = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' };
+  const key = (e, v) => { if (e.code === 'Escape' && v) { U.back(); return; } if (GAME.mode !== 'play') return; if (e.code === 'Space') { e.preventDefault(); if (v && !e.repeat) IN.blaze = true; return; } const k = KM[e.code]; if (!k) return; e.preventDefault(); keys[k] = v; IN.x = (keys.r ? 1 : 0) - (keys.l ? 1 : 0); IN.y = (keys.d ? 1 : 0) - (keys.u ? 1 : 0); };
+  addEventListener('keydown', e => key(e, true)); addEventListener('keyup', e => key(e, false));
+  // botón atrás de Android: devuelve true si el juego lo usó
+  U.back = () => { const v = $('scr').hidden ? null : $('scr').dataset.v; if (GAME.mode === 'play') { GAME.pause(true); return true; } if (v === 'pausa') { GAME.pause(false); return true; } if (['tienda', 'bestiario', 'ajustes'].includes(v)) { act('volver'); return true; } if (v === 'fin' || v === 'ocupar' || v === 'liberar') { act('casa'); return true; } return v === 'final'; };
+  U.sleep = z => { if (z) { GAME.pause(true); SND.hold(true); } else SND.hold(false); };
+
+  U.boot = () => {
+    if (!GFX.init($('gl'))) { $('load').textContent = 'Este dispositivo no permite WebGL 2, que el juego necesita para dibujar la luz.'; return; }
+    ART.build(); $('load').remove(); SND.volume(A.musica / 10, A.efectos / 10); GAME.quality(); GAME.title(); U.show('inicio'); requestAnimationFrame(GAME.frame);
+    document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) act(b.dataset.a); }); $('pause').onclick = () => GAME.pause(true); $('tax').onclick = () => GAME.pay(); $('fire').onpointerdown = e => { e.preventDefault(); IN.blaze = true; };
+    let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(GFX.resize, 120); }); document.addEventListener('visibilitychange', () => U.sleep(document.hidden));
+    $('gl').addEventListener('webglcontextlost', e => { e.preventDefault(); }); $('gl').addEventListener('webglcontextrestored', () => location.reload()); document.addEventListener('contextmenu', e => e.preventDefault());
+  };
+  return U;
+})();
