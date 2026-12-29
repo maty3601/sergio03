@@ -3,7 +3,7 @@
 # Necesita JDK 17+, y ANDROID_HOME con platforms;android-35 y build-tools;34.0.0
 set -euo pipefail
 cd "$(dirname "$0")"; B="$ANDROID_HOME/build-tools/34.0.0"; J="$ANDROID_HOME/platforms/android-35/android.jar"; S=app/src/main
-T=$(mktemp -d); O=build; mkdir -p "$O" "$T/clases"
+T=$(mktemp -d); O=build; mkdir -p "$O" "$T/clases"; rm -f "$O/la-ultima-vela.apk"
 v() { grep -oP "$1 '?\K[^';]+" app/build.gradle | head -1; }
 sed "s|<manifest |<manifest package=\"com.laultimavela\" |" $S/AndroidManifest.xml > "$T/AndroidManifest.xml"
 "$B/aapt2" compile --dir $S/res -o "$T/res.zip"

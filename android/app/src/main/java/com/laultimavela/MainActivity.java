@@ -24,9 +24,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);                 // partida guardada
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setTextZoom(100);
-        web.setWebViewClient(new WebViewClient() {     // si el sistema mata el motor web, se vuelve a abrir en vez de cerrarse
-            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { recreate(); return true; }
-        });
+        web.setWebViewClient(new Cliente());
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
     }
@@ -44,5 +42,10 @@ public class MainActivity extends Activity {
     // Atrás: pausa o vuelve al menú anterior; desde la portada, sale
     @Override public void onBackPressed() {
         web.evaluateJavascript("UI.back()", r -> { if (!"true".equals(r)) finish(); });
+    }
+
+    /** Si el sistema mata el motor web, la pantalla se vuelve a abrir en vez de cerrarse la app. */
+    private class Cliente extends WebViewClient {
+        @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { recreate(); return true; }
     }
 }
