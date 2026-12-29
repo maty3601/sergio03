@@ -6,15 +6,17 @@ const UI = (() => {
 
   // ---------- Marcador ----------
   let hw = -1, hg = -1;
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, anim = (e, k, d, o = {}) => { if (!calm && e && e.animate) e.animate(k, { duration: d, easing: 'ease-out', ...o }); };
+  U.ouch = () => { if (A.parpadeo) anim($('pain'), [{ opacity: .6 }, { opacity: 0 }], 350); anim($('wax'), [{ transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(-3px)' }, { transform: 'none' }], 260); };
   U.hud = (w, m, g, f) => {
     w = Math.max(0, w); const n = Math.ceil(w / m * 20), s = Math.ceil(w); if (s !== hw) { hw = s; $('bar').innerHTML = `<i>${'#'.repeat(n)}</i>${'.'.repeat(20 - n)}`; $('secs').textContent = mmss(Math.max(0, s)); $('hud').classList.toggle('low', w / m < .25); }
-    if (g !== hg) { hg = g; $('gold').textContent = '$' + g; } if ($('lvl').textContent !== (f ? 'Piso ' + f : 'Práctica')) $('lvl').textContent = f ? 'Piso ' + f : 'Práctica';
+    if (g !== hg) { if (g > hg && hg >= 0) anim($('gold'), [{ transform: 'scale(1.35)', color: '#fff6c8' }, { transform: 'none' }], 240); hg = g; $('gold').textContent = '$' + g; } if ($('lvl').textContent !== (f ? 'Piso ' + f : 'Práctica')) $('lvl').textContent = f ? 'Piso ' + f : 'Práctica';
   };
   // Frases de la vela: una a la vez, con tiempo para leerlas. El reloj solo corre mientras se juega.
   let cur = null, queue = []; U.log = [];
   const readTime = s => (2.6 + s.length * .085) * (A.frases === 'largas' ? 1.7 : 1);
   function speak(m) {
-    cur = { ...m, left: readTime(m.s), age: 0 }; const b = $('say'); $('face').textContent = MOOD[m.mood] || MOOD.normal; $('line').textContent = m.s; b.classList.add('on'); for (let i = 0; i < 4; i++) setTimeout(() => SND.play('murmur'), i * 75);
+    cur = { ...m, left: readTime(m.s), age: 0 }; const b = $('say'); $('face').textContent = MOOD[m.mood] || MOOD.normal; anim($('face'), m.mood === 'enojo' || m.mood === 'susto' ? [{ transform: 'translateX(-4px) rotate(-6deg)' }, { transform: 'translateX(4px) rotate(6deg)' }, { transform: 'none' }] : [{ transform: 'translateY(-5px)' }, { transform: 'none' }], 260, { iterations: 2 }); $('line').textContent = m.s; b.classList.add('on'); for (let i = 0; i < 4; i++) setTimeout(() => SND.play('murmur'), i * 75);
     U.log.push(m.s); if (U.log.length > 3) U.log.shift(); if (m.hold || A.frases === 'pausa') { GAME.hold(true); U.talking = performance.now(); $('talk').hidden = false; b.classList.add('hold'); }
   }
   U.say = (s, mood, o = {}) => {                      // devuelve cuántos segundos estará a la vista
@@ -66,14 +68,15 @@ const UI = (() => {
   };
   const fin = () => `<p class="small">Se abrió el descenso infinito. Salvaste todo tu tesoro.</p>${btn('casa', 'Volver a la portada', 'big')}`;
   U.show = (n, d) => {
-    const s = $('scr'); s.innerHTML = V[n](d); s.dataset.v = n; s.hidden = false; s.scrollTop = 0; U.open = n === 'inicio' ? null : n; $('hud').hidden = $('ctl').hidden = true; if (n !== 'pausa') U.hush(); $('say').classList.remove('on'); layout();
+    const s = $('scr'); s.innerHTML = V[n](d); s.dataset.v = n; s.hidden = false; s.scrollTop = 0; s.classList.toggle('in', !U.re); U.open = n === 'inicio' ? null : n; $('hud').hidden = $('ctl').hidden = true; if (n !== 'pausa') U.hush(); $('say').classList.remove('on'); layout();
+    const g = s.querySelector('dd.g'); if (g && !calm) { const m = g.firstChild, t0 = performance.now(), up = () => { const q = Math.min(1, (performance.now() - t0) / 800); m.nodeValue = '$' + Math.round(d.keep * (1 - (1 - q) ** 3)); if (q < 1 && s.contains(g)) requestAnimationFrame(up); }; up(); }
     s.querySelectorAll('canvas[data-k]').forEach(c => portrait(c, c.dataset.k));
   };
   U.hide = () => {  $('scr').hidden = true; U.open = null; $('hud').hidden = false; if (cur) $('say').classList.add('on'); layout(); };
-  const redraw = () => { const y = $('scr').scrollTop, n = $('scr').dataset.v; const q = document.activeElement && document.activeElement.dataset.a; U.show(n); $('scr').scrollTop = y; if (q) { const b = [...$('scr').querySelectorAll('button')].find(b => b.dataset.a === q); if (b) b.focus({ preventScroll: true }); } };
+  const redraw = () => { const y = $('scr').scrollTop, n = $('scr').dataset.v; const q = document.activeElement && document.activeElement.dataset.a; U.re = true; U.show(n); U.re = false; $('scr').scrollTop = y; if (q) { const b = [...$('scr').querySelectorAll('button')].find(b => b.dataset.a === q); if (b) b.focus({ preventScroll: true }); } };
   // retrato en letras para el bestiario
   function portrait(c, k) {
-    const n = { ladrona: 'sombra', primero: 'primer', mimico: 'cofre' }[k] || k, s = ART.S[n][0][k === 'mimico' ? 3 : k === 'acechador' ? 4 : 0], w = 7, h = 12, ey = ART.S[n + 'Ojos'], x = c.getContext('2d'); c.width = s.w * w; c.height = s.h * h; x.font = '700 11.6px ui-monospace,Menlo,Consolas,"DejaVu Sans Mono","Droid Sans Mono",monospace';
+    const n = { ladrona: 'sombra', primero: 'primer', mimico: 'cofre' }[k] || k, s = ART.S[n][0][k === 'mimico' ? 3 : k === 'acechador' ? ART.F.hit : 0], w = 7, h = 12, ey = ART.S[n + 'Ojos'], x = c.getContext('2d'); c.width = s.w * w; c.height = s.h * h; x.font = '700 11.6px ui-monospace,Menlo,Consolas,"DejaVu Sans Mono","Droid Sans Mono",monospace';
     for (const [q, tint] of [[s], ey && k !== 'acechador' ? [ey[0][0], '#ff9a3c'] : [null]]) if (q) for (let j = 0; j < q.h; j++) for (let i = 0; i < q.w; i++) { const o = ((q.v + j) * 1024 + q.u + i) * 4, d = ART.data, g = (d[o + 3] & 127); if (!g) continue; x.fillStyle = tint || `rgb(${d[o] * .22},${d[o + 1] * .2},${d[o + 2] * .22})`; if (!tint) x.fillRect(i * w, j * h, w, h); x.fillStyle = tint || `rgb(${d[o]},${d[o + 1]},${d[o + 2]})`; x.fillText(String.fromCharCode(g + 31), i * w, j * h + 9.5); }
   }
 

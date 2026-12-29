@@ -2,7 +2,7 @@
 // eligiendo, para cada celda, la letra cuya forma más se parece (2x4 muestras).
 'use strict';
 const ART = (() => {
-  const A = {}, SP = {}, AW = 1024, AH = 1024, atlas = { width: AW, height: AH, data: new Uint8Array(AW * AH * 4) };
+  const A = {}, SP = {}, AW = 1024, AH = 2048, atlas = { width: AW, height: AH, data: new Uint8Array(AW * AH * 4) };
   let shelfX = 0, shelfY = 1, shelfH = 0, vecs = null;
   const SS = 3, GWc = 12, GHc = 21;                // sobremuestreo y tamaño del glifo de referencia
   // 1ª fila: el alfabeto suelto, para partículas
@@ -30,76 +30,126 @@ const ART = (() => {
   }
   // Pincel con trazos cortos. Unidades: celda = 4 x 7
   function brush(c, m) {
-    const B = { c };
+    const B = { c, m };
     const both = f => { f(c); if (B.em) f(m); };
     B.e = (x, y, rx, ry, col, rot = 0) => both(q => { q.fillStyle = col; q.beginPath(); q.ellipse(x, y, Math.abs(rx), Math.abs(ry ?? rx), rot, 0, 7); q.fill(); });
     B.p = (col, d) => both(q => { q.fillStyle = col; q.fill(new Path2D(d)); });
     B.l = (col, w, d) => both(q => { q.strokeStyle = col; q.lineWidth = w; q.lineCap = q.lineJoin = 'round'; q.stroke(new Path2D(d)); });
-    B.E = f => { B.em = true; f(); B.em = false; };
+    B.E = f => { B.lit = B.em = true; f(); B.em = false; };
     B.r = (x, y, w, h, col) => both(q => { q.fillStyle = col; q.fillRect(x, y, w, h); });
     B.t = (s, x, y, px, col, font = 'Georgia,"Noto Serif",serif') => both(q => { q.font = `700 ${px}px ${font}`; q.textAlign = 'center'; q.textBaseline = 'alphabetic'; q.fillStyle = col; q.fillText(s, x, y); });
     return B;
   }
-  function raster(w0, h0, draw, flip, slot) {
-    const w = Math.ceil(w0 * DEN), h = Math.ceil(h0 * DEN), ox = (w * 4 / DEN - w0 * 4) / 2, oy = h * 7 / DEN - h0 * 7;
-    const cw = w * 2 * SS, chh = h * 4 * SS, mk = () => { const k = document.createElement('canvas'); k.width = cw; k.height = chh; const x = k.getContext('2d', { willReadFrequently: true }); if (flip) { x.translate(cw, 0); x.scale(-1, 1); } x.scale(SS / 2 * DEN, SS * 4 / 7 * DEN); x.translate(ox, oy); return x; };
-    const c = mk(), m = mk(); draw(brush(c, m));
-    const D = c.getImageData(0, 0, cw, chh).data, M = m.getImageData(0, 0, cw, chh).data, r = slot || alloc(w, h), v = new Float32Array(8);
+  const pads = [0, 1].map(() => document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
+  // Muestrea el dibujo una vez; de ahí salen el sentido normal y el espejo
+  function sample(w0, h0, draw) {
+    const w = Math.ceil(w0 * DEN), h = Math.ceil(h0 * DEN), ox = (w * 4 / DEN - w0 * 4) / 2, oy = h * 7 / DEN - h0 * 7, cw = w * 2 * SS, chh = h * 4 * SS;
+    for (const x of pads) { x.canvas.width = cw; x.canvas.height = chh; x.scale(SS / 2 * DEN, SS * 4 / 7 * DEN); x.translate(ox, oy); }
+    const B = brush(...pads); draw(B);
+    const D = pads[0].getImageData(0, 0, cw, chh).data, M = B.lit ? pads[1].getImageData(0, 0, cw, chh).data : null, cells = new Array(w * h), n = SS * SS, tot = n * 8;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      let R = 0, G = 0, Bb = 0, al = 0, em = 0;
+      let R = 0, G = 0, Bb = 0, al = 0, em = 0; const v = new Float32Array(8);
       for (let sy = 0; sy < 4; sy++) for (let sx = 0; sx < 2; sx++) {
         let a = 0, lum = 0;
         for (let j = 0; j < SS; j++) for (let i = 0; i < SS; i++) {
-          const p = (((y * 4 + sy) * SS + j) * cw + (x * 2 + sx) * SS + i) * 4, k = D[p + 3] / 255;
-          a += k; lum += k * (D[p] * .35 + D[p + 1] * .45 + D[p + 2] * .2) / 255; R += D[p] * k; G += D[p + 1] * k; Bb += D[p + 2] * k; em += M[p + 3] / 255;
+          const p = (((y * 4 + sy) * SS + j) * cw + (x * 2 + sx) * SS + i) * 4; if (!D[p + 3]) continue; const k = D[p + 3] / 255;
+          a += k; lum += k * (D[p] * .35 + D[p + 1] * .45 + D[p + 2] * .2) / 255; R += D[p] * k; G += D[p + 1] * k; Bb += D[p + 2] * k; if (M) em += M[p + 3] / 255;
         }
-        const n = SS * SS; al += a; v[sy * 2 + sx] = Math.min(1, (a * .06 + Math.pow(lum / n, 1.25) * n * 1.3) / n);
+        al += a; v[sy * 2 + sx] = Math.min(1, (a * .06 + Math.pow(lum / n, 1.25) * n * 1.3) / n);
       }
-      const o = ((r.v + y) * AW + r.u + x) * 4, tot = SS * SS * 8;
-      if (al < tot * .2) { atlas.data.fill(0, o, o + 4); continue; }
-      const g = match(v), b = 1.22; atlas.data[o] = Math.min(255, R / al * b); atlas.data[o + 1] = Math.min(255, G / al * b); atlas.data[o + 2] = Math.min(255, Bb / al * b);
-      atlas.data[o + 3] = (g + 1) | (em > al * .5 ? EMIT : 0);
+      if (al < tot * .2) continue; const b = 1.22;
+      cells[y * w + x] = [Math.min(255, R / al * b), Math.min(255, G / al * b), Math.min(255, Bb / al * b), em > al * .5 ? EMIT : 0, v];
+    }
+    return { w, h, cells };
+  }
+  const mv = new Float32Array(8);
+  function put(q, flip, slot) {
+    const { w, h, cells } = q, r = slot || alloc(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const o = ((r.v + y) * AW + r.u + x) * 4, c = cells[y * w + (flip ? w - 1 - x : x)]; if (!c) { atlas.data.fill(0, o, o + 4); continue; }
+      let v = c[4]; if (flip) { for (let i = 0; i < 8; i++) mv[i] = v[i ^ 1]; v = mv; }
+      atlas.data[o] = c[0]; atlas.data[o + 1] = c[1]; atlas.data[o + 2] = c[2]; atlas.data[o + 3] = (match(v) + 1) | c[3];
     }
     return r;
   }
+  const raster = (w, h, draw, flip, slot) => put(sample(w, h, draw), flip, slot);
   // bake: figura con cuadros y dos sentidos. Devuelve [derecha[], izquierda[]]
   function bake(name, w, h, frames, fn, old) {
-    const mk = d => Array.from({ length: frames }, (_, f) => raster(w, h, B => fn(B, f), d, old && old[+d][f]));
-    return SP[name] = [mk(false), mk(true)];
+    const q = Array.from({ length: frames }, (_, f) => sample(w, h, B => fn(B, f)));
+    return SP[name] = [0, 1].map(d => q.map((c, f) => put(c, d, old && old[d][f])));
+  }
+  // F: respirar (4), caminar (8), prepararse, golpear, recibir. Todo se inclina sobre los pies
+  A.F = { idle: 0, walk: 4, wind: 12, hit: 13, hurt: 14 };
+  const MOVES = [...[0, 1, 2, 1].map(i => ({ f: 0, sy: 1 + i * .014, sx: 1 - i * .008 })), ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ f: i / 2, r: Math.sin(i * Math.PI / 4) * .045 + .03, sy: 1 + Math.abs(Math.sin(i * Math.PI / 4)) * .035 })),
+    { f: 1, r: -.17, sy: .93, sx: 1.05, x: -3 }, { f: 4, g: 1, r: .16, sy: 1.02, x: 5 }, { f: 3, r: -.24, sy: .9, sx: 1.07, x: -4 }];
+  function creature(name, w, h, fn, o = {}) {
+    const paint = (g, eye) => (B, i) => { const m = MOVES[i]; for (const q of [B.c, B.m]) { q.translate(16 + w * 2 + (m.x || 0), 14 + h * 7); q.rotate(m.r || 0); q.scale(m.sx || 1, m.sy || 1); q.translate(-w * 2, -h * 7); if (eye && o.shift && m.f === 4) q.translate(...o.shift); } g(B, m.f === 4 && !o.atk ? m.g : m.f); };
+    bake(name, w + 8, h + 2, MOVES.length, paint(fn)); if (o.eyes) bake(name + 'Ojos', w + 8, h + 2, MOVES.length, paint(eyes(w, h, o.eyes), true));
   }
   function one(name, w, h, fn, old) { return SP[name] = raster(w, h, fn, false, old); }
 
   // ---------- Personajes ----------
   const sw = f => Math.sin(f * Math.PI / 2);
   const mix = (c, k) => { const n = parseInt(c.slice(1), 16); return '#' + [16, 8, 0].map(s => Math.round(Math.min(255, (n >> s & 255) * k)).toString(16).padStart(2, '0')).join(''); };
+  // Cuadros del ladrón, en orden. Cada pose se dibuja con: a = fase de la zancada, run = cuánto corre,
+  // b = altura, lean = inclinación, hand = mano de la vela, back = mano del arma
+  A.T = { idle: [0, 1, 2, 3], blink: 4, run: [5, 6, 7, 8, 9, 10, 11, 12], atk: [13, 14, 15], guard: 16, hurt: 17, roll: [18, 19, 20, 21, 22, 23], fall: [24, 25, 26] };
+  const POSES = [
+    ...[0, 1, 2, 3].map(i => ({ b: [0, .8, 1.6, .8][i], sway: [0, 1, 2, 1][i] })), { b: .8, blink: 1 },
+    ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ a: i * Math.PI / 4, run: 1, b: Math.abs(Math.sin(i * Math.PI / 4)) * 3.5, lean: .1, sway: Math.sin(i * Math.PI / 2) * 3 })),
+    { lean: -.16, back: [6, 40], b: -1, sway: -3 }, { lean: .2, back: [46, 50], run: .6, a: 1.2, sway: -6 }, { lean: .12, back: [40, 66], run: .5, a: 1.2, sway: -3 },
+    { lean: -.05, b: -4, back: [46, 44], hand: [40, 58], run: .5, a: 1.4 }, { lean: -.28, b: 1, back: [4, 48], hand: [46, 42], run: .5, a: 4, blink: 1, sway: 5 },
+    ...[0, 1, 2, 3, 4, 5].map(i => ({ ball: i / 6 * 6.283 })), { lean: .3, b: -6, blink: 1 }, { lean: .85, b: -12, x: -9, blink: 1 }, { lean: 1.35, b: -8, x: -22, blink: 1 }];
   function thief(cloak, o = {}) {
     const dk = mix(cloak, .55), lt = mix(cloak, 1.35), skin = o.skin || '#f0b68c', sack = o.sack || '#c49a5c';
-    return (B, f) => {
-      const s = sw(f), b = Math.abs(s) * 1.5;
-      B.l('#5b4030', 6, `M26 72 L${25 + 7 * s} 84`); B.l('#6d4e39', 6, `M35 72 L${35 - 7 * s} 84`);
-      B.e(27 + 7 * s, 87, 6, 3.5, '#8a5a38'); B.e(37 - 7 * s, 87, 6, 3.5, '#a06a42');
-      B.c.translate(0, -b);
-      B.e(14, 51, 12, 16, mix(sack, .6)); B.e(15, 49, 10, 13, sack); B.p(sack, 'M15 38L10 29L22 32Z'); B.l('#fff0b0', 2, 'M10 46L16 52');
-      B.p(cloak, 'M22 34Q17 58 14 78L30 75L46 79Q46 56 40 34Z'); B.p(dk, 'M22 36Q17 60 14 78L25 76Q24 56 29 38Z');
-      B.l(lt, 2, 'M40 40Q44 58 44 76'); B.l('#3a2618', 4, 'M19 60L45 61'); B.r(31, 58, 6, 6, '#ffd35a');
-      B.l(cloak, 8, 'M36 43L48 51'); B.e(51, 52, 4, 4, skin);
-      B.p(cloak, 'M15 36Q10 10 30 4Q24 0 16 3Q30 -4 40 7Q48 14 46 30L42 39Z'); B.p(dk, 'M15 36Q11 14 28 6Q20 20 24 37Z');
+    return (B, p) => {
+      B.c.translate(20 + (p.x || 0), 21);
+      if (p.ball !== undefined) {                      // voltereta: una bola de capa, botas y saco
+        B.c.translate(32, 68); B.c.rotate(p.ball);
+        B.e(-15, 8, 11, 10, mix(sack, .75)); B.e(-14, 7, 8, 7, sack); B.l('#8a5a38', 8, 'M10 15L20 11'); B.l('#a06a42', 8, 'M3 18L10 21');
+        B.e(0, 0, 21, 21, cloak); B.p(dk, 'M-21 0A21 21 0 0 0 0 21Q-8 6 -21 0Z'); B.l(lt, 3, 'M-14 -13A19 19 0 0 1 12 -14'); B.l(dk, 3, 'M-10 2Q0 -8 12 2');
+        B.e(12, -5, 7, 8, '#170d12'); B.e(14, -6, 3, 3.4, o.eye || '#ffffff'); return;
+      }
+      const r = p.run || 0, a = p.a || 0, sy = p.sway || 0, b = p.b || 0, hx = (p.hand || [51, 52])[0], hy = (p.hand || [51, 52])[1], bk = p.back || [15 - 3 * r, 60];
+      const leg = (k, c1, c2, w) => { const ph = a + k * Math.PI, x = 27 + k * 8 + 12 * Math.sin(ph) * r, up = Math.max(0, Math.cos(ph)) * 9 * r, kx = (28 + k * 6 + x) / 2 + up * .7; B.l(c1, w, `M${28 + k * 6} 70L${kx} ${78 - up * .5}L${x} ${85 - up}`); B.e(x + 2.5, 87 - up, 6.5, 3.6, c2); };
+      if (Math.abs(p.lean || 0) < .5) { leg(1, '#5b4030', '#8a5a38', 6); leg(0, '#6d4e39', '#a06a42', 6); }
+      B.c.translate(30, 80); B.c.rotate(p.lean || 0); B.c.translate(-30, -80 - b);
+      const t = -5 * r + sy;                           // la capa va con retraso
+      B.e(14 - 2 * r, 51 + sy * .5, 12, 16, mix(sack, .6)); B.e(15 - 2 * r, 49 + sy * .5, 10, 13, sack); B.p(sack, `M15 ${38 + sy * .5}L${10 - 2 * r} 29L22 32Z`); B.l('#fff0b0', 2, `M${10 - 2 * r} ${46 + sy * .5}L16 ${52 + sy * .5}`);
+      if (!p.back) { B.l(dk, 7, `M22 42L${bk[0]} ${bk[1]}`); B.e(bk[0], bk[1], 4, 4, skin); }
+      B.p(cloak, `M22 34Q17 58 ${14 + t} ${78 - r * 2}L${22 + t * .6} ${74 + sy * .4}L${30 + t * .4} 76L${38 + t * .3} ${74 - sy * .4}L${46 + t * .2} 79Q46 56 40 34Z`); B.p(dk, `M22 36Q17 60 ${14 + t} ${78 - r * 2}L${25 + t * .6} 76Q24 56 29 38Z`);
+      B.l(lt, 2, `M40 40Q44 58 ${44 + t * .2} 76`); B.l('#3a2618', 4, 'M19 60L45 61'); B.r(31, 58, 6, 6, '#ffd35a');
+      B.l(cloak, 8, `M36 43L${hx - 3} ${hy - 1}`); B.e(hx, hy, 4, 4, skin);
+      if (p.back) { B.l(dk, 8, `M26 42L${bk[0]} ${bk[1]}`); B.e(bk[0], bk[1], 4.4, 4.4, skin); }
+      B.p(cloak, `M15 36Q10 10 30 4Q24 0 ${16 - r * 4} ${3 - sy}Q30 -4 40 7Q48 14 46 30L42 39Z`); B.p(dk, 'M15 36Q11 14 28 6Q20 20 24 37Z');
       B.p('#170d12', 'M27 34Q24 13 38 12Q47 16 45 34Q36 40 27 34Z');
-      B.e(33, 22, 3.6, 4.2, o.eye || '#ffffff'); B.e(42, 22, 3, 4.2, o.eye || '#ffffff');
-      if (!o.eye) { B.e(34.6, 23, 1.5, 2, '#000'); B.e(43, 23, 1.4, 2, '#000'); }
-      B.e(43, 29, 6, 4, skin); B.e(45, 28, 2.5, 1.6, '#ffe0c0'); B.l('#c0705a', 1.6, 'M33 35L41 36');
+      if (p.blink) { B.l(o.eye || '#e8c8b0', 2, 'M30 23L37 23M40 23L45 23'); } else { B.e(33, 22, 3.6, 4.2, o.eye || '#ffffff'); B.e(42, 22, 3, 4.2, o.eye || '#ffffff'); if (!o.eye) { B.e(34.6, 23, 1.5, 2, '#000'); B.e(43, 23, 1.4, 2, '#000'); } }
+      B.e(43, 29, 6, 4, skin); B.e(45, 28, 2.5, 1.6, '#ffe0c0'); B.l('#c0705a', 1.6, p.blink ? 'M33 36Q37 33 41 36' : 'M33 35L41 36');
     };
   }
-  A.thief = (cloak, o, name = 'thief') => { const old = SP[name]; bake(name, 16, 13, 4, thief(cloak, o), old); if (A.ready) GFX.setSprites(atlas); };
-  // vela en la mano: 3 largos, 3 parpadeos
-  function candle(col, wax, L, f) {
+  const made = {}, same = (n, k) => made[n] === k || (made[n] = k, false);
+  A.thief = (cloak, o, name = 'thief') => { if (same(name, cloak)) return; const old = SP[name], fn = thief(cloak, o); bake(name, 26, 16, POSES.length, (B, f) => fn(B, POSES[f]), old); if (A.ready) GFX.setSprites(atlas); };
+  // vela en la mano: 3 largos, 3 inclinaciones de la llama, 4 parpadeos
+  function candle(col, wax, L, n, f) {
     return B => {
-      const h = [8, 15, 23][L], y = 47 - h, k = [0, 1.5, -1.5][f], g = [0, 2, -1][f];
+      const h = [8, 15, 23][L], y = 47 - h, k = (n - 1) * 5 + [0, 1.4, 0, -1.4][f], g = [0, 2, 3, 1][f];
       B.r(6, y, 8, h, wax); B.r(6, y, 3, h, mix(wax, .7)); B.l(mix(wax, 1.2), 2.5, `M13 ${y + 2}L13 ${y + 6}`);
-      B.E(() => { B.p(col, `M4 ${y - 3}Q3 ${y - 9} ${10 + k} ${y - 19 - g}Q17 ${y - 9} 16 ${y - 3}Q10 ${y + 3} 4 ${y - 3}Z`); B.p('#fffbe0', `M7 ${y - 2}Q7 ${y - 7} ${10 + k * .6} ${y - 12}Q14 ${y - 6} 13 ${y - 2}Q10 ${y + 1} 7 ${y - 2}Z`); });
+      B.E(() => { B.p(col, `M4 ${y - 3}Q3 ${y - 9} ${10 + k} ${y - 18 - g}Q17 ${y - 9} 16 ${y - 3}Q10 ${y + 3} 4 ${y - 3}Z`); B.p('#fffbe0', `M7 ${y - 2}Q7 ${y - 7} ${10 + k * .6} ${y - 11 - g * .4}Q14 ${y - 6} 13 ${y - 2}Q10 ${y + 1} 7 ${y - 2}Z`); });
     };
   }
-  A.candle = (col, wax, name = 'candle') => { const old = SP[name]; SP[name] = [0, 1, 2].map(L => [0, 1, 2].map(f => raster(5, 7, candle(col, wax, L, f), false, old && old[L][f]))); if (A.ready) GFX.setSprites(atlas); };
+  A.candle = (col, wax, name = 'candle') => { if (same(name, col + wax)) return; const old = SP[name]; SP[name] = [0, 1, 2].map(L => [0, 1, 2].map(n => [0, 1, 2, 3].map(f => raster(6, 7, B => { B.c.translate(2, 0); candle(col, wax, L, n, f)(B); }, false, old && old[L][n][f])))); if (A.ready) GFX.setSprites(atlas); };
+  // Armas: se dibujan apuntando a la derecha, con la mano en (0,0), y se giran en 16 direcciones
+  const ARMS = {
+    pala: B => { B.l('#a5682f', 4, 'M-8 0L26 0'); B.p('#c8d0dc', 'M23 -8L37 -8L46 0L37 8L23 8Z'); B.l('#7e8796', 2, 'M26 0L40 0'); },
+    atizador: B => { B.l('#8a8f9c', 3.6, 'M-8 0L40 0'); B.l('#8a8f9c', 3, 'M32 0Q38 9 30 11'); B.E(() => B.l('#ff8a3c', 4.5, 'M34 0L45 0')); B.e(-8, 0, 4, 4, '#5a3a24'); },
+    hueso: B => { B.l('#efe6cc', 6, 'M-6 0L36 0'); for (const [x, y] of [[-8, -4], [-8, 4], [39, -5], [39, 5]]) B.e(x, y, 5, 5, '#fff8e2'); B.l('#a89a72', 1.8, 'M0 2L32 2'); },
+    candelabro: B => { B.l('#e8b84a', 4.5, 'M-8 0L32 0'); B.l('#c8963a', 3.5, 'M20 0Q22 -13 33 -13M20 0Q22 13 33 13'); for (const y of [-13, 0, 13]) { B.l('#fff0cc', 5, `M33 ${y}L38 ${y}`); B.E(() => B.e(43, y, 4, 3.4, '#ffb83a')); } },
+    campana: B => { B.l('#6b4426', 5, 'M-8 0L14 0'); B.p('#d9a53a', 'M13 -5Q28 -7 38 -16L42 -16L42 16L38 16Q28 7 13 5Z'); B.p('#8f6a20', 'M13 1Q28 4 38 14L42 16L42 6Z'); B.e(43, 3, 4, 4, '#5a4418'); B.l('#3a2a10', 2, 'M28 -8L33 -2L29 4'); },
+    cuchillo: B => { B.l('#4b2a3a', 5.5, 'M-6 0L6 0'); B.l('#e8c24a', 4, 'M7 -6L7 6'); B.p('#e6f6ff', 'M9 -4L28 -4L37 1L26 4L9 4Z'); B.l('#8fb4c8', 1.6, 'M10 3L27 3'); },
+    hoz: B => { B.l('#7a4e2c', 5, 'M-8 0L16 0'); B.p('#cfe8d0', 'M14 -4Q46 -14 44 18Q36 -2 14 4Z'); B.l('#f4fff4', 2, 'M20 -5Q42 -10 43 12'); },
+    guadana: B => { B.l('#5d4030', 4.5, 'M-16 2L38 -2'); B.p('#d8c8f4', 'M34 -7Q52 0 46 34Q40 10 30 4Z'); B.l('#ffffff', 2, 'M38 -4Q48 6 46 24'); }
+  };
+  A.weapon = (id, name = 'arma') => { if (same(name, id)) return; const old = SP[name]; SP[name] = Array.from({ length: 16 }, (_, k) => raster(26, 15, B => { B.c.translate(52, 52.5); B.m.translate(52, 52.5); B.c.rotate(k * Math.PI / 8); B.m.rotate(k * Math.PI / 8); if (k > 4 && k < 12) { B.c.scale(1, -1); B.m.scale(1, -1); } ARMS[id](B); }, false, old && old[k])); if (A.ready) GFX.setSprites(atlas); };
 
   const hair = (B, col, n, x0, x1, y, len) => { for (let i = 0; i < n; i++) { const x = x0 + (x1 - x0) * i / (n - 1); B.l(col, 2, `M${x} ${y}L${x + (i % 2 ? 3 : -3)} ${y + len * (.6 + (i * 7 % 5) / 8)}`); } };
   function stalker(B, f) {
@@ -115,7 +165,7 @@ const ART = (() => {
   // los ojos van aparte: es lo único que se ve en lo oscuro
   const eyes = (w, h, a) => B => B.E(() => a.forEach(([x, y, rx, ry]) => B.e(x, y, rx, ry, '#ffffff')));
   function moth(B, f) {
-    const k = [1, .55, .25][f];
+    const k = [1, .8, .5, .25, .6][f];
     B.p('#b08a6a', `M32 24Q${32 - 30 * k} ${-4} ${32 - 31 * k} 20Q${32 - 26 * k} 34 32 32Z`); B.p('#d8b48e', `M34 24Q${34 + 30 * k} -4 ${34 + 31 * k} 20Q${34 + 26 * k} 34 34 32Z`);
     B.p('#8a6248', `M32 30Q${32 - 24 * k} 32 ${32 - 18 * k} 47Q28 44 32 38Z`); B.p('#a87c5c', `M34 30Q${34 + 24 * k} 32 ${34 + 18 * k} 47Q38 44 34 38Z`);
     B.e(33 - 19 * k, 17, 5 * k, 5, '#4a1f2c'); B.e(33 + 19 * k, 17, 5 * k, 5, '#4a1f2c'); B.e(33 - 19 * k, 17, 2 * k, 2, '#ffe08a'); B.e(33 + 19 * k, 17, 2 * k, 2, '#ffe08a');
@@ -208,16 +258,16 @@ const ART = (() => {
     lapida0: [13, 7, B => { B.p('#6b7080', 'M4 46L8 18L46 18L49 46Z'); B.p('#9aa0ae', 'M8 18L12 8L42 8L46 18Z'); B.l('#3d414d', 2, 'M18 13L36 13'); }],
     pala: [12, 12, B => { B.l('#a5682f', 4, 'M8 8L32 56'); B.p('#c8d0dc', 'M25 56L38 50L45 70L38 80L29 72Z'); }]
   };
-  function bigCandle(f) {                            // vela ancha y derretida en un candelero con asa
+  function bigCandle(f, look = 0) {                            // vela ancha y derretida en un candelero con asa
     return B => {
-      const k = [0, 4, -4][f], g = [0, 5, -3][f];
+      const k = [0, 4, 1, -4][f], g = [0, 5, 2, -3][f], ex = look === 2 ? -9 : 0;
       B.l('#8a5f24', 9, 'M146 236Q176 214 170 244Q164 264 140 254'); B.l('#e0ab4c', 4, 'M147 233Q172 215 167 242');
       B.e(86, 252, 82, 20, '#6e4a1c'); B.e(86, 246, 82, 19, '#d39c40'); B.e(86, 244, 66, 13, '#7a5220'); B.l('#ffe29a', 3, 'M14 250Q40 264 84 264');
       B.p('#f3e3bc', 'M34 128Q30 116 46 118Q58 108 74 114Q92 104 108 112Q126 106 136 120Q146 126 141 142L146 236Q150 250 128 248Q112 256 92 249Q70 257 52 249Q26 252 28 236Z');
       B.p('#c39d64', 'M34 128Q32 118 48 119Q42 150 47 190Q50 226 54 249Q26 252 28 236Z');
       B.p('#fff8e6', 'M118 114Q136 112 135 130L137 172Q136 186 129 184Q122 182 124 168Q124 140 118 132Z'); B.p('#fff8e6', 'M52 118Q64 112 68 122L67 146Q64 156 58 153Q53 148 55 136Z'); B.l('#b98a5a', 2, 'M121 134Q125 160 122 174Q128 192 138 182M53 134Q51 152 60 157Q68 155 69 144');
       B.p('#fff8e6', 'M20 244Q22 230 34 232Q38 214 44 232Q50 246 38 252Q22 254 20 244Z');
-      B.e(66, 180, 19, 18, '#4a2618'); B.e(107, 177, 19, 19, '#4a2618'); B.e(66, 180, 14, 14, '#ffffff'); B.e(107, 177, 14, 15, '#ffffff'); B.e(71, 183, 7, 8, '#120609'); B.e(112, 181, 7, 8, '#120609');
+      B.e(66, 180, 19, 18, '#4a2618'); B.e(107, 177, 19, 19, '#4a2618'); if (look === 1) { B.e(66, 180, 18, 17, '#d9bc84'); B.e(107, 177, 18, 18, '#d9bc84'); B.l('#3a1a10', 5, 'M50 184Q66 194 82 184M91 181Q107 191 123 181'); } else { B.e(66, 180, 14, 14, '#ffffff'); B.e(107, 177, 14, 15, '#ffffff'); B.e(71 + ex, 183, 7, 8, '#120609'); B.e(112 + ex, 181, 7, 8, '#120609'); }
       B.p('#d9bc84', 'M47 180Q48 160 66 160Q84 160 85 177Z'); B.p('#d9bc84', 'M89 171Q93 156 107 156Q122 156 126 168Z');
       B.l('#3a1a10', 8, 'M48 155Q64 150 82 159'); B.l('#3a1a10', 8, 'M92 146Q106 132 126 142'); B.l('#3a1a10', 8, 'M62 220Q90 236 118 208'); B.l('#3a1a10', 6, 'M111 202L124 211');
       B.l('#3a241c', 5, 'M88 113Q86 102 91 95');
@@ -229,15 +279,17 @@ const ART = (() => {
     A.thief('#c2473c'); A.candle('#ffb03a', '#fff0cc');
     A.thief('#3f3560', { skin: '#5d4f88', sack: '#4b4070', eye: '#c9b8ff' }, 'sombra');
     A.thief('#5aa0c8', { skin: '#cfe8f4', sack: '#7fb4cc', eye: '#e8fbff' }, 'primer'); A.candle('#6fd0ff', '#d8f0ff', 'velaAzul');
-    bake('acechador', 20, 17, 5, stalker); bake('acechadorOjos', 20, 17, 1, eyes(20, 17, [[31, 22, 3.6, 4.2], [46, 22, 3.6, 4.2]]));
-    bake('polilla', 17, 7, 3, moth); bake('muerto', 17, 13, 4, bones); bake('muertoOjos', 17, 13, 1, eyes(17, 13, [[28, 18, 2, 2.4], [39, 18, 2, 2.4]]));
-    bake('cofre', 15, 8, 4, chest); bake('monja', 18, 17, 4, nun(false)); bake('sepulturero', 21, 15, 5, digger); bake('sepultureroOjos', 21, 15, 1, eyes(21, 15, [[33, 28, 2, 2.4], [42, 28, 2, 2.4]]));
-    bake('craneo', 11, 8, 2, skull); bake('craneoOjos', 11, 8, 1, eyes(11, 8, [[15, 20, 2.6, 3], [30, 20, 2.6, 3]])); bake('sanguijuela', 13, 5, 2, leech);
-    bake('recaudador', 21, 16, 4, taxman); bake('recaudadorOjos', 21, 16, 1, eyes(21, 16, [[31, 27, 2, 2.6], [42, 27, 2, 2.6]]));
-    bake('enterrador', 33, 24, 5, gravedigger); bake('enterradorOjos', 33, 24, 1, eyes(33, 24, [[54, 38, 3, 3], [72, 37, 3, 3]]));
-    bake('abadesa', 26, 24, 4, abbess);
+    A.weapon('pala'); A.weapon('pala', 'armaAzul');
+    creature('acechador', 20, 17, stalker, { atk: 1, shift: [6, 6], eyes: [[31, 22, 3.6, 4.2], [46, 22, 3.6, 4.2]] });
+    creature('muerto', 17, 13, bones, { eyes: [[28, 18, 2, 2.4], [39, 18, 2, 2.4]] });
+    creature('monja', 18, 17, nun(false)); creature('sepulturero', 21, 15, digger, { atk: 1, eyes: [[33, 28, 2, 2.4], [42, 28, 2, 2.4]] });
+    creature('recaudador', 21, 16, taxman, { eyes: [[31, 27, 2, 2.6], [42, 27, 2, 2.6]] });
+    creature('enterrador', 33, 24, gravedigger, { atk: 1, eyes: [[54, 38, 3, 3], [72, 37, 3, 3]] }); creature('abadesa', 26, 24, abbess);
+    bake('polilla', 17, 7, 5, (B, f) => moth(B, f)); bake('cofre', 15, 8, 4, chest);
+    bake('craneo', 11, 8, 3, (B, f) => skull(B, f / 2)); bake('craneoOjos', 11, 8, 1, eyes(11, 8, [[15, 20, 2.6, 3], [30, 20, 2.6, 3]])); bake('sanguijuela', 13, 5, 4, (B, f) => leech(B, [0, .5, 1, .5][f]));
+    SP.pie = [[9, 3], [13, 4], [25, 6]].map(([w, h]) => raster(w, h, B => B.e(w * 2, h * 3.5, w * 2 - 1, h * 3.5 - 1, '#000000')));      // sombra bajo los pies
     for (const n in P) { const [w, h, fn, fr = 1] = P[n]; SP[n] = Array.from({ length: fr }, (_, f) => raster(w, h, B => fn(B, f))); }
-    SP.velon = [0, 1, 2].map(f => raster(44, 39, bigCandle(f)));
+    SP.velon = [0, 1, 2].map(look => [0, 1, 2, 3].map(f => raster(44, 39, bigCandle(f, look))));
     one('titulo', 72, 24, B => { B.t('La última', 144, 62, 62, '#f0e2c0'); B.t('vela', 144, 146, 104, '#ffb85a'); });
     GFX.setSprites(atlas); A.ready = true; A.used = shelfY + shelfH;
   };
