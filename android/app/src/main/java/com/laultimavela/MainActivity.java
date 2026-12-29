@@ -24,7 +24,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);                 // partida guardada
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setTextZoom(100);
-        web.setWebViewClient(new Cliente());
+        web.setWebViewClient(new Cliente(this));
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
     }
@@ -45,7 +45,9 @@ public class MainActivity extends Activity {
     }
 
     /** Si el sistema mata el motor web, la pantalla se vuelve a abrir en vez de cerrarse la app. */
-    private class Cliente extends WebViewClient {
-        @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { recreate(); return true; }
+    static class Cliente extends WebViewClient {
+        private final Activity pantalla;
+        Cliente(Activity a) { pantalla = a; }
+        @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { pantalla.recreate(); return true; }
     }
 }
