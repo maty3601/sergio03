@@ -14,3 +14,6 @@ Para cambiar precios, daño, vida o frases basta con editar `www/js/data.js`.
 `android/pruebas.keystore` es solo para instalar el APK a mano. Para Google Play hay que crear otra clave y no subirla al repositorio.
 
 Pruebas añadidas en la 1.2: `node tests/arreglos.js` (un caso por fallo corregido, la práctica completa y todos los favores) y `node tests/vistas.js <carpeta>` (capturas de las pantallas nuevas).
+
+## Otro juego en este repositorio
+`costura/`: *Puntada a puntada*, un taller de costura para Android. Es independiente de este; ver `costura/README.md`.

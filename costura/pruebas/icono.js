@@ -1,0 +1,7 @@
+// Dibuja el icono de la aplicación. Uso: node costura/pruebas/icono.js
+const { chromium } = require('playwright'), path = require('path');
+(async () => { const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 432, height: 432 } }); await p.goto('file://' + path.resolve(__dirname, '../www/index.html'));
+  const u = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 432; const g = c.getContext('2d'); g.translate(216, 216); g.lineCap = 'round'; g.rotate(-.2); g.scale(.9, .9); g.fillStyle = 'rgba(60,5,20,.35)'; g.beginPath(); g.arc(7, 10, 110, 0, 7); g.fill(); adorno(g, 'boton', 'amarillo', 108);
+    g.strokeStyle = '#1C2344'; g.lineWidth = 15; g.beginPath(); g.moveTo(-26, -26); g.lineTo(26, 26); g.moveTo(26, -26); g.lineTo(-26, 26); g.stroke();
+    g.lineWidth = 7; g.beginPath(); g.moveTo(26, 26); g.bezierCurveTo(110, 100, 10, 150, -52, 96); g.stroke(); g.save(); g.translate(-52, 96); g.rotate(.62); g.fillStyle = '#F4F7FA'; g.strokeStyle = '#1C2344'; g.lineWidth = 4; g.beginPath(); g.moveTo(16, -8); g.quadraticCurveTo(-60, -9, -112, 0); g.quadraticCurveTo(-60, 9, 16, 8); g.quadraticCurveTo(24, 0, 16, -8); g.fill(); g.stroke(); g.beginPath(); g.moveTo(8, 0); g.lineTo(-10, 0); g.stroke(); g.restore(); return c.toDataURL(); });
+  require('fs').writeFileSync(path.resolve(__dirname, '../android/app/src/main/res/drawable-nodpi/icono.png'), Buffer.from(u.split(',')[1], 'base64')); await b.close(); })();

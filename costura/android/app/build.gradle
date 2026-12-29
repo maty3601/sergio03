@@ -1,0 +1,12 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.puntadaapuntada'
+    compileSdk 35
+    defaultConfig { applicationId 'com.puntadaapuntada'; minSdk 26; targetSdk 35; versionCode 1; versionName '1.0' }
+    // Clave de pruebas, para poder actualizar el APK sin desinstalar. Google Play necesita otra, privada.
+    signingConfigs { pruebas { storeFile file('../pruebas.keystore'); storePassword 'android'; keyAlias 'pruebas'; keyPassword 'android' } }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.pruebas } }
+    sourceSets { main { assets.srcDirs = ['../../www'] } }   // el juego es el mismo de la versión web
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { checkReleaseBuilds false }
+}
