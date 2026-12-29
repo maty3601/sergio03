@@ -104,18 +104,18 @@ const DEATHS = {
 };
 const TUTOR = [                                    // para quien se salta la práctica
   { t: 1.5, s: 'Arrastra el dedo y caminas. El arma golpea sola cuando te acercas.' },
-  { t: 9, s: 'Si ves un «!» rojo, alguien va a golpear. Desliza el dedo rápido o pulsa Esquivar.' },
+  { t: 9, s: 'Cuando salga el «!» rojo es el momento: pulsa Esquivar o desliza el dedo rápido.' },
   { t: 17, s: 'Mantén pulsado Bloquear para cubrirte. Si lo haces justo antes del golpe, lo aturdes.' },
-  { t: 25, s: 'Un toque corto, o el botón Fuego, y escupo una llamarada. Me cuesta cera, así que apunta bien.' },
+  { t: 25, s: 'Pulsa Fuego y escupo una llamarada. Me cuesta cera, así que no la malgastes.' },
   { t: 34, s: 'Mis chispas se van hacia la escalera. Y si ves cabos de vela, tráelos: son mi cintura.' }];
 // Práctica guiada: cada paso se explica con el juego detenido y termina cuando lo haces
 const PRACTICA = [
   { s: 'Bienvenido a la práctica, {n}. Aquí no puedes morir; aprovecha. Arrastra el dedo por la pantalla para caminar hacia arriba, hasta la sala grande.', g: 'Camina hasta la sala grande' },
   { s: 'Ese de ahí no muerde, todavía. Tu arma golpea sola: solo tienes que acercarte a él.', g: 'Acércate y vence al muerto' },
-  { s: 'Ahora uno que sí pega. Cuando salga el «!» rojo, desliza el dedo rápido hacia un lado o pulsa Esquivar. Mientras ruedas, nada te toca.', g: 'Esquiva un golpe' },
+  { s: 'Ahora uno que sí pega. Primero se echa atrás; espera. Cuando salga el «!» rojo, pulsa Esquivar o desliza el dedo rápido. Mientras ruedas, nada te toca.', g: 'Esquiva un golpe' },
   { s: 'También puedes cubrirte. Mantén pulsado Bloquear cuando salga el «!»: pierdes solo una cuarta parte de la cera.', g: 'Bloquea un golpe' },
-  { s: 'Truco de profesional: no te cubras desde antes. Pulsa Bloquear JUSTO cuando va a golpear. No pierdes nada y lo dejas aturdido.', g: 'Haz un bloqueo perfecto' },
-  { s: 'Mi parte favorita. Acércate a un brasero apagado y da un toque corto, o pulsa Fuego. La llamarada también quema a todo el que esté cerca, pero me cuesta 6 segundos.', g: 'Enciende un brasero con la llamarada' },
+  { s: 'Truco de profesional: no te cubras desde antes. Pulsa Bloquear JUSTO cuando sale el «!» rojo. No pierdes nada y lo dejas aturdido.', g: 'Haz un bloqueo perfecto' },
+  { s: 'Mi parte favorita. Acércate a un brasero apagado y pulsa Fuego. La llamarada también quema a todo el que esté cerca, pero me cuesta 6 segundos.', g: 'Enciende un brasero con la llamarada' },
   { s: 'Mira arriba: esa barra soy yo. Es tu luz, tu tiempo y tu vida. Si se acaba, se acabó. Los cabos de vela me la devuelven. Trae ese.', g: 'Recoge el cabo de vela' },
   { s: 'Y para esto bajamos. Abre el cofre. Con el tesoro compras armas, armaduras y velas en la tienda. Si mueres salvas la mitad; si sales por una puerta azul, todo.', g: 'Abre el cofre' },
   { s: 'Listo. Fíjate en mis chispas: siempre se van hacia la escalera. Síguelas y se acabó la clase.', g: 'Sigue las chispas y baja la escalera' }];
@@ -175,10 +175,10 @@ const LOGROS = [
 const GUIA = [
   ['Moverte', ['Arrastra el dedo en cualquier parte para caminar. En Ajustes puedes usar un joystick fijo, cambiar la sensibilidad o activar el modo zurdo.', 'Tu arma golpea sola cuando hay un enemigo cerca.']],
   ['La vela', ['La barra de arriba es la vela: tu luz, tu tiempo y tu vida. Se gasta sola, con los golpes y con cada llamarada.', 'Los cabos de vela devuelven cera y suelen estar en los rincones.', 'Cuanto menos cera queda, menos ves y más se atreve el Acechador.']],
-  ['Esquivar', ['Desliza el dedo rápido o pulsa Esquivar. Mientras ruedas, los golpes no te hacen daño. Tarda un segundo en recargarse.']],
+  ['Esquivar', ['Pulsa Esquivar o desliza el dedo rápido cuando salga el «!» rojo. Mientras ruedas, los golpes no te hacen daño. Se recarga en menos de un segundo.']],
   ['Bloquear', ['Mantén pulsado Bloquear y pierdes solo una cuarta parte. Caminas lento y no atacas.', 'Si lo pulsas justo antes del golpe es un bloqueo perfecto: no pierdes nada y el enemigo queda aturdido.']],
-  ['Llamarada', ['Un toque corto o el botón Fuego. Cuesta 6 segundos, daña a todos los que estén cerca, enciende braseros y quita sanguijuelas.']],
-  ['Los avisos', ['Un «!» rojo significa que ese enemigo está a punto de golpear.', 'Un círculo de puntos en el suelo es el Enterrador bajo tierra. Cuando se pone rojo, sal de ahí.']],
+  ['Llamarada', ['Pulsa el botón Fuego. En Ajustes puedes hacer que también salga al tocar la pantalla. Cuesta 6 segundos, daña a todos los que estén cerca, enciende braseros y quita sanguijuelas.']],
+  ['Los avisos', ['Si un enemigo se echa atrás, se está preparando: espera. El «!» rojo significa «ahora»: esquiva o bloquea.', 'Un círculo de puntos en el suelo es el Enterrador bajo tierra. Cuando se pone rojo, sal de ahí.']],
   ['Encontrar la salida', ['Las chispas de la vela vuelan siempre hacia la escalera. En los pisos con jefe se abre al vencerlo.', 'Tras cada jefe aparece una puerta azul: si sales por ella salvas todo el tesoro. Si mueres, solo la mitad.']],
   ['Favores', ['Cada vez que bajas de piso eliges uno de tres favores. Duran hasta el final de la partida y se suman.']],
   ['Altares y sepulcros', ['En un altar puedes ofrecer 25 segundos de cera a cambio de otro favor.', 'Un sepulcro se puede profanar: puede haber tesoro o dueños enfadados.']],

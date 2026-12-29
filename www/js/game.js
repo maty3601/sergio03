@@ -3,7 +3,7 @@
 const SAVE_KEY = 'laultimavela.v1';
 const SAVE = (() => {
   const base = { oro: 0, tengo: ['pala', 'harapos', 'nada', 'sebo'], usa: { arma: 'pala', armadura: 'harapos', equipable: 'nada', vela: 'sebo' }, atajos: [1], record: 0, partidas: 0, fin: {}, visto: {}, muertes: {}, tutor2: 0, practica: 0, saltada: 0, logros: {}, cuenta: {}, curso: 0, elige: 0, inicio: 1,
-    aj: { musica: 7, efectos: 8, vibra: true, brillo: 5, parpadeo: true, control: 'libre', frases: 'normal', zurdo: false, sens: 5, dif: 1, calidad: 'auto' } };
+    aj: { musica: 7, efectos: 8, vibra: true, brillo: 5, parpadeo: true, control: 'libre', toque: false, frases: 'normal', zurdo: false, sens: 5, dif: 1, calidad: 'auto' } };
   let d = {}; try { d = JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch (e) { }
   const s = { ...base, ...d, usa: { ...base.usa, ...d.usa }, aj: { ...base.aj, ...d.aj }, cuenta: { ...d.cuenta }, logros: { ...d.logros } };
   for (const k in ITEMS) if (!ITEMS[k].some(i => i.id === s.usa[k])) s.usa[k] = base.usa[k];      // guardado dañado o de otra versión
@@ -16,7 +16,7 @@ const DIF = [{ n: 'Fácil', drain: .75, dmg: .7, hp: .85, gold: .9 }, { n: 'Norm
 
 const GAME = (() => {
   const G = { mode: 'title', time: 0, parts: [], fx: [], shots: [] };
-  const IN = G.input = { x: 0, y: 0, act: false, blaze: false, dodge: null, block: false };
+  const IN = G.input = { x: 0, y: 0, act: false, pulse: false, blaze: false, dodge: null, block: false };
   let L, P, E, field, fT = 0, seenT = 0, slow = 0, frames = 0, ql = 3, sayT = 0, deck = {};
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const eq = k => ITEMS[k].find(i => i.id === SAVE.usa[k]);
@@ -35,14 +35,14 @@ const GAME = (() => {
     G.nick = pick(INSULTS); G.dif = DIF[SAVE.aj.dif];
     ART.thief(A.c); ART.candle(V.c, V.w);
     G.prac = floor ? null : { i: -1, t: .4 }; G.out = 0; G.cause = null; G.causeT = -99; G.favs = {}; G.offer = null; G.n = {}; G.bolt = 0; SAVE.curso = 0;
-    IN.dodge = null; IN.block = IN.blaze = IN.act = false; P = G.P = { lk: 1, heal: Q.heal || 0, thorn: 0, trail: 0, rc: Q.rc || 1, pw: .3 + (Q.pw || 0), blk: Q.blk ?? .25, blr: 1, roll: 0, rcd: 0, guard: 0, gcd: 0, x: 0, y: 0, vx: 0, vy: 0, face: 1, walk: 0, max: V.t, wax: V.t, inv: 0, cd: 0, bcd: 0, kx: 0, ky: 0, still: 0, W: E, A, Q, V, spd: 43 * (A.spd || 1) * (Q.spd || 1), hurt: 0, rev: Q.rev };
+    IN.dodge = null; IN.block = IN.blaze = IN.act = IN.pulse = false; G.late = []; P = G.P = { lk: 1, heal: Q.heal || 0, thorn: 0, trail: 0, rc: .85 * (Q.rc || 1), pw: .35 + (Q.pw || 0), blk: Q.blk ?? .25, blr: 1, roll: 0, rcd: 0, guard: 0, gcd: 0, x: 0, y: 0, vx: 0, vy: 0, face: 1, walk: 0, max: V.t, wax: V.t, inv: 0, cd: 0, bcd: 0, kx: 0, ky: 0, still: 0, W: E, A, Q, V, spd: 43 * (A.spd || 1) * (Q.spd || 1), hurt: 0, rev: Q.rev };
     G.gold = 0; G.kills = 0; G.elapsed = 0; G.from = floor; G.tut = SAVE.tutor2 || SAVE.practica || G.prac ? 99 : 0; deck = {};
     if (!G.prac) SAVE.partidas++; SAVE.save(); G.enter(floor); G.mode = 'play';
     sayT = 0; if (G.prac) return; G.say(0, { text: G.tut ? (Math.random() < .5 ? V.q : pick(SAY.start)) : 'Hola, {n}. Soy tu vela. Si me apago, te mueres. Sin presión.', force: true, hold: !G.tut });
   };
   G.enter = floor => {
     G.floor = floor; L = G.L = LEVEL.make(floor); LEVEL.load(L); P.x = L.start.x; P.y = L.start.y; P.kx = P.ky = 0;
-    G.parts = []; G.fx = []; G.shots = []; G.dirt = 0; G.dark = 0; G.blink = 0; G.blinkT = 5; G.fade = 1; G.shake = 0; G.alarm = 0; G.won = false; G.boss = null; G.tax = null; G.endT = G.doorT = 0; G.clean = true; P.leech = null; G.use = null; UI.goal(null); G.R = 60; G.flash = 0; G.lightning = rnd(6, 14);
+    G.late = []; G.parts = []; G.fx = []; G.shots = []; G.dirt = 0; G.dark = 0; G.blink = 0; G.blinkT = 5; G.fade = 1; G.shake = 0; G.alarm = 0; G.won = false; G.boss = null; G.tax = null; G.endT = G.doorT = 0; G.clean = true; P.leech = null; G.use = null; UI.goal(null); G.R = 60; G.flash = 0; G.lightning = rnd(6, 14);
     L.foes = L.foes.map(f => foe(f.k, f.x, f.y, f)); field = LEVEL.field(L, P); fT = 0; seenT = 0;
     SND.theme = L.th; SND.boss = 0; UI.floor(floor, L.th.n); UI.boss(null); UI.act(null); if (floor >= 15) G.award('hondo');
     if (floor > SAVE.record) { SAVE.record = floor; SAVE.save(); }
@@ -104,7 +104,7 @@ const GAME = (() => {
   // ---------- Daño ----------
   G.hurt = (sec, e, kx, ky) => {
     if (P.inv > 0 || G.mode !== 'play' || G.out || G.endT > 0) return false;
-    if (P.roll > 0) { dodged(); return false; }
+    if (P.roll > 0 || e && e.safe > G.elapsed) { dodged(); return false; }
     if (P.guard > 0) {                               // bloqueo: perfecto si se levanta justo a tiempo
       const good = P.guard < P.pw, a = Math.atan2(P.y - ky, P.x - kx); P.inv = .45; SND.play('block'); buzz(good ? 35 : 20); burst({ x: P.x + P.face * 7, y: P.y }, good ? 18 : 7, [.8, .9, 1], true, 14, '*+x/');
       count('block'); if (e && !e.dead && P.thorn) strike(e, P.W.dmg * P.thorn);
@@ -117,7 +117,14 @@ const GAME = (() => {
   };
   const dodged = () => { if (P.told) return; P.told = 1; popup(P.x, P.y - 24, 'esquivado', [.6, .95, 1]); count('dodge', 'esquivo', 25); };
   // golpe anunciado con «!»: acierta si sigues cerca; si acabas de rodar, cuenta como esquivado
-  const blow = (e, r) => { SND.play('swing'); const d = dist(e, P); if (d < r) G.hurt(e.T.dmg, e, e.x, e.y); else if (d < 60 && P.roll > -.35) dodged(); };
+  // y durante una décima todavía puedes salvarte: el dedo y la pantalla siempre llegan un poco tarde
+  const blow = (e, r) => { SND.play('swing'); const d = dist(e, P); if (d < r) { if (P.roll > 0 || P.guard > 0 || e.safe > G.elapsed) G.hurt(e.T.dmg, e, e.x, e.y); else G.late.push({ e, t: .1 }); } else if (d < 60 && P.roll > -.35) dodged(); };
+  // segundos que faltan para que este enemigo te golpee (null si no está atacando)
+  const threat = e => {
+    if (e.dead || e.stun > 0) return null; const d = dist(e, P); if (['swing', 'throw', 'under'].includes(e.st)) return e.t; if (e.st === 'aim') return 1;
+    if (e.st === 'rush') return Math.max(0, d - 12) / 55; if (e.wind) return e.st === 'dash' ? e.t + Math.max(0, d - 12) / 130 : e.t; if (e.st === 'dash') return 0;
+    if (e.k === 'mimico' && e.st === 'chase' && d < 34) return e.hop > 0 ? 0 : Math.max(0, e.t); return null;
+  };
   function strike(e, dmg, crit) {
     if (e.dead) return; if (e.st === 'chest') wake(e); if (e.st === 'calm') return;
     e.hp -= dmg; e.hurt = .16; popup(e.x, e.y - (e.T.boss ? 40 : 22), Math.round(dmg), crit ? [1, .7, .2] : [1, 1, 1]); burst(e, 4, [1, .8, .5], true, 14, '*+x');
@@ -139,8 +146,9 @@ const GAME = (() => {
 
   // ---------- Esquivar ----------
   G.dodge = d => {
-    if (P.rcd > 0 || G.out) return; let x = d.x, y = d.y; if (Math.hypot(x, y) < .2) { x = IN.x; y = IN.y; } if (Math.hypot(x, y) < .2) { x = P.face; y = 0; }
-    const m = Math.hypot(x, y); P.roll = .38; P.rcd = P.rc; P.dx = x / m; P.dy = y / m; P.told = 0; P.guard = 0; if (Math.abs(x) > .1) P.face = x > 0 ? 1 : -1; SND.play('swing'); buzz(12);
+    if (P.rcd > 0 || G.out) return; for (const e of L.foes) { const h = threat(e); if (h !== null && h < .6 && dist(e, P) < 50) e.safe = G.elapsed + h + .2; }      // rodar un poco pronto también vale
+    let x = d.x, y = d.y; if (Math.hypot(x, y) < .2) { x = IN.x; y = IN.y; } if (Math.hypot(x, y) < .2) { x = P.face; y = 0; }
+    const m = Math.hypot(x, y); P.roll = .42; P.rcd = P.rc; P.dx = x / m; P.dy = y / m; P.told = 0; P.guard = 0; if (Math.abs(x) > .1) P.face = x > 0 ? 1 : -1; SND.play('swing'); buzz(12);
   };
   // ---------- Llamarada ----------
   G.blaze = () => {
@@ -173,19 +181,19 @@ const GAME = (() => {
         if (e.st === 'lurk') {
           const ring = G.R * .82; if (d > ring + 8) go(e, T.spd * (d > 110 ? 1.35 : 1), dt); else if (d < ring - 6) go(e, T.spd * .9, dt, true);
           else { const [x, y] = toward(e); if (move(e, -y * e.side * 22 * dt, x * e.side * 22 * dt)) e.side *= -1; e.face = x > 0 ? 1 : -1; e.fr += dt * 3; }
-          if (e.t < 0 && e.see) { e.st = 'aim'; e.t = P.V.warn ? 1.1 : .75; SND.play('warn'); if (P.V.warn) G.say('warn', { force: true, mood: 'susto' }); }
+          if (e.t < 0 && e.see) { e.st = 'aim'; e.t = P.V.warn ? 1.1 : .75; if (P.V.warn) G.say('warn', { force: true, mood: 'susto' }); }
         } else if (e.st === 'aim') { if (e.t < 0) { e.st = 'rush'; e.t = 2.4; } }
         else if (e.st === 'rush') { go(e, T.spd * (lit ? .95 : 1.7) * (1.25 - f * .35), dt); if (d < T.w + 5) { touch(); e.st = 'flee'; e.t = 1.6; } else if (e.t < 0) { e.st = 'flee'; e.t = 1.6; } }
         else { go(e, T.spd * 1.2, dt, true); if (e.t < 0) { e.st = 'lurk'; e.t = 2 + f * 5 + rnd(2); } } break;
       }
       case 'polilla': if (e.st === 'idle') { if (d < G.R * 1.5 || G.alarm > 0) e.st = 'fly'; break; }
         e.z = 9 + Math.sin(G.time * 5 + e.side) * 3; { const [x, y] = toward(e), w = Math.sin(G.time * 3.1 + e.max * e.side) * .9; e.face = x > 0 ? 1 : -1; e.fr += dt * 16; const s = T.spd * (e.t > 0 && e.back ? -1 : 1); move(e, (x - y * w) * s * dt, (y + x * w) * s * dt); if (touch(8)) { e.back = 1; e.t = 1.2; } } break;
-      case 'muerto': if (e.st === 'idle') { if (wake0) e.st = 'chase'; break; } if (e.st === 'swing') { if (e.t < 0) { blow(e, 17); e.st = 'chase'; e.cd = G.prac ? 1.6 : .9; } break; } if (d < 14 && e.cd < 0) { e.st = 'swing'; e.t = G.prac ? .95 : .55; SND.play('warn'); break; } if (d > 10) go(e, T.spd * (1 + (1 - e.hp / e.max) * .6), dt); break;
+      case 'muerto': if (e.st === 'idle') { if (wake0) e.st = 'chase'; break; } if (e.st === 'swing') { if (e.t < 0) { blow(e, 17); e.st = 'chase'; e.cd = G.prac ? 1.6 : .9; } break; } if (d < 14 && e.cd < 0) { e.st = 'swing'; e.t = G.prac ? .95 : .6; break; } if (d > 10) go(e, T.spd * (1 + (1 - e.hp / e.max) * .6), dt); break;
       case 'mimico': if (e.st === 'idle') e.st = 'chest'; if (e.st === 'chest') { if (d < 30 && !e.told) { e.told = 1; G.say('mimic', { p: P.V.warn || P.Q.see ? 1 : .5 }); } if (d < 14) wake(e); break; }
         if (e.t < 0) { e.t = .75; e.hop = .45; const [x, y] = toward(e); e.hx = x; e.hy = y; e.face = x > 0 ? 1 : -1; } if (e.hop > 0) { e.hop -= dt; e.z = Math.sin(e.hop / .45 * 3.14) * 7; move(e, e.hx * T.spd * 1.9 * dt, e.hy * T.spd * 1.9 * dt); } e.fr += dt * 6; touch(); break;
       case 'monja': if (e.st === 'idle') { if (d < 85 * sneak || G.alarm > 0) { e.st = 'hunt'; G.say('monja', { p: .8, mood: 'susto' }); } break; }
         if (e.st === 'swing') { if (e.t < 0) { blow(e, 18); e.st = 'away'; e.t = 3; } break; }
-        if (e.st === 'hunt') { if (d < G.R * 1.3) G.near = 1; if (!lit) { go(e, T.spd, dt); if (d < 14) { e.st = 'swing'; e.t = .45; SND.play('warn'); } } } else { if (!lit || e.t > 1.4) go(e, T.spd * 1.3, dt, true); if (e.t < 0) e.st = 'hunt'; } break;
+        if (e.st === 'hunt') { if (d < G.R * 1.3) G.near = 1; if (!lit) { go(e, T.spd, dt); if (d < 14) { e.st = 'swing'; e.t = .5; } } } else { if (!lit || e.t > 1.4) go(e, T.spd * 1.3, dt, true); if (e.t < 0) e.st = 'hunt'; } break;
       case 'sepulturero': if (e.st === 'idle') { if (wake0) { e.st = 'chase'; e.t = 1; } break; }
         if (e.st === 'throw') { if (e.t < 0) { const a = Math.atan2(P.y - e.y, P.x - e.x); for (const o of [-.18, .18, 0]) G.shots.push({ k: 'tierra', x: e.x, y: e.y - 2, vx: Math.cos(a + o) * 62, vy: Math.sin(a + o) * 62, t: 1.5, e }); SND.play('swing'); e.st = 'chase'; e.t = rnd(2.4, 3.6); } break; }
         if (d > 46 || !e.see) go(e, T.spd, dt); else if (d < 26) go(e, T.spd, dt, true); else e.face = P.x > e.x ? 1 : -1;
@@ -221,17 +229,17 @@ const GAME = (() => {
   const summon = (e, k, n) => { for (let i = 0; i < n; i++) { const a = rnd(6.28), x = e.x + Math.cos(a) * 24, y = e.y + Math.sin(a) * 20; if (wallAt(x, y) || wallAt(x + 4, y - 3)) continue; const o = foe(k, x, y); o.st = k === 'polilla' ? 'fly' : 'chase'; o.hp = o.max = Math.ceil(o.hp * .5); L.foes.push(o); burst(o, 8, [.7, .6, .5], false, 10); } };
   function bossDigger(e, d, dt) {
     if (bossIn(e, d)) return; const rage = e.hp < e.max / 2;
-    if (e.st === 'walk') { if (d > 15) go(e, e.T.spd * (rage ? 1.35 : 1), dt); if (d < 23 && e.cd < 0) { e.st = 'swing'; e.t = .65; SND.play('warn'); } else if (e.t < -2.2) { e.st = 'dig'; e.t = .8; e.n = rage ? 2 : 1; } }
+    if (e.st === 'walk') { if (d > 15) go(e, e.T.spd * (rage ? 1.35 : 1), dt); if (d < 23 && e.cd < 0) { e.st = 'swing'; e.t = .65; } else if (e.t < -2.2) { e.st = 'dig'; e.t = .8; e.n = rage ? 2 : 1; } }
     else if (e.st === 'swing') { if (e.t < 0) { G.shake = .35; blow(e, 27); e.cd = 1.6; e.st = 'walk'; e.t = Math.min(e.t, rnd(0, 1)); } }
     else if (e.st === 'dig') { e.dis = clamp(1 - e.t / .8, 0, .97); if (Math.random() < .5) burst(e, 1, [.6, .45, .3], false, 6, '.:,o'); if (e.t < 0) { e.st = 'under'; e.t = 2; } }
-    else if (e.st === 'under') { e.dis = 1; if (e.t > .55) { const s = 46 * dt, a = Math.atan2(P.y - e.y, P.x - e.x); if (d > 2) move(e, Math.cos(a) * s, Math.sin(a) * s); } else G.shake = Math.max(G.shake, .25); if (Math.random() < .7) burst(e, 1, [.65, .48, .3], false, 5, '.:,o%');
+    else if (e.st === 'under') { e.dis = 1; if (e.t > .45) { const s = 46 * dt, a = Math.atan2(P.y - e.y, P.x - e.x); if (d > 2) move(e, Math.cos(a) * s, Math.sin(a) * s); } else G.shake = Math.max(G.shake, .25); if (Math.random() < .7) burst(e, 1, [.65, .48, .3], false, 5, '.:,o%');
       if (e.t < 0) { SND.play('boom'); G.shake = 1; e.dis = 0; burst(e, 30, [.65, .48, .3], false, 20, '.:,o%#'); blow(e, 18); if (--e.n > 0) { e.st = 'dig'; e.t = .5; } else { e.st = 'tired'; e.t = 2; if (rage && L.foes.filter(o => !o.dead).length < 4) summon(e, 'muerto', 1); } } }
     else if (e.t < 0) { e.st = 'walk'; e.t = 1.6; }
   }
   function bossAbbess(e, d, dt) {
     if (bossIn(e, d)) return; const brz = L.props.some(b => b.brz && b.lit && dist(b, e) < 36), lit = brz || (e.see && d < G.R * .5); e.weak = brz;
     if (e.st === 'walk') {
-      if (!lit) { go(e, e.T.spd * (G.dark > 0 ? 1 : .55), dt); if (d < 19) { e.st = 'swing'; e.t = .55; SND.play('warn'); return; } }
+      if (!lit) { go(e, e.T.spd * (G.dark > 0 ? 1 : .55), dt); if (d < 19) { e.st = 'swing'; e.t = .6; return; } }
       if (e.t < -5) { e.st = 'snuff'; e.t = 1; SND.play('dark'); }
     } else if (e.st === 'swing') { if (e.t < 0) { blow(e, 24); e.st = 'away'; e.t = 1.6; } }
     else if (e.st === 'snuff') { if (Math.random() < .6) part(e.x + rnd(-16, 16), e.y, rnd(5, 40), 0, 0, 16, .8, '~', [.6, .4, 1], true); if (e.t < 0) { L.props.forEach(b => { if (b.brz && b.lit) { b.lit = false; burst(b, 10, [.5, .5, .55], false, 24, '~*.'); } }); G.dark = e.hp < e.max / 2 ? 5.5 : 4.2; G.shake = .5; SND.play('out'); G.say('abadesa', { force: true, mood: 'susto' }); e.st = 'walk'; e.t = 1.5 + rnd(2); if (e.hp < e.max / 2) summon(e, 'polilla', 2); } }
@@ -240,7 +248,7 @@ const GAME = (() => {
   function bossThief(e, d, dt) {
     if (bossIn(e, d)) return; const rage = e.hp < e.max / 2;
     if (e.st === 'walk') { if (d > 40) go(e, e.T.spd, dt); else if (d < 24) go(e, e.T.spd * .8, dt, true); else { const [x, y] = toward(e); if (move(e, -y * e.side * 30 * dt, x * e.side * 30 * dt)) e.side *= -1; e.face = x > 0 ? 1 : -1; e.fr += dt * 6; }
-      if (e.t < 0) { e.st = pick(['dash', 'ring', 'fan', 'dash']); e.t = e.st === 'ring' ? .75 : .5; e.wind = 1; SND.play('warn'); } return; }
+      if (e.t < 0) { e.st = pick(['dash', 'ring', 'fan', 'dash']); e.t = e.st === 'ring' ? .75 : .5; e.wind = 1; } return; }
     if (e.wind) { if (Math.random() < .7) part(e.x + rnd(-7, 7), e.y, rnd(2, 20), 0, 0, 14, .4, '*', [.4, .8, 1], true); if (e.t < 0) { e.wind = 0; const a = Math.atan2(P.y - e.y, P.x - e.x);
       if (e.st === 'dash') { e.t = .4; e.hx = Math.cos(a) * 130; e.hy = Math.sin(a) * 130; e.face = e.hx > 0 ? 1 : -1; SND.play('swing'); }
       else if (e.st === 'ring') { G.fx.push({ k: 'ring', x: e.x, y: e.y, r: 0, max: 46, t: 0, d: .95, c: [.4, .75, 1], foe: e }); SND.play('blaze'); e.t = .8; }
@@ -269,10 +277,14 @@ const GAME = (() => {
     if (G.tut < TUTOR.length && G.elapsed > TUTOR[G.tut].t && !G.out && !L.foes.some(e => !e.dead && ['aim', 'rush', 'swing'].includes(e.st))) { G.say(0, { text: TUTOR[G.tut].s, force: true, hold: true }); if (++G.tut === TUTOR.length) { SAVE.tutor2 = 1; SAVE.save(); } }
     // jugador
     const m = Math.hypot(IN.x, IN.y), mv = m > .12 && !G.out; let hole = false; L.holes = L.holes.filter(h => (h.t -= dt) > 0); for (const h of L.holes) if (dist(h, P) < 8) hole = true;
-    const wet = L.wet[(P.y / TH | 0) * LW + (P.x / TW | 0)], sp = P.spd * (P.guard > 0 ? .35 : 1) * (hole ? .45 : wet ? .84 : 1) * Math.min(1, m), k = 1 - Math.exp(-dt * 16);
+    const wet = L.wet[(P.y / TH | 0) * LW + (P.x / TW | 0)], sp = P.spd * (P.guard > 0 ? .45 : 1) * (hole ? .45 : wet ? .84 : 1) * Math.min(1, m), k = 1 - Math.exp(-dt * 24);
     P.vx += ((mv ? IN.x / m * sp : 0) - P.vx) * k; P.vy += ((mv ? IN.y / m * sp : 0) - P.vy) * k; move(P, (P.vx + P.kx) * dt, (P.vy + P.ky) * dt); if (P.roll > .1) { move(P, P.dx * 118 * dt, P.dy * 118 * dt); if (Math.random() < .8) part(P.x, P.y, rnd(2, 16), -P.dx * 10, -P.dy * 10, 0, .35, pick(P.trail ? '*^' : '=-~:'), P.trail ? [1, .6, .2] : [.75, .9, 1], !!P.trail); if (P.trail) for (const e of L.foes) if (!e.dead && !(e.burn > 0) && !['chest', 'calm', 'hang', 'under'].includes(e.st) && dist(e, P) < 11 + e.T.w * .5) { strike(e, P.W.dmg); e.burn = 1.6; } } P.kx *= Math.exp(-dt * 8); P.ky *= Math.exp(-dt * 8);
     if (mv) { const w = P.walk | 0; P.walk += dt * 9; P.still = 0; if (Math.abs(IN.x) > .15) P.face = IN.x > 0 ? 1 : -1; if ((P.walk | 0) !== w && (P.walk | 0) % 2) { SND.play('step'); if (wet) burst(P, 3, [.5, .8, .9], false, 2, '~.-'); } } else { P.walk = 0; P.still += dt; if (P.still > 9) { P.still = 0; G.say('idle'); } }
-    P.inv -= dt; P.hurt -= dt; P.cd -= dt; P.bcd -= dt; P.roll -= dt; P.rcd -= dt; P.gcd -= dt; if (IN.dodge) { G.dodge(IN.dodge); IN.dodge = null; } if (IN.block && !(P.roll > 0) && !G.out && (P.guard > 0 || P.gcd <= 0)) P.guard += dt; else { if (P.guard > 0) P.gcd = .4; P.guard = 0; } if (IN.blaze) { IN.blaze = false; if (!P.guard) G.blaze(); }
+    P.inv -= dt; P.hurt -= dt; P.cd -= dt; P.bcd -= dt; P.roll -= dt; P.rcd -= dt; P.gcd -= dt; if (IN.dodge && !(P.rcd > 0 && P.rcd < .25)) { G.dodge(IN.dodge); IN.dodge = null; }      // si falta poco para recargar, el gesto espera
+    if (IN.pulse) { IN.pulse = false; P.tap = .22; } P.tap -= dt;                              // un toque breve también cubre
+    if ((IN.block || P.tap > 0) && !(P.roll > 0) && !G.out && (P.guard > 0 || P.gcd <= 0)) P.guard += dt; else { if (P.guard > 0) P.gcd = .2; P.guard = 0; }
+    G.late = G.late.filter(h => { if (h.e.dead) return false; if (P.roll > 0) { P.told = 0; dodged(); return false; } if (P.guard > 0 || (h.t -= dt) <= 0) { G.hurt(h.e.T.dmg, h.e, h.e.x, h.e.y); return false; } return true; });
+     if (IN.blaze) { IN.blaze = false; if (!P.guard) G.blaze(); }
     // cera y luz
     G.dirt -= dt; G.dark -= dt; G.alarm -= dt; if (!G.out && !G.won && !G.prac) P.wax -= dt * G.dif.drain;
     const f = Math.max(0, P.wax / P.max); if (G.near) { G.blinkT -= dt; if (G.blinkT < 0) { G.blink = .8; G.blinkT = rnd(5, 9); } } G.blink -= dt;
@@ -297,7 +309,7 @@ const GAME = (() => {
       else if (i.k === 'cabo') { if (d < 9) { const v = 26 * (P.Q.cabo || 1); P.wax = Math.min(P.max, P.wax + v); count('cabo'); SND.play('cabo'); popup(i.x, i.y - 10, '+' + Math.round(v) + 's', [1, .95, .6]); burst(i, 10, [1, .8, .4], true, 10, '*+.'); G.say('cabo', { p: .75, mood: 'feliz' }); return false; } }
       else if (!i.open && d < 13) { i.open = 1; count('cofre'); SND.play('chest'); buzz(20); const v = loot(i.v); G.gold += v; popup(i.x, i.y - 18, '$' + v, [1, .85, .3]); burst(i, 16, [1, .8, .3], true, 14, '$*+'); G.say('gold', { p: .5, mood: 'feliz' }); } return true;
     });
-    L.foes.forEach(e => think(e, dt)); L.foes = L.foes.filter(e => e.dis < 1.02 || (!e.dead)); if (P.leech && P.leech.dead) P.leech = null; if (G.boss) { if (!G.boss.dead) UI.boss(G.boss.T.n, G.boss.hp / G.boss.max); }
+    L.foes.forEach(e => { think(e, dt); const h = threat(e), now = h !== null && h < .32 && e.vis > .3; if (now && !e.now && e.k !== 'mimico') SND.play('warn'); e.now = now; }); L.foes = L.foes.filter(e => e.dis < 1.02 || (!e.dead)); if (P.leech && P.leech.dead) P.leech = null; if (G.boss) { if (!G.boss.dead) UI.boss(G.boss.T.n, G.boss.hp / G.boss.max); }
     G.use = L.props.find(p => p.use && !p.done && dist(p, P) < 16) || null; UI.act(G.out ? null : useText()); if (IN.act) { IN.act = false; G.act(); if (G.mode !== 'play') return; }
     // que no se amontonen
     for (let i = 0; i < L.foes.length; i++) for (let j = i + 1; j < L.foes.length; j++) { const a = L.foes[i], b = L.foes[j]; if (a.dead || b.dead || ['chest', 'hang', 'stuck', 'under'].some(s => s === a.st || s === b.st)) continue; const d = dist(a, b); if (d < 9 && d > .1) { const q = (9 - d) * dt * 3, x = (a.x - b.x) / d * q, y = (a.y - b.y) / d * q; move(a, x, y); move(b, -x, -y); } }
@@ -318,13 +330,15 @@ const GAME = (() => {
   const SPR = { ladrona: 'sombra', primero: 'primer', mimico: 'cofre' };
   function drawFoe(e) {
     if (e.vis < .03 || e.st === 'hang' && e.z > 40) return; const n = SPR[e.k] || e.k, set = S[n], dir = +(e.face < 0); let f = (e.fr | 0) % Math.min(4, set[0].length), sh = 0;
-    if (['throw', 'swing', 'rush', 'tired'].includes(e.st) && set[0].length === 5) f = 4; if (e.k === 'polilla') f = [0, 1, 2, 1][e.fr & 3 | 0]; if (e.k === 'mimico') f = e.st === 'chest' ? 0 : 2 + (e.fr & 1); if (e.k === 'sanguijuela' || e.k === 'craneo') f = e.st === 'idle' ? 0 : (e.fr | 0) % 2;
-    if (e.wind || e.st === 'aim' || e.st === 'swing' || e.st === 'throw') sh = Math.sin(G.time * 60) * .6;
+    if ((e.st === 'rush' || e.st === 'tired' || ['throw', 'swing'].includes(e.st) && e.now) && set[0].length === 5) f = 4; if (e.k === 'polilla') f = [0, 1, 2, 1][e.fr & 3 | 0]; if (e.k === 'mimico') f = e.st === 'chest' ? 0 : 2 + (e.fr & 1); if (e.k === 'sanguijuela' || e.k === 'craneo') f = e.st === 'idle' ? 0 : (e.fr | 0) % 2;
+    if (e.wind || e.st === 'aim' || e.st === 'swing' || e.st === 'throw') sh = e.now ? e.face * 2 : -e.face * 1.6 + Math.sin(G.time * 50) * .4;      // se echa atrás y luego se lanza
     const ice = e.stun > .3 && P.V.freeze, o = { a: e.vis, z: e.z, dis: e.dis, tint: e.hurt > 0 ? [2.6, 1.6, 1.4] : ice ? [.6, .95, 1.5] : e.weak ? [1.5, 1.2, .9] : null };
     if (P.Q.see && e.st === 'chest') o.tint = [1.5, .6, .7];
     GFX.sprite(set[dir][f], e.x + sh, e.y, o); if (ql > 1 && L.th.water) GFX.sprite(set[dir][f], e.x, e.y, { mode: 2, a: e.vis });
-    const ey = S[n + 'Ojos']; if (ey && e.dis < .3 && (G.time * .37 + e.max) % 1 > .05) GFX.sprite(ey[dir][0], e.x + sh, e.y, { a: e.vis, z: e.z, tint: ['aim', 'rush', 'swing', 'throw', 'chase'].includes(e.st) ? [1, .22, .12] : e.k === 'craneo' ? [.5, 1, .8] : [1, .85, .3] });
-    if ((['aim', 'swing', 'throw'].includes(e.st) || e.wind) && e.vis > .4) for (const o of [0, 1.3]) GFX.glyph('!', e.x + o, e.y - set[0][0].h * ASP / DEN - 5, [1, .25, .15], 1, true, 0, 3.4);
+    const ey = S[n + 'Ojos']; if (ey && e.dis < .3 && (G.time * .37 + e.max) % 1 > .05) GFX.sprite(ey[dir][0], e.x + sh, e.y, { a: e.vis, z: e.z, tint: e.now || e.st === 'rush' || e.st === 'chase' ? [1, .22, .12] : e.k === 'craneo' ? [.5, 1, .8] : [1, .85, .3] });
+    if ((e.now || ['aim', 'swing', 'throw'].includes(e.st) || e.wind) && e.vis > .4 && e.st !== 'under') {      // tenue: se prepara; rojo: ¡ahora!
+      const y = e.y - set[0][0].h * ASP / DEN - 5; if (e.now) for (const o of [0, 1.3]) GFX.glyph('!', e.x + o, y, [1, .2, .12], 1, true, 0, 4.2); else GFX.glyph('.', e.x, y, [1, .8, .4], .8, true, 0, 2.4);
+    }
     if (e.k === 'primero' && !e.dead) GFX.sprite(S.velaAzul[e.hp / e.max * 2.99 | 0][G.time * 8 % 3 | 0], e.x + e.face * 4.8, e.y + .01, { z: 9.5, a: e.vis, dis: e.dis });
   }
   function draw() {
@@ -333,7 +347,7 @@ const GAME = (() => {
     const on = o => Math.abs(o.x - P.x) < GFX.vw * .5 + 20 && Math.abs(o.y - P.y) < GFX.vh * .55 + 40;
     // cosas planas
     L.holes.forEach(h => GFX.sprite(S.hoyo[0], h.x, h.y + 5)); GFX.sprite(S[L.stairs.open ? 'escalera' : 'tapa'][0], L.stairs.x, L.stairs.y + 6);
-    for (const e of L.foes) if (e.st === 'under') { const lock = e.t < .55, n = 26; for (let i = 0; i < n; i++) { const a = i / n * 6.28 + t; GFX.glyph(lock ? '!' : '.', e.x + Math.cos(a) * 18, e.y + Math.sin(a) * 18, lock ? [1, .25, .15] : [1, .7, .35], .95, true, 0, 1.6); } }
+    for (const e of L.foes) if (e.st === 'under') { const lock = e.t < .4, n = 26; for (let i = 0; i < n; i++) { const a = i / n * 6.28 + t; GFX.glyph(lock ? '!' : '.', e.x + Math.cos(a) * 18, e.y + Math.sin(a) * 18, lock ? [1, .25, .15] : [1, .7, .35], .95, true, 0, 1.6); } }
     const list = []; for (const p of L.props) if (on(p)) list.push([p.y, () => { const a = S[p.k], f = p.use ? +!!p.done : p.brz ? (p.lit ? (t * 9 + p.x) % 3 | 0 : 3) : p.k === 'corazon' ? +(Math.sin(t * 3) > .3) : (t * 7 + (p.f || 0)) % a.length | 0; GFX.sprite(a[f], p.x, p.y + 1); if (ql > 1 && L.th.water) GFX.sprite(a[f], p.x, p.y + 1, { mode: 2 }); }]);
     for (const i of L.items) if (on(i)) list.push([i.y, () => { if (i.k === 'cofre') GFX.sprite(S.cofre[0][i.open ? 1 : 0], i.x, i.y); else { GFX.sprite(S[i.k][i.k === 'moneda' ? (t * 7 + i.f) % 4 | 0 : 0], i.x, i.y); if ((t * .8 + i.x * .13) % 1 < .16) GFX.glyph('*', i.x + 1, i.y - 4, i.k === 'cabo' ? [1, .95, .7] : [1, .85, .35], .8, true); } }]);
     if (L.door && G.floor !== 10) list.push([L.door.y, () => GFX.sprite(S.puerta[0], L.door.x, L.door.y)]);
@@ -390,6 +404,6 @@ const GAME = (() => {
   };
   G.pause = on => { if (on && G.mode === 'play') { G.mode = 'pause'; IN.x = IN.y = 0; IN.block = false; UI.show('pausa'); } else if (!on && G.mode === 'pause') { G.mode = 'play'; IN.x = IN.y = 0; UI.hide(); } };
   // la vela habla y el juego espera
-  G.hold = on => { if (on && G.mode === 'play') { G.mode = 'pause'; G.fade = 0; IN.x = IN.y = 0; IN.block = false; UI.hud(P.wax, P.max, G.gold, G.floor); } else if (!on && G.mode === 'pause') G.mode = 'play'; };
-  G.kill = kill; G.foe = foe; return G;
+  G.hold = on => { if (on && G.mode === 'play') { G.mode = 'pause'; G.fade = 0; IN.x = IN.y = 0; IN.pulse = false; IN.block = false; UI.hud(P.wax, P.max, G.gold, G.floor); } else if (!on && G.mode === 'pause') G.mode = 'play'; };
+  G.threat = threat; G.kill = kill; G.foe = foe; return G;
 })();

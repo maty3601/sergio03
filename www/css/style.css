@@ -30,7 +30,7 @@ button em{font-style:normal;color:var(--fire)}button:active em{color:inherit}
 #boss{margin-top:8px;text-align:center;text-shadow:0 0 6px #000}#bn{font-weight:700}
 #bb{font:700 14px/1.1 inherit;font-family:inherit;color:var(--blood);display:inline-block;border-inline:2px solid var(--bone);padding:0 4px;max-width:100%;overflow:hidden}
 #boss{display:grid;justify-items:center;gap:2px}
-#tax{pointer-events:auto;position:absolute;left:50%;bottom:calc(230px + var(--b));transform:translateX(-50%);border-color:#ffd64a;font-weight:700;white-space:nowrap}
+#tax{pointer-events:auto;position:absolute;left:50%;bottom:calc(246px + var(--b));transform:translateX(-50%);border-color:#ffd64a;font-weight:700;white-space:nowrap}
 #tax:disabled{color:var(--dim);border-color:var(--line)}
 
 #say{position:fixed;left:12px;right:12px;top:calc(76px + var(--t));max-width:520px;margin:auto;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;background:#0d0911;border:1px solid var(--line);padding:10px 14px;pointer-events:none;opacity:0;transform:translateY(-8px);transition:.2s;min-height:58px;z-index:7}
@@ -44,11 +44,12 @@ body:has(#scr:not([hidden])) #toast{top:auto;bottom:calc(14px + var(--b));width:
 #knob{width:42px;height:42px;border-radius:50%;background:#f0e2c066}
 #ctl{position:fixed;inset:0;pointer-events:none}
 #base{position:absolute;left:32px;bottom:58px;width:104px;height:104px;border:2px dashed #f0e2c044;border-radius:50%}
-#ctl button{pointer-events:auto;position:absolute;border-radius:50%;font-weight:700;font-size:14px;padding:0;touch-action:none;background:#15101acc;border:2px solid var(--bone);transition:opacity .15s}
-#ctl .off{opacity:.35}#ctl .held{background:var(--bone);color:var(--bg)}
-#fire{right:18px;bottom:calc(34px + var(--b));width:88px;height:88px}#ctl #fire{background:#ffb03a33;border-color:var(--fire);font-size:16px}
-#dodge{right:116px;bottom:calc(24px + var(--b));width:80px;height:80px}#block{right:22px;bottom:calc(132px + var(--b));width:80px;height:80px}
-.left #base{left:auto;right:32px}.left #fire{right:auto;left:18px}.left #dodge{right:auto;left:116px}.left #block{right:auto;left:22px}
+#ctl button{pointer-events:none;position:absolute;border-radius:50%;font-weight:700;font-size:14px;padding:0;min-height:0;background:#15101acc;border:2px solid var(--bone);transition:opacity .12s}
+#ctl .off{opacity:.35}#ctl .hit,#ctl .held{background:var(--bone);color:var(--bg)}
+#dodge{right:16px;bottom:calc(32px + var(--b));width:92px;height:92px}#block{right:124px;bottom:calc(24px + var(--b));width:88px;height:88px}
+#fire{right:22px;bottom:calc(156px + var(--b));width:74px;height:74px}#ctl #fire{background:#ffb03a33;border-color:var(--fire)}#ctl #fire.hit{background:var(--fire)}
+.left #base{left:auto;right:32px}.left #dodge{right:auto;left:16px}.left #block{right:auto;left:124px}.left #fire{right:auto;left:22px}
+@media(max-width:350px){#dodge{width:80px;height:80px}#block{right:106px;width:76px;height:76px;font-size:13px}.left #block{left:106px}#ctl #base{left:12px}.left #ctl #base{left:auto;right:12px}}
 .log{border-left:2px solid var(--line);padding-left:12px;display:grid;gap:6px;font-size:15px}
 #boss{position:absolute;left:12px;right:12px;top:calc(176px + var(--t))}
 

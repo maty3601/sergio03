@@ -22,6 +22,7 @@ const UI = (() => {
   };
   U.unhold = () => { if (!U.talking || performance.now() - U.talking < 350) return; U.talking = 0; $('talk').hidden = true; $('say').classList.remove('hold'); if (cur) cur.left = Math.min(cur.left, 1.2); GAME.hold(false); };
   U.tick = (dt, P) => {
+    U.fingers();
     if (cur) { cur.left -= dt; if (cur.left <= 0) { cur = null; $('say').classList.remove('on'); if (queue.length) speak(queue.shift()); } }
     $('dodge').classList.toggle('off', P.rcd > 0); $('block').classList.toggle('held', P.guard > 0); $('fire').classList.toggle('off', P.bcd > 0);
   };
@@ -50,7 +51,7 @@ const UI = (() => {
       return `<li class="${on ? 'sel' : ''}"><div><h3>${i.n}</h3><p>${i.d}</p></div>${on ? '<span class="tag">Puesto</span>' : own ? btn('usar:' + i.id, 'Usar', 'sm') : btn('comprar:' + i.id, '$' + i.p, 'sm buy' + (SAVE.oro < i.p ? ' poor' : ''))}</li>`;
     }).join('')}</ul>`,
     bestiario: () => `${head('Bestiario')}<ul class="list">${Object.entries(FOES).map(([k, f]) => SAVE.visto[k] ? `<li class="beast"><canvas data-k="${k}"></canvas><div><h3>${f.n}</h3><p>${f.d}</p><p class="q">${f.q}</p><p class="small">Vencidos: ${SAVE.muertes[k] || 0}</p></div></li>` : `<li class="beast off"><pre>  .-.\n (o o)\n  |?|</pre><div><h3>Sin descubrir</h3><p>Ilumínalo para anotarlo aquí.</p></div></li>`).join('')}</ul>`,
-    ajustes: () => `${head('Ajustes')}<div class="set">${opt('dif', 'Dificultad', DIF.map((d, i) => [i, d.n]))}${step('musica', 'Música', A.musica)}${step('efectos', 'Efectos', A.efectos)}${tog('vibra', 'Vibración')}${step('brillo', 'Brillo', A.brillo)}${tog('parpadeo', 'Parpadeo y temblor')}${opt('calidad', 'Calidad', [['auto', 'Automática'], ['alta', 'Máxima'], ['ahorro', 'Ahorro']])}${opt('frases', 'Frases de la vela', [['normal', 'Normales'], ['largas', 'Más tiempo'], ['pausa', 'Con pausa']])}${opt('control', 'Control', [['libre', 'Libre'], ['fijo', 'Joystick fijo']])}${tog('zurdo', 'Modo zurdo')}${step('sens', 'Sensibilidad', A.sens)}<p class="small">${A.control === 'libre' ? 'Arrastra en cualquier parte para caminar. Un toque corto lanza la llamarada y un deslizamiento rápido esquiva.' : 'Joystick a un lado y botones al otro.'} Mantén Bloquear para cubrirte. ${'El modo zurdo cambia los botones de lado.'} La dificultad cambia en la próxima partida.</p>${GAME.mode === 'pause' ? '' : btn('borrar', wipe ? 'Tocar otra vez para borrar todo' : 'Borrar partida', 'danger')}</div>`,
+    ajustes: () => `${head('Ajustes')}<div class="set">${opt('dif', 'Dificultad', DIF.map((d, i) => [i, d.n]))}${step('musica', 'Música', A.musica)}${step('efectos', 'Efectos', A.efectos)}${tog('vibra', 'Vibración')}${step('brillo', 'Brillo', A.brillo)}${tog('parpadeo', 'Parpadeo y temblor')}${opt('calidad', 'Calidad', [['auto', 'Automática'], ['alta', 'Máxima'], ['ahorro', 'Ahorro']])}${opt('frases', 'Frases de la vela', [['normal', 'Normales'], ['largas', 'Más tiempo'], ['pausa', 'Con pausa']])}${opt('control', 'Control', [['libre', 'Libre'], ['fijo', 'Joystick fijo']])}${tog('zurdo', 'Modo zurdo')}${A.control === 'libre' ? tog('toque', 'Tocar la pantalla lanza fuego') : ''}${step('sens', 'Sensibilidad', A.sens)}<p class="small">${A.control === 'libre' ? 'Arrastra en cualquier parte para caminar. Un deslizamiento rápido esquiva.' : 'Joystick a un lado y botones al otro.'} Mantén Bloquear para cubrirte. ${'El modo zurdo cambia los botones de lado.'} La dificultad cambia en la próxima partida.</p>${GAME.mode === 'pause' ? '' : btn('borrar', wipe ? 'Tocar otra vez para borrar todo' : 'Borrar partida', 'danger')}</div>`,
     bienvenida: () => `<div class="mid"><h2>¿Practicas primero?</h2><p>Hay una sala tranquila donde no puedes morir. La vela te enseña a moverte, esquivar, bloquear y usar el fuego, paso a paso.</p>${btn('practicar', 'Practicar', 'big')}${btn('directo', 'Bajar sin practicar')}<p class="small">Terminarla da $40. Puedes repetirla desde «Cómo jugar».</p></div>`,
     practica: first => `<div class="mid"><h2>Práctica terminada</h2><p>La vela dice que lo hiciste «aceptable». Viniendo de ella, es un aplauso.</p>${first ? '<p>Ganaste $40 para la tienda.</p>' : ''}${btn('directo', 'Bajar a la cripta', 'big')}${btn('casa', 'Portada')}</div>`,
     favor: () => `<div class="mid"><h2>Elige un favor</h2><p>Dura hasta el final de esta partida.</p>${(GAME.offer || []).map((f, i) => btn('favor:' + i, `<b>${f.n}${GAME.favs[f.id] ? ` (ya tienes ${GAME.favs[f.id]})` : ''}</b><span>${f.d}</span>`, 'fav')).join('')}</div>`,
@@ -95,24 +96,43 @@ const UI = (() => {
   function applySet() { SAVE.save(); SND.volume(A.musica / 10, A.efectos / 10); GAME.quality(); redraw(); }
 
   // ---------- Controles ----------
-  const IN = GAME.input, keys = {}; let stick = null, sx = 0, sy = 0, x0 = 0, y0 = 0, t0 = 0, moved = 0; const taps = {};
+  const IN = GAME.input, keys = {}; let stick = null, sx = 0, sy = 0, x0 = 0, y0 = 0, t0 = 0, moved = 0;
   const layout = () => { $('ctl').hidden = $('hud').hidden; $('base').hidden = A.control !== 'fijo'; document.body.classList.toggle('left', A.zurdo); };
   const ring = (x, y, on) => { const r = $('ring'); r.classList.toggle('on', on); r.style.transform = `translate(${x - 52}px,${y - 52}px)`; };
-  const reach = () => 62 - A.sens * 4;
-  function drive(x, y) { let dx = x - sx, dy = y - sy; const d = Math.hypot(dx, dy), r = reach(); moved = Math.max(moved, d); if (d > r * 1.5 && A.control === 'libre') { sx = x - dx / d * r * 1.5; sy = y - dy / d * r * 1.5; ring(sx, sy, true); } const k = Math.min(1, d / r); if (moved > 9) { IN.x = d ? dx / d * k : 0; IN.y = d ? dy / d * k : 0; } $('knob').style.transform = `translate(${d ? dx / d * Math.min(d, 40) : 0}px,${d ? dy / d * Math.min(d, 40) : 0}px)`; }
+  const reach = () => 58 - A.sens * 4;
+  let lx = 0, ly = 0;
+  function drive(x, y) {
+    lx = x; ly = y; let dx = x - sx, dy = y - sy; const d = Math.hypot(dx, dy), r = reach(); moved = Math.max(moved, d);
+    if (d > r * 1.35 && A.control === 'libre') { sx = x - dx / d * r * 1.35; sy = y - dy / d * r * 1.35; ring(sx, sy, true); }      // la base sigue al dedo
+    const k = d < 6 ? 0 : Math.min(1, .35 + .65 * (d - 6) / (r * .7)); if (moved > 6) { IN.x = d ? dx / d * k : 0; IN.y = d ? dy / d * k : 0; }
+    $('knob').style.transform = `translate(${d ? dx / d * Math.min(d, 40) : 0}px,${d ? dy / d * Math.min(d, 40) : 0}px)`;
+  }
+  // Los tres botones comparten zona: gana el más cercano al dedo, y fallar por poco nunca hace otra cosa.
+  const held = {};
+  const nearest = (x, y) => {
+    let best = null, bd = 1e9; for (const id of ['block', 'dodge', 'fire']) { const r = $(id).getBoundingClientRect(), d = Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2) - r.width / 2; if (d < bd) { bd = d; best = id; } }
+    return bd < 26 ? best : null;
+  };
+  const press = id => { $(id).classList.add('hit'); if (id === 'block') { IN.block = true; IN.pulse = true; } else if (id === 'dodge') IN.dodge = { x: 0, y: 0 }; else IN.blaze = true; };
+  const release = pid => { const id = held[pid]; if (!id) return; delete held[pid]; $(id).classList.remove('hit'); if (id === 'block' && !Object.values(held).includes('block')) IN.block = false; };
+  // al volver de una pausa, los dedos que siguen apoyados siguen contando
+  U.fingers = () => { if (stick !== null && !IN.x && !IN.y && moved > 6) drive(lx, ly); if (Object.values(held).includes('block')) IN.block = true; };
   const pad = $('gl');
   pad.addEventListener('pointerdown', e => {
     if (GAME.mode !== 'play') return; SND.start(); e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch (x) { }
-    if (stick === null) {
-      if (A.control === 'fijo') { const bs = $('base').getBoundingClientRect(), cx = bs.left + bs.width / 2, cy = bs.top + bs.height / 2; if (Math.hypot(e.clientX - cx, e.clientY - cy) > 95) { IN.blaze = true; return; } sx = cx; sy = cy; } else { sx = e.clientX; sy = e.clientY; }
-      stick = e.pointerId; t0 = e.timeStamp; x0 = e.clientX; y0 = e.clientY; moved = 0; $('knob').style.transform = ''; ring(sx, sy, true); if (A.control === 'fijo') { moved = 20; drive(e.clientX, e.clientY); }
-    } else taps[e.pointerId] = 1, IN.blaze = true;
+    const b = nearest(e.clientX, e.clientY); if (b) { held[e.pointerId] = b; press(b); return; } if (stick !== null) return;
+    if (A.control === 'fijo') { const bs = $('base').getBoundingClientRect(), cx = bs.left + bs.width / 2, cy = bs.top + bs.height / 2; if (Math.hypot(e.clientX - cx, e.clientY - cy) > 110) return; sx = cx; sy = cy; } else { sx = e.clientX; sy = e.clientY; }
+    stick = e.pointerId; t0 = e.timeStamp; x0 = lx = e.clientX; y0 = ly = e.clientY; moved = 0; $('knob').style.transform = ''; ring(sx, sy, true); if (A.control === 'fijo') { moved = 20; drive(e.clientX, e.clientY); }
   });
   pad.addEventListener('pointermove', e => { if (e.pointerId === stick) drive(e.clientX, e.clientY); });
-  const up = e => { if (e.pointerId === stick) { if (A.control === 'libre' && moved < 10 && e.timeStamp - t0 < 320 && e.type === 'pointerup') IN.blaze = true; else { const dx = e.clientX - x0, dy = e.clientY - y0, d = Math.hypot(dx, dy); if (e.type === 'pointerup' && d > 40 && e.timeStamp - t0 < 260) IN.dodge = { x: dx / d, y: dy / d }; } stick = null; IN.x = IN.y = 0; ring(sx, sy, false); } delete taps[e.pointerId]; };
-  pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
+  const up = e => {
+    release(e.pointerId); if (e.pointerId !== stick) return; const dx = e.clientX - x0, dy = e.clientY - y0, d = Math.hypot(dx, dy), t = e.timeStamp - t0;
+    if (e.type === 'pointerup' && GAME.mode === 'play') { if (d > 45 && t < 190) IN.dodge = { x: dx / d, y: dy / d }; else if (A.toque && A.control === 'libre' && moved < 10 && t < 260) IN.blaze = true; }
+    stick = null; IN.x = IN.y = 0; ring(sx, sy, false);
+  };
+  pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up); pad.addEventListener('lostpointercapture', up);
   const KM = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' };
-  const key = (e, v) => { if (e.code === 'Escape' && v) { U.back(); return; } const k = KM[e.code]; if (k) keys[k] = v; if (!v && (e.code === 'KeyE' || e.code === 'KeyL')) IN.block = false; if (GAME.mode !== 'play') return; if (e.code === 'KeyF') { if (v && !e.repeat) IN.act = true; return; } if (e.code === 'ShiftLeft' || e.code === 'KeyK') { if (v && !e.repeat) IN.dodge = { x: 0, y: 0 }; return; } if (e.code === 'KeyE' || e.code === 'KeyL') { IN.block = v; return; } if (e.code === 'Space') { e.preventDefault(); if (v && !e.repeat) IN.blaze = true; return; } if (!k) return; e.preventDefault(); IN.x = (keys.r ? 1 : 0) - (keys.l ? 1 : 0); IN.y = (keys.d ? 1 : 0) - (keys.u ? 1 : 0); };
+  const key = (e, v) => { if (e.code === 'Escape' && v) { U.back(); return; } const k = KM[e.code]; if (k) keys[k] = v; if (!v && (e.code === 'KeyE' || e.code === 'KeyL')) IN.block = false; if (GAME.mode !== 'play') return; if (e.code === 'KeyF') { if (v && !e.repeat) IN.act = true; return; } if (e.code === 'ShiftLeft' || e.code === 'KeyK') { if (v && !e.repeat) IN.dodge = { x: 0, y: 0 }; return; } if (e.code === 'KeyE' || e.code === 'KeyL') { IN.block = v; if (v && !e.repeat) IN.pulse = true; return; } if (e.code === 'Space') { e.preventDefault(); if (v && !e.repeat) IN.blaze = true; return; } if (!k) return; e.preventDefault(); IN.x = (keys.r ? 1 : 0) - (keys.l ? 1 : 0); IN.y = (keys.d ? 1 : 0) - (keys.u ? 1 : 0); };
   addEventListener('keydown', e => key(e, true)); addEventListener('keyup', e => key(e, false)); addEventListener('blur', () => { for (const k in keys) keys[k] = false; IN.block = false; });
   // botón atrás de Android: devuelve true si el juego lo usó
   U.back = () => { if (U.talking) { U.unhold(); return true; } const v = $('scr').hidden ? null : $('scr').dataset.v; if (GAME.mode === 'play') { GAME.pause(true); return true; } if (v === 'pausa') { GAME.pause(false); return true; } if (['tienda', 'bestiario', 'ajustes', 'guia', 'logros'].includes(v)) { act('volver'); return true; } if (v === 'fin' || v === 'ocupar' || v === 'liberar' || v === 'bienvenida' || v === 'practica') { act('casa'); return true; } return v === 'final' || v === 'favor'; };
@@ -121,8 +141,8 @@ const UI = (() => {
   U.boot = () => {
     if (!GFX.init($('gl'))) { $('load').textContent = 'Este dispositivo no permite WebGL 2, que el juego necesita para dibujar la luz.'; return; }
     ART.build(); $('load').remove(); SND.volume(A.musica / 10, A.efectos / 10); GAME.quality(); GAME.title(); U.show(SAVE.elige ? 'final' : 'inicio'); if (SAVE.curso > 0) { SAVE.oro += SAVE.curso; U.toast(`Partida interrumpida: salvaste $${SAVE.curso}`); SAVE.curso = 0; SAVE.save(); if (!SAVE.elige) U.show('inicio'); } requestAnimationFrame(GAME.frame);
-    document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) act(b.dataset.a); }); $('pause').onclick = () => GAME.pause(true); $('tax').onclick = () => { IN.act = true; }; $('gskip').onclick = () => { if (GAME.prac) GAME.prac.skip = true; }; $('fire').onpointerdown = e => { e.preventDefault(); SND.start(); IN.blaze = true; }; $('dodge').onpointerdown = e => { e.preventDefault(); IN.dodge = { x: 0, y: 0 }; };
-    const bl = $('block'); bl.onpointerdown = e => { e.preventDefault(); try { bl.setPointerCapture(e.pointerId); } catch (x) { } IN.block = true; }; bl.onpointerup = bl.onpointercancel = bl.onlostpointercapture = () => IN.block = false; $('talk').onclick = () => U.unhold();
+    document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) act(b.dataset.a); }); $('pause').onclick = () => GAME.pause(true); $('tax').onclick = () => { IN.act = true; }; $('gskip').onclick = () => { if (GAME.prac) GAME.prac.skip = true; };
+    $('talk').onclick = () => U.unhold();
     let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(GFX.resize, 120); }); document.addEventListener('visibilitychange', () => U.sleep(document.hidden));
     $('gl').addEventListener('webglcontextlost', e => { e.preventDefault(); }); $('gl').addEventListener('webglcontextrestored', () => location.reload()); document.addEventListener('contextmenu', e => e.preventDefault());
   };
