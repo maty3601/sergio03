@@ -33,12 +33,13 @@ button em{font-style:normal;color:var(--fire)}button:active em{color:inherit}
 #tax{pointer-events:auto;position:absolute;left:50%;bottom:calc(230px + var(--b));transform:translateX(-50%);border-color:#ffd64a;font-weight:700;white-space:nowrap}
 #tax:disabled{color:var(--dim);border-color:var(--line)}
 
-#say{position:fixed;left:12px;right:12px;top:calc(76px + var(--t));max-width:520px;margin:auto;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;background:#0d0911e6;border:1px solid var(--line);padding:10px 14px;pointer-events:none;opacity:0;transform:translateY(-8px);transition:.2s;min-height:58px;z-index:7}
+#say{position:fixed;left:12px;right:12px;top:calc(76px + var(--t));max-width:520px;margin:auto;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;background:#0d0911;border:1px solid var(--line);padding:10px 14px;pointer-events:none;opacity:0;transform:translateY(-8px);transition:.2s;min-height:58px;z-index:7}
 #line{flex:1}#say.on{opacity:1;transform:none}
 #say.hold{border-color:var(--fire);font-size:18px;padding:16px;background:#0d0911}#say.hold::after{content:'Toca para seguir';flex-basis:100%;text-align:right;color:var(--fire);font-size:15px;font-weight:700}
 #talk{position:fixed;inset:0;z-index:6;background:#08060b99;border:0;width:100%}#talk:active{background:#08060b99}
 #face{flex:none;color:var(--fire);font-weight:700;font-size:17px;white-space:nowrap}
 #toast{position:fixed;left:12px;right:12px;top:calc(190px + var(--t));text-align:center;font-size:20px;font-weight:700;opacity:0;transition:opacity .35s;pointer-events:none;text-shadow:0 0 6px #000,0 0 14px #000;z-index:5}#toast.on{opacity:1}
+body:has(#scr:not([hidden])) #toast{top:auto;bottom:calc(14px + var(--b));width:fit-content;margin:auto;max-width:calc(100% - 24px);padding:10px 16px;background:#0d0911;border:1px solid var(--fire);font-size:16px}
 #ring{position:fixed;left:0;top:0;width:104px;height:104px;border:2px solid #f0e2c055;border-radius:50%;opacity:0;pointer-events:none;display:grid;place-items:center}#ring.on{opacity:1}
 #knob{width:42px;height:42px;border-radius:50%;background:#f0e2c066}
 #ctl{position:fixed;inset:0;pointer-events:none}
@@ -51,6 +52,9 @@ button em{font-style:normal;color:var(--fire)}button:active em{color:inherit}
 .log{border-left:2px solid var(--line);padding-left:12px;display:grid;gap:6px;font-size:15px}
 #boss{position:absolute;left:12px;right:12px;top:calc(176px + var(--t))}
 
+#goal{position:absolute;left:12px;right:12px;top:calc(76px + var(--t));max-width:520px;margin:auto;display:flex;align-items:center;gap:12px;background:#0d0911e6;border:1px solid var(--fire);padding:6px 6px 6px 14px;font-weight:700}#goal span{flex:1}#goal button{pointer-events:auto}
+.fav{display:grid;gap:4px;text-align:left;padding:14px}.fav b{color:var(--fire);font-size:17px}.fav span{font-size:15px}.fav:active b{color:inherit}
+.guide{display:grid;gap:10px;margin-top:12px}.guide section{background:#15101af2;border:1px solid #33283a;padding:12px 14px;display:grid;gap:6px}.guide h3{color:var(--fire)}.guide p{font-size:15px}
 #scr{position:fixed;inset:0;overflow-y:auto;padding:calc(16px + var(--t)) 16px calc(20px + var(--b));display:grid;align-content:start;justify-items:center;touch-action:pan-y}
 #scr>*{width:100%;max-width:560px}
 #scr[data-v=inicio]{align-content:end;pointer-events:none}#scr[data-v=inicio] button{pointer-events:auto}

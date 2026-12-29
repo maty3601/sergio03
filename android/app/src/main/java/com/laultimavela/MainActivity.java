@@ -5,7 +5,9 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.WebSettings;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
 
 /** Muestra el juego (carpeta www, incluida en el APK) a pantalla completa y sin internet. */
 public class MainActivity extends Activity {
@@ -22,6 +24,9 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);                 // partida guardada
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setTextZoom(100);
+        web.setWebViewClient(new WebViewClient() {     // si el sistema mata el motor web, se vuelve a abrir en vez de cerrarse
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { recreate(); return true; }
+        });
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
     }

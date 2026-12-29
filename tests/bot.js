@@ -6,13 +6,14 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   p.on('pageerror', e => errs.push(e.stack)); await p.addInitScript(() => { window.requestAnimationFrame = () => 0; });
   await p.goto('file://' + path.resolve(__dirname, '../www/index.html'));
   const r = await p.evaluate(([from, n, gear]) => {
-    const G = GAME, res = []; if (gear) gear.split(',').forEach((g, i) => SAVE.usa[Object.keys(KINDS)[i]] = g); SAVE.tutor2 = 1;
+    const G = GAME, res = []; if (gear) gear.split(',').forEach((g, i) => SAVE.usa[Object.keys(KINDS)[i]] = g); SAVE.practica = 1; for (const k in FOES) SAVE.visto[k] = 1;
     const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
     for (let k = 0; k < n; k++) {
-      G.start(from); let t = 0, path = null, pt = 0, stuck = 0, tgt, lx = 0, ly = 0, floors = [], fl = G.floor, ft = 0, hurt = {}, lw = G.P.wax;
-      while (G.mode === 'play' && t < 900) {
+      G.start(from); const bad = new Set(); let tt = 0, t = 0, path = null, pt = 0, stuck = 0, tgt, lx = 0, ly = 0, floors = [], fl = G.floor, ft = 0, hurt = {}, lw = G.P.wax;
+      while ((G.mode === 'play' || G.offer) && t < 900) {
+        if (G.offer) { G.choose(Math.random() * G.offer.length | 0); continue; }
         const P = G.P, L = G.L; if (fl !== G.floor) { floors.push(Math.round(t - ft)); ft = t; fl = G.floor; path = null; pt = 0; }
-        if ((pt -= 1 / 30) < 0) { pt = .5; const wantC = P.wax < P.max * .75; const it = L.items.filter(i => !i.open && (i.k !== 'cabo' || wantC)).map(i => [dist(i, P) * (i.k === 'cabo' ? .5 : 1), i]).filter(q => q[0] < (P.wax > P.max * .4 ? 130 : 40) || (q[1].k === 'cabo' && P.wax < P.max * .5)).sort((a, b) => a[0] - b[0])[0]; tgt = it ? it[1] : L.stairs; path = LEVEL.field(L, tgt); }
+        if ((pt -= 1 / 30) < 0) { pt = .5; const wantC = P.wax < P.max * .75; const keep = tgt && tgt !== L.stairs && L.items.includes(tgt) && !tgt.open && t - tt < 25; if (!keep) tt = t; const it = keep ? [0, tgt] : null; const it2 = L.items.filter(i => !i.open && !bad.has(i) && (i.k !== 'cabo' || wantC)).map(i => [dist(i, P) * (i.k === 'cabo' ? .5 : 1), i]).filter(q => q[0] < (P.wax > P.max * .4 ? 130 : 40) || (q[1].k === 'cabo' && P.wax < P.max * .5)).sort((a, b) => a[0] - b[0])[0]; if (!keep && it2 && it2[1] === tgt) bad.add(tgt); const go = it || (it2 && !bad.has(it2[1]) ? it2 : null); tgt = go ? go[1] : L.stairs; path = LEVEL.field(L, tgt); }
         const c = (P.y - 1) / TH | 0, d = P.x / TW | 0, i0 = c * LW + d; let gx = tgt.x, gy = tgt.y; if (path[i0] > 1) { let b = path[i0]; for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const v = path[i0 + x + y * LW]; if (v >= 0 && v < b) { b = v; gx = (d + x + .5) * TW; gy = (c + y + .62) * TH; } } }
         let dx = gx - P.x, dy = gy - P.y; const m = Math.hypot(dx, dy) || 1; dx /= m; dy /= m;
         const foes = L.foes.filter(e => !e.dead && e.vis > .4 && !['chest', 'calm', 'hang'].includes(e.st)).map(e => [dist(e, P), e]).sort((a, b) => a[0] - b[0]); const f = foes[0];
@@ -20,7 +21,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
         else if (f && f[0] < 15) { dx -= (f[1].x - P.x) / f[0] * .9; dy -= (f[1].y - P.y) / f[0] * .9; }
         G.input.x = dx; G.input.y = dy; G.input.blaze = !!(P.leech || (foes.filter(q => q[0] < 28).length > 1 || (f && f[0] < 22 && f[1].st === 'rush')) && P.wax > 25 && Math.random() < .12);
         if (Math.abs(P.x - lx) + Math.abs(P.y - ly) < .05) { if (++stuck > 40) { P.kx = (Math.random() - .5) * 200; P.ky = (Math.random() - .5) * 200; stuck = 0; } } else stuck = 0; lx = P.x; ly = P.y;
-        if (f && f[0] < 26 && ((f[1].st === 'swing' && f[1].t < .2) || f[1].st === 'rush') && Math.random() < .25) G.input.dodge = { x: -dy, y: dx }; if (G.tax && G.gold > 10) G.pay(); lw = P.wax; G.tick(1 / 30); if (lw - P.wax > 3 && P.hurt > .25) hurt[G.cause] = (hurt[G.cause] || 0) + 1; t += 1 / 30;
+        if (f && f[0] < 26 && ((f[1].st === 'swing' && f[1].t < .2) || f[1].st === 'rush') && Math.random() < .25) G.input.dodge = { x: -dy, y: dx }; if (G.tax && G.gold > 10) G.pay(); if (G.use && (G.use.use === 'sepulcro' || P.wax > P.max * .6)) { G.act(); if (G.mode !== 'play') continue; } lw = P.wax; G.tick(1 / 30); if (lw - P.wax > 3 && P.hurt > .25) hurt[G.cause] = (hurt[G.cause] || 0) + 1; t += 1 / 30;
         if (!isFinite(P.x + P.wax)) throw Error('NaN');
       }
       res.push({ fin: UI.open, piso: G.floor, t: Math.round(t), oro: G.gold, v: G.kills, pisos: floors.join(','), jefe: G.boss ? G.boss.hp + '/' + G.boss.max : '', golpes: JSON.stringify(hurt) });

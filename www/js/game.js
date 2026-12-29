@@ -2,10 +2,12 @@
 'use strict';
 const SAVE_KEY = 'laultimavela.v1';
 const SAVE = (() => {
-  const base = { oro: 0, tengo: ['pala', 'harapos', 'nada', 'sebo'], usa: { arma: 'pala', armadura: 'harapos', equipable: 'nada', vela: 'sebo' }, atajos: [1], record: 0, partidas: 0, fin: {}, visto: {}, muertes: {}, tutor2: 0, inicio: 1,
+  const base = { oro: 0, tengo: ['pala', 'harapos', 'nada', 'sebo'], usa: { arma: 'pala', armadura: 'harapos', equipable: 'nada', vela: 'sebo' }, atajos: [1], record: 0, partidas: 0, fin: {}, visto: {}, muertes: {}, tutor2: 0, practica: 0, saltada: 0, logros: {}, cuenta: {}, curso: 0, elige: 0, inicio: 1,
     aj: { musica: 7, efectos: 8, vibra: true, brillo: 5, parpadeo: true, control: 'libre', frases: 'normal', zurdo: false, sens: 5, dif: 1, calidad: 'auto' } };
   let d = {}; try { d = JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch (e) { }
-  const s = { ...base, ...d, usa: { ...base.usa, ...d.usa }, aj: { ...base.aj, ...d.aj } };
+  const s = { ...base, ...d, usa: { ...base.usa, ...d.usa }, aj: { ...base.aj, ...d.aj }, cuenta: { ...d.cuenta }, logros: { ...d.logros } };
+  for (const k in ITEMS) if (!ITEMS[k].some(i => i.id === s.usa[k])) s.usa[k] = base.usa[k];      // guardado dañado o de otra versión
+  if (!s.atajos.includes(s.inicio)) s.inicio = 1;
   s.save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) { } };
   s.wipe = () => { const aj = s.aj; Object.assign(s, JSON.parse(JSON.stringify(base)), { aj }); s.save(); };
   return s;
@@ -14,7 +16,7 @@ const DIF = [{ n: 'Fácil', drain: .75, dmg: .7, hp: .85, gold: .9 }, { n: 'Norm
 
 const GAME = (() => {
   const G = { mode: 'title', time: 0, parts: [], fx: [], shots: [] };
-  const IN = G.input = { x: 0, y: 0, blaze: false, dodge: null, block: false };
+  const IN = G.input = { x: 0, y: 0, act: false, blaze: false, dodge: null, block: false };
   let L, P, E, field, fT = 0, seenT = 0, slow = 0, frames = 0, ql = 3, sayT = 0, deck = {};
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const eq = k => ITEMS[k].find(i => i.id === SAVE.usa[k]);
@@ -22,37 +24,54 @@ const GAME = (() => {
 
   // ---------- Voz de la vela ----------
   G.say = (key, o = {}) => {
-    if (G.mode !== 'play' && !o.force) return; if (sayT > 0 && !o.force) return; if (o.p && Math.random() > o.p) return;
+    if (G.mode !== 'play' && !o.force || G.out) return; if (sayT > 0 && !o.force) return; if (o.p && Math.random() > o.p) return;
     let s = o.text; if (!s) { if (!deck[key] || !deck[key].length) deck[key] = [...SAY[key]].sort(() => Math.random() - .5); s = deck[key].pop(); }
     s = s.replaceAll('{n}', G.nick); sayT = UI.say(s, o.mood || 'normal', { force: o.force, hold: o.hold }) + 4;
   };
 
   // ---------- Partida nueva y pisos ----------
   G.start = floor => {
-    E = { ...eq('arma'), id: 0 }; const A = eq('armadura'), Q = eq('equipable'), V = eq('vela');
+    E = { ...eq('arma'), id: 0 }; const A = { ...eq('armadura') }, Q = { ...eq('equipable') }, V = eq('vela');
     G.nick = pick(INSULTS); G.dif = DIF[SAVE.aj.dif];
     ART.thief(A.c); ART.candle(V.c, V.w);
-    IN.dodge = null; IN.block = false; P = G.P = { roll: 0, rcd: 0, guard: 0, gcd: 0, x: 0, y: 0, vx: 0, vy: 0, face: 1, walk: 0, max: V.t, wax: V.t, inv: 0, cd: 0, bcd: 0, kx: 0, ky: 0, still: 0, W: E, A, Q, V, spd: 43 * (A.spd || 1) * (Q.spd || 1), hurt: 0, rev: Q.rev };
-    G.gold = 0; G.kills = 0; G.elapsed = 0; G.from = floor; G.tut = SAVE.tutor2 ? 99 : 0; deck = {};
-    SAVE.partidas++; SAVE.save(); G.enter(floor); G.mode = 'play';
-    sayT = 0; G.say(0, { text: G.tut ? (Math.random() < .5 ? V.q : pick(SAY.start)) : 'Hola, {n}. Soy tu vela. Si me apago, te mueres. Sin presión.', force: true, hold: !G.tut });
+    G.prac = floor ? null : { i: -1, t: .4 }; G.out = 0; G.cause = null; G.causeT = -99; G.favs = {}; G.offer = null; G.n = {}; G.bolt = 0; SAVE.curso = 0;
+    IN.dodge = null; IN.block = IN.blaze = IN.act = false; P = G.P = { lk: 1, heal: Q.heal || 0, thorn: 0, trail: 0, rc: Q.rc || 1, pw: .3 + (Q.pw || 0), blk: Q.blk ?? .25, blr: 1, roll: 0, rcd: 0, guard: 0, gcd: 0, x: 0, y: 0, vx: 0, vy: 0, face: 1, walk: 0, max: V.t, wax: V.t, inv: 0, cd: 0, bcd: 0, kx: 0, ky: 0, still: 0, W: E, A, Q, V, spd: 43 * (A.spd || 1) * (Q.spd || 1), hurt: 0, rev: Q.rev };
+    G.gold = 0; G.kills = 0; G.elapsed = 0; G.from = floor; G.tut = SAVE.tutor2 || SAVE.practica || G.prac ? 99 : 0; deck = {};
+    if (!G.prac) SAVE.partidas++; SAVE.save(); G.enter(floor); G.mode = 'play';
+    sayT = 0; if (G.prac) return; G.say(0, { text: G.tut ? (Math.random() < .5 ? V.q : pick(SAY.start)) : 'Hola, {n}. Soy tu vela. Si me apago, te mueres. Sin presión.', force: true, hold: !G.tut });
   };
   G.enter = floor => {
     G.floor = floor; L = G.L = LEVEL.make(floor); LEVEL.load(L); P.x = L.start.x; P.y = L.start.y; P.kx = P.ky = 0;
-    G.parts = []; G.fx = []; G.shots = []; G.dirt = 0; G.dark = 0; G.blink = 0; G.blinkT = 5; G.fade = 1; G.shake = 0; G.alarm = 0; G.won = false; G.boss = null; G.tax = null; G.R = 60; G.flash = 0; G.lightning = rnd(6, 14);
+    G.parts = []; G.fx = []; G.shots = []; G.dirt = 0; G.dark = 0; G.blink = 0; G.blinkT = 5; G.fade = 1; G.shake = 0; G.alarm = 0; G.won = false; G.boss = null; G.tax = null; G.endT = G.doorT = 0; G.clean = true; P.leech = null; G.use = null; UI.goal(null); G.R = 60; G.flash = 0; G.lightning = rnd(6, 14);
     L.foes = L.foes.map(f => foe(f.k, f.x, f.y, f)); field = LEVEL.field(L, P); fT = 0; seenT = 0;
-    SND.theme = L.th; SND.boss = 0; UI.floor(floor, L.th.n); UI.boss(null); UI.tax(null);
+    SND.theme = L.th; SND.boss = 0; UI.floor(floor, L.th.n); UI.boss(null); UI.act(null); if (floor >= 15) G.award('hondo');
     if (floor > SAVE.record) { SAVE.record = floor; SAVE.save(); }
   };
   function foe(k, x, y, o = {}) {
     const T = FOES[k], hp = Math.round(T.hp * (T.boss ? (G.floor > 10 ? 1 + (G.floor - 10) * .12 : 1) : 1 + (G.floor - 1) * .17) * G.dif.hp);
     return { k, T, x, y, hp, max: hp, st: 'idle', t: rnd(1, 4), face: 1, fr: rnd(4), vis: 0, hurt: 0, stun: 0, burn: 0, kx: 0, ky: 0, cd: 0, grp: o.grp, side: Math.random() < .5 ? 1 : -1, z: 0, dis: 0 };
   }
-  const next = () => { SND.play('stairs'); if (P.A.regen) P.wax = Math.min(P.max, P.wax + P.A.regen); P.wax = Math.min(P.max, P.wax + 8); G.enter(G.floor + 1); G.say(G.floor === 1 || G.floor === 9 ? 'spare' : 'down', { force: true }); };
+  // ---------- Logros y favores ----------
+  G.award = id => { if (SAVE.logros[id] || G.prac && id !== 'alumno') return; const l = LOGROS.find(l => l.id === id); SAVE.logros[id] = 1; SAVE.oro += l.p; SAVE.save(); UI.toast(`Logro: ${l.n} (+$${l.p})`); SND.play('win'); };
+  const count = (k, id, n) => { G.n[k] = (G.n[k] || 0) + 1; if (G.prac) return; SAVE.cuenta[k] = (SAVE.cuenta[k] || 0) + 1; if (id && SAVE.cuenta[k] >= n) G.award(id); };
+  const offer = () => {
+    const o = FAVORES.filter(f => (G.favs[f.id] || 0) < f.m).sort(() => Math.random() - .5).slice(0, 3); if (!o.length) return false;
+    G.offer = o; G.mode = 'pause'; IN.x = IN.y = 0; IN.block = false; UI.show('favor'); return true;
+  };
+  G.choose = i => {
+    const f = G.offer && G.offer[i]; if (!f) return; G.offer = null; f.f(P); G.favs[f.id] = (G.favs[f.id] || 0) + 1; if (Object.values(G.favs).reduce((a, b) => a + b, 0) >= 8) G.award('favores');
+    G.mode = 'play'; UI.hide(); SND.play('cabo'); G.say(G.word || 'down', { force: true }); G.word = null;
+  };
+  const next = () => {
+    if (G.prac) { G.finish('practica'); return; } if (G.clean) G.award('intacto'); G.word = G.floor === 1 || G.floor === 9 ? 'spare' : 'down'; SND.play('stairs'); if (P.A.regen) P.wax = Math.min(P.max, P.wax + P.A.regen); P.wax = Math.min(P.max, P.wax + 8); G.enter(G.floor + 1); if (!offer()) { G.say(G.word, { force: true }); G.word = null; }
+  };
   const loot = v => Math.max(1, Math.round(v * (P.Q.gold || 1) * G.dif.gold));
 
-  G.finish = how => {                              // 'muerte' | 'escape' | 'final'
-    const keep = how === 'muerte' ? Math.floor(G.gold / 2) : G.gold; SAVE.oro += keep; SAVE.save(); G.mode = 'over'; SND.boss = 0; SND.tension = 0; UI.boss(null); UI.tax(null);
+  G.finish = how => {                              // 'muerte' | 'escape' | 'final' | 'practica'
+    if (how === 'practica') { const first = !SAVE.practica; SAVE.practica = 1; SAVE.save(); G.mode = 'over'; SND.tension = 0; UI.show('practica', first); G.award('alumno'); return; }
+    if (how === 'final') { for (const i of L.items) if (i.k === 'moneda') G.gold += i.raw ? i.v : loot(i.v); SAVE.elige = 1; }      // nada se queda en el suelo
+    const keep = how === 'muerte' ? Math.floor(G.gold / 2) : G.gold; SAVE.oro += keep; SAVE.curso = 0; SAVE.save(); G.mode = 'over'; if (G.elapsed - G.causeT > 9) G.cause = null; G.out = 0; SND.boss = 0; SND.tension = 0; UI.boss(null); UI.act(null);
+    if (how === 'escape') G.award('escape'); if (keep >= 400) G.award('rico');
     UI.show(how === 'final' ? 'final' : 'fin', { how, keep, gold: G.gold, floor: G.floor, kills: G.kills, time: G.elapsed, cause: G.cause });
   };
 
@@ -84,31 +103,35 @@ const GAME = (() => {
 
   // ---------- Daño ----------
   G.hurt = (sec, e, kx, ky) => {
-    if (P.inv > 0 || G.mode !== 'play' || G.out) return false;
-    if (P.roll > 0) { if (!P.told) { P.told = 1; popup(P.x, P.y - 24, 'esquivado', [.6, .95, 1]); } return false; }
+    if (P.inv > 0 || G.mode !== 'play' || G.out || G.endT > 0) return false;
+    if (P.roll > 0) { dodged(); return false; }
     if (P.guard > 0) {                               // bloqueo: perfecto si se levanta justo a tiempo
-      const good = P.guard < .3, a = Math.atan2(P.y - ky, P.x - kx); P.inv = .45; SND.play('block'); buzz(good ? 35 : 20); burst({ x: P.x + P.face * 7, y: P.y }, good ? 18 : 7, [.8, .9, 1], true, 14, '*+x/');
-      if (good) { popup(P.x, P.y - 24, 'perfecto', [1, .95, .5]); G.flash = .5; if (e && !e.dead) { e.stun = Math.max(e.stun, e.T.boss ? .9 : 1.6); if (!e.T.boss) { e.kx = -Math.cos(a) * 80; e.ky = -Math.sin(a) * 80; } } G.say('perfect', { p: .4, mood: 'feliz' }); return false; }
-      const v = sec * .25 * (1 - P.A.def) * G.dif.dmg; P.wax -= v; G.cause = e ? e.T.n : null; P.kx = Math.cos(a) * 45; P.ky = Math.sin(a) * 45; popup(P.x, P.y - 24, '-' + Math.max(1, Math.round(v)) + 's', [.8, .85, 1]); return true;
+      const good = P.guard < P.pw, a = Math.atan2(P.y - ky, P.x - kx); P.inv = .45; SND.play('block'); buzz(good ? 35 : 20); burst({ x: P.x + P.face * 7, y: P.y }, good ? 18 : 7, [.8, .9, 1], true, 14, '*+x/');
+      count('block'); if (e && !e.dead && P.thorn) strike(e, P.W.dmg * P.thorn);
+      if (good) { count('perfect', 'perfecto', 10); popup(P.x, P.y - 24, 'perfecto', [1, .95, .5]); G.flash = .5; if (e && !e.dead) { e.stun = Math.max(e.stun, e.T.boss ? .9 : 1.6); if (!e.T.boss) { e.kx = -Math.cos(a) * 80; e.ky = -Math.sin(a) * 80; } } G.say('perfect', { p: .4, mood: 'feliz' }); return false; }
+      if (!P.blk) return true; const v = sec * P.blk * (1 - P.A.def) * G.dif.dmg; P.wax -= v; G.cause = e ? e.T.n : null; G.causeT = G.elapsed; P.kx = Math.cos(a) * 45; P.ky = Math.sin(a) * 45; popup(P.x, P.y - 24, '-' + Math.max(1, Math.round(v)) + 's', [.8, .85, 1]); return true;
     }
     if (P.A.dodge && Math.random() < P.A.dodge) { P.inv = .6; popup(P.x, P.y - 24, 'esquivo', [.7, .6, 1]); return false; }
-    const v = sec * (1 - P.A.def) * G.dif.dmg; P.wax -= v; P.inv = 1; P.hurt = .3; G.shake = .5; G.cause = e ? e.T.n : null; const a = Math.atan2(P.y - ky, P.x - kx); P.kx = Math.cos(a) * 90; P.ky = Math.sin(a) * 90;
+    const v = sec * (1 - P.A.def) * G.dif.dmg; P.wax -= v; P.inv = 1; P.hurt = .3; G.shake = .5; G.clean = false; G.cause = e ? e.T.n : null; G.causeT = G.elapsed; const a = Math.atan2(P.y - ky, P.x - kx); P.kx = Math.cos(a) * 90; P.ky = Math.sin(a) * 90;
     popup(P.x, P.y - 24, '-' + Math.round(v) + 's', [1, .35, .3]); burst(P, 12, [1, .9, .65], false, 12, 'o.,*'); SND.play('hurt'); buzz(60); G.say('hit', { p: .7, mood: 'enojo' }); return true;
   };
+  const dodged = () => { if (P.told) return; P.told = 1; popup(P.x, P.y - 24, 'esquivado', [.6, .95, 1]); count('dodge', 'esquivo', 25); };
+  // golpe anunciado con «!»: acierta si sigues cerca; si acabas de rodar, cuenta como esquivado
+  const blow = (e, r) => { SND.play('swing'); const d = dist(e, P); if (d < r) G.hurt(e.T.dmg, e, e.x, e.y); else if (d < 60 && P.roll > -.35) dodged(); };
   function strike(e, dmg, crit) {
     if (e.dead) return; if (e.st === 'chest') wake(e); if (e.st === 'calm') return;
     e.hp -= dmg; e.hurt = .16; popup(e.x, e.y - (e.T.boss ? 40 : 22), Math.round(dmg), crit ? [1, .7, .2] : [1, 1, 1]); burst(e, 4, [1, .8, .5], true, 14, '*+x');
     if (!e.T.boss) { const a = Math.atan2(e.y - P.y, e.x - P.x); e.kx = Math.cos(a) * 46; e.ky = Math.sin(a) * 46; } if (e.hp <= 0) kill(e);
   }
   function kill(e) {
-    e.dead = true; e.dis = .01; e.st = 'dead'; G.kills++; SAVE.muertes[e.k] = (SAVE.muertes[e.k] || 0) + 1; SND.play('die');
+    e.dead = true; e.dis = .01; e.st = 'dead'; G.kills++; if (P.heal && !G.out) P.wax = Math.min(P.max, P.wax + P.heal); G.award('primero'); SAVE.muertes[e.k] = (SAVE.muertes[e.k] || 0) + 1; SND.play('die');
     burst(e, e.T.boss ? 90 : 26, e.k === 'polilla' ? [.9, .75, .5] : e.k === 'acechador' ? [.75, .65, 1] : [.95, .9, .75], false, e.T.boss ? 40 : 22);
     let v = loot(e.T.gold * (1 + (G.floor - 1) * .15)) + Math.round((e.stole || 0) * 1.5); const n = Math.min(12, Math.ceil(v / 4));
     for (let i = 0; i < n; i++) { const q = Math.ceil(v / (n - i)); v -= q; const x = e.x + rnd(-9, 9), y = e.y + rnd(-7, 7); L.items.push({ k: 'moneda', x: wallAt(x, y) ? e.x : x, y: wallAt(x, y) ? e.y : y, v: q, f: i, raw: 1 }); }
     if (e.T.boss) {
       G.shake = 1.2; SND.boss = 0; SND.play('win'); UI.boss(null); G.won = true; L.stairs.open = true; G.shots = []; L.foes.forEach(o => { if (!o.dead && o !== e) { o.hp = 0; kill(o); } });
-      const nx = { 3: 4, 6: 7, 10: 11 }[G.floor]; if (nx && !SAVE.atajos.includes(nx)) { SAVE.atajos.push(nx); UI.toast(nx === 11 ? 'Descenso infinito abierto' : 'Atajo abierto: piso ' + nx); } SAVE.save();
-      P.wax = Math.min(P.max, P.wax + 40); L.door = { x: L.stairs.x + 34, y: L.stairs.y }; if (G.floor === 10) { G.endT = 3; return; }
+      const nx = { 3: 4, 6: 7, 10: 11 }[G.floor]; if (nx && !SAVE.atajos.includes(nx)) { SAVE.atajos.push(nx); UI.toast(nx === 11 ? 'Descenso infinito abierto' : 'Atajo abierto: piso ' + nx); } SAVE.save(); if (nx) G.award('jefe' + G.floor);
+      P.wax = Math.min(P.max, P.wax + 40); L.stairs.arm = dist(L.stairs, P) > 15; L.door = { x: L.stairs.x + 22, y: L.stairs.y }; L.door.arm = dist(L.door, P) > 16; if (G.floor === 10) { G.endT = 3; return; }
       G.say('bosswin', { force: true, mood: 'susto' }); G.doorT = 5;
     } else G.say('kill', { p: .35, mood: 'feliz' });
   }
@@ -116,12 +139,12 @@ const GAME = (() => {
 
   // ---------- Esquivar ----------
   G.dodge = d => {
-    if (P.rcd > 0 || G.out || P.guard > 0 && !d) return; let x = d.x, y = d.y; if (Math.hypot(x, y) < .2) { x = IN.x; y = IN.y; } if (Math.hypot(x, y) < .2) { x = P.face; y = 0; }
-    const m = Math.hypot(x, y); P.roll = .38; P.rcd = 1; P.dx = x / m; P.dy = y / m; P.told = 0; P.guard = 0; if (Math.abs(x) > .1) P.face = x > 0 ? 1 : -1; SND.play('swing'); buzz(12);
+    if (P.rcd > 0 || G.out) return; let x = d.x, y = d.y; if (Math.hypot(x, y) < .2) { x = IN.x; y = IN.y; } if (Math.hypot(x, y) < .2) { x = P.face; y = 0; }
+    const m = Math.hypot(x, y); P.roll = .38; P.rcd = P.rc; P.dx = x / m; P.dy = y / m; P.told = 0; P.guard = 0; if (Math.abs(x) > .1) P.face = x > 0 ? 1 : -1; SND.play('swing'); buzz(12);
   };
   // ---------- Llamarada ----------
   G.blaze = () => {
-    if (G.mode !== 'play' || P.bcd > 0 || G.out) return; const V = P.V, r = 33 * (V.warn ? 1.12 : 1); P.bcd = .75; P.wax = Math.max(.5, P.wax - 6 * (P.Q.blaze || 1));
+    if (G.mode !== 'play' || P.bcd > 0 || G.out) return; const V = P.V, r = 33 * P.blr; P.bcd = .75; P.wax = Math.max(Math.min(P.wax, .5), P.wax - 6 * (P.Q.blaze || 1));
     G.fx.push({ k: 'ring', x: P.x, y: P.y, r: 0, max: r, t: 0, d: .4, c: hex(V.c).map(c => c / 255) }); G.flash = 1; G.shake = Math.max(G.shake, .22); SND.play('blaze'); buzz(25); let n = 0;
     for (let i = 0; i < 26; i++) { const a = i / 26 * 6.28; part(P.x, P.y, 7, Math.cos(a) * rnd(40, 75), Math.sin(a) * rnd(40, 75) * .85, rnd(0, 14), rnd(.25, .55), pick('*^"+\'('), hex(V.c).map(c => c / 255 * rnd(.75, 1.1)), true); }
     for (const e of L.foes) {
@@ -129,7 +152,7 @@ const GAME = (() => {
       if (e.st === 'under' || e.st === 'hang' || dist(e, P) > r + e.T.w || !los(P, e)) continue; n++; strike(e, (6 + P.W.dmg * .6) * (V.fire || 1), true);
       if (V.freeze) e.stun = Math.max(e.stun, V.freeze * (e.T.boss ? .35 : 1)); if (e.k === 'acechador' && !e.dead) { e.st = 'flee'; e.t = 2.6; }
     }
-    for (const b of L.props) if (b.brz && !b.lit && dist(b, P) < r + 8) { b.lit = true; n++; burst(b, 14, [1, .7, .3], true, 24, '*^+'); }
+    for (const b of L.props) if (b.brz && !b.lit && dist(b, P) < r + 8) { b.lit = true; n++; G.n.brz = 1; burst(b, 14, [1, .7, .3], true, 24, '*^+'); }
     G.say(n ? 'blaze' : 'miss', { p: .3 });
   };
 
@@ -138,7 +161,7 @@ const GAME = (() => {
     const T = e.T, d = dist(e, P); e.t -= dt; e.cd -= dt; e.hurt -= dt; e.see = d < 95 && los(e, P);
     e.vis += ((e.see ? 1 : 0) - e.vis) * Math.min(1, dt * 7);
     if (e.dead) { e.dis += dt * 1.5; return; }
-    if (e.see && d < G.R * .9 && !SAVE.visto[e.k] && !['chest', 'hang'].includes(e.st)) { SAVE.visto[e.k] = 1; SAVE.save(); }
+    if (e.see && d < G.R * .9 && !SAVE.visto[e.k] && !['chest', 'hang'].includes(e.st)) { if (!G.prac) { SAVE.visto[e.k] = 1; SAVE.save(); if (Object.keys(FOES).every(k => SAVE.visto[k])) G.award('bestias'); G.say(0, { text: TIPS[e.k], force: true, hold: true }); } }
     if (e.burn > 0) { e.burn -= dt; e.bt = (e.bt || 0) + dt; if (e.bt > .5) { e.bt = 0; strike(e, 1 + P.W.dmg * .25); if (e.dead) return; } if (Math.random() < dt * 14) part(e.x + rnd(-4, 4), e.y, rnd(4, 16), 0, 0, 12, .5, pick('*^\''), [1, .6, .2], true); }
     if (e.kx || e.ky) { move(e, e.kx * dt, e.ky * dt); e.kx *= Math.exp(-dt * 9); e.ky *= Math.exp(-dt * 9); if (Math.abs(e.kx) + Math.abs(e.ky) < 1) e.kx = e.ky = 0; }
     if (e.stun > 0) { e.stun -= dt; return; }
@@ -152,16 +175,17 @@ const GAME = (() => {
           else { const [x, y] = toward(e); if (move(e, -y * e.side * 22 * dt, x * e.side * 22 * dt)) e.side *= -1; e.face = x > 0 ? 1 : -1; e.fr += dt * 3; }
           if (e.t < 0 && e.see) { e.st = 'aim'; e.t = P.V.warn ? 1.1 : .75; SND.play('warn'); if (P.V.warn) G.say('warn', { force: true, mood: 'susto' }); }
         } else if (e.st === 'aim') { if (e.t < 0) { e.st = 'rush'; e.t = 2.4; } }
-        else if (e.st === 'rush') { go(e, T.spd * (lit ? .95 : 1.7) * (1.25 - f * .35), dt); if (touch() || e.t < 0) { e.st = 'flee'; e.t = 1.6; } }
+        else if (e.st === 'rush') { go(e, T.spd * (lit ? .95 : 1.7) * (1.25 - f * .35), dt); if (d < T.w + 5) { touch(); e.st = 'flee'; e.t = 1.6; } else if (e.t < 0) { e.st = 'flee'; e.t = 1.6; } }
         else { go(e, T.spd * 1.2, dt, true); if (e.t < 0) { e.st = 'lurk'; e.t = 2 + f * 5 + rnd(2); } } break;
       }
       case 'polilla': if (e.st === 'idle') { if (d < G.R * 1.5 || G.alarm > 0) e.st = 'fly'; break; }
         e.z = 9 + Math.sin(G.time * 5 + e.side) * 3; { const [x, y] = toward(e), w = Math.sin(G.time * 3.1 + e.max * e.side) * .9; e.face = x > 0 ? 1 : -1; e.fr += dt * 16; const s = T.spd * (e.t > 0 && e.back ? -1 : 1); move(e, (x - y * w) * s * dt, (y + x * w) * s * dt); if (touch(8)) { e.back = 1; e.t = 1.2; } } break;
-      case 'muerto': if (e.st === 'idle') { if (wake0) e.st = 'chase'; break; } if (e.st === 'swing') { if (e.t < 0) { SND.play('swing'); if (d < 17) G.hurt(T.dmg, e, e.x, e.y); e.st = 'chase'; e.cd = .9; } break; } if (d < 14 && e.cd < 0) { e.st = 'swing'; e.t = .55; break; } if (d > 10) go(e, T.spd * (1 + (1 - e.hp / e.max) * .6), dt); break;
+      case 'muerto': if (e.st === 'idle') { if (wake0) e.st = 'chase'; break; } if (e.st === 'swing') { if (e.t < 0) { blow(e, 17); e.st = 'chase'; e.cd = G.prac ? 1.6 : .9; } break; } if (d < 14 && e.cd < 0) { e.st = 'swing'; e.t = G.prac ? .95 : .55; SND.play('warn'); break; } if (d > 10) go(e, T.spd * (1 + (1 - e.hp / e.max) * .6), dt); break;
       case 'mimico': if (e.st === 'idle') e.st = 'chest'; if (e.st === 'chest') { if (d < 30 && !e.told) { e.told = 1; G.say('mimic', { p: P.V.warn || P.Q.see ? 1 : .5 }); } if (d < 14) wake(e); break; }
         if (e.t < 0) { e.t = .75; e.hop = .45; const [x, y] = toward(e); e.hx = x; e.hy = y; e.face = x > 0 ? 1 : -1; } if (e.hop > 0) { e.hop -= dt; e.z = Math.sin(e.hop / .45 * 3.14) * 7; move(e, e.hx * T.spd * 1.9 * dt, e.hy * T.spd * 1.9 * dt); } e.fr += dt * 6; touch(); break;
       case 'monja': if (e.st === 'idle') { if (d < 85 * sneak || G.alarm > 0) { e.st = 'hunt'; G.say('monja', { p: .8, mood: 'susto' }); } break; }
-        if (!lit) { go(e, T.spd, dt); if (d < G.R * 1.3) G.near = 1; if (touch()) { e.st = 'away'; e.t = 3; } } if (e.st === 'away') { if (!lit || e.t > 1.4) go(e, T.spd * 1.3, dt, true); if (e.t < 0) e.st = 'hunt'; } break;
+        if (e.st === 'swing') { if (e.t < 0) { blow(e, 18); e.st = 'away'; e.t = 3; } break; }
+        if (e.st === 'hunt') { if (d < G.R * 1.3) G.near = 1; if (!lit) { go(e, T.spd, dt); if (d < 14) { e.st = 'swing'; e.t = .45; SND.play('warn'); } } } else { if (!lit || e.t > 1.4) go(e, T.spd * 1.3, dt, true); if (e.t < 0) e.st = 'hunt'; } break;
       case 'sepulturero': if (e.st === 'idle') { if (wake0) { e.st = 'chase'; e.t = 1; } break; }
         if (e.st === 'throw') { if (e.t < 0) { const a = Math.atan2(P.y - e.y, P.x - e.x); for (const o of [-.18, .18, 0]) G.shots.push({ k: 'tierra', x: e.x, y: e.y - 2, vx: Math.cos(a + o) * 62, vy: Math.sin(a + o) * 62, t: 1.5, e }); SND.play('swing'); e.st = 'chase'; e.t = rnd(2.4, 3.6); } break; }
         if (d > 46 || !e.see) go(e, T.spd, dt); else if (d < 26) go(e, T.spd, dt, true); else e.face = P.x > e.x ? 1 : -1;
@@ -169,27 +193,39 @@ const GAME = (() => {
       case 'craneo': e.z = 8 + Math.sin(G.time * 2.4 + e.x) * 2; if (e.st === 'idle') { if (wake0) { L.foes.forEach(o => { if (o.k === e.k && o.grp === e.grp && !o.dead) { o.st = 'sing'; o.t = 7; } }); G.say('craneo', { force: true, mood: 'susto' }); } break; }
         e.fr += dt * 5; if (e.st === 'sing') { if (e.cd < 0) { e.cd = 1.1; SND.play('sing'); part(e.x, e.y, 20, rnd(-6, 6), 0, 9, 1.2, pick('dbPq'), [.8, 1, .9], true); } if (d < 60 && d > 20) go(e, T.spd * .5, dt, true); if (e.t < 0) { e.st = 'fly'; if (!(G.alarm > 0)) { G.alarm = 12; SND.play('roar'); G.shake = .5; G.say('alarm', { force: true, mood: 'enojo' }); } } } else go(e, T.spd * 1.7, dt); touch(9); break;
       case 'ladrona': if (e.st === 'idle') { if (d < 80 * sneak && G.gold > 0) e.st = 'chase'; break; }
-        if (e.st === 'chase') { go(e, T.spd, dt); if (d < 9 && !(P.roll > 0) && !(P.guard > 0)) { e.stole = Math.ceil(G.gold * .35); G.gold -= e.stole; e.st = 'run'; e.t = 16; popup(P.x, P.y - 24, '-$' + e.stole, [1, .8, .3]); SND.play('hurt'); buzz(40); G.say('ladrona', { force: true, mood: 'enojo' }); } }
+        if (e.st === 'chase') { go(e, T.spd, dt); if (d < 9 && !(P.roll > 0) && !(P.guard > 0)) { if (G.gold < 1) { e.st = 'run'; e.t = 6; break; } e.stole = Math.ceil(G.gold * .35); G.gold -= e.stole; e.st = 'run'; e.t = 16; popup(P.x, P.y - 24, '-$' + e.stole, [1, .8, .3]); SND.play('hurt'); buzz(40); G.say('ladrona', { force: true, mood: 'enojo' }); } }
         else { if (d < 70) go(e, T.spd * .74, dt, true); if (Math.random() < dt * 5) part(e.x, e.y, 8, rnd(-8, 8), 0, 8, .6, '$', [1, .8, .3], true); if (e.t < 0) { e.dead = true; e.dis = .01; } } break;
       case 'sanguijuela': if (e.st === 'idle') { e.st = 'hang'; } if (e.st === 'hang') { e.z = 60; if (P.Q.see && Math.random() < dt * 3) part(e.x, e.y, 22, 0, 0, -26, .7, '|', [1, .9, .6], true); if (Math.random() < dt * 1.2) part(e.x, e.y, 26, 0, 0, -30, .8, '.', [1, .85, .6], true); if (d < 9 * (P.Q.see ? .6 : 1)) { e.st = 'fall'; e.z = 34; } break; }
         if (e.st === 'fall') { e.z -= 95 * dt; if (e.z <= 0) { e.z = 0; if (d < 11 && !P.leech) { e.st = 'stuck'; P.leech = e; SND.play('hurt'); buzz(50); G.say('leech', { force: true, mood: 'susto' }); } else { e.st = 'crawl'; } } break; }
-        if (e.st === 'stuck') { e.x = P.x - P.face * 2; e.y = P.y + .1; e.z = 8; e.fr += dt * 5; P.wax -= dt * 3.2 * (1 - P.A.def) * G.dif.dmg; G.cause = T.n; } else { go(e, 12, dt); if (d < 7 && !P.leech) { e.st = 'stuck'; P.leech = e; G.say('leech', { mood: 'susto' }); } } break;
+        if (e.st === 'stuck') { e.x = P.x - P.face * 2; e.y = P.y + .1; e.z = 8; e.fr += dt * 5; P.wax -= dt * 3.2 * (1 - P.A.def) * G.dif.dmg; G.cause = T.n; G.causeT = G.elapsed; } else { go(e, 12, dt); if (d < 7 && !P.leech) { e.st = 'stuck'; P.leech = e; G.say('leech', { mood: 'susto' }); } } break;
       case 'recaudador': if (e.st === 'idle') { if (d < 60 && e.see) e.st = 'calm'; break; }
-        if (e.st === 'calm') { if (!e.ask) { if (d > 24) go(e, T.spd, dt); else { e.ask = 1; e.t = 8; G.tax = e; UI.tax(Math.max(5, Math.ceil(G.gold * .3))); G.say('tax', { force: true }); } } else { e.face = P.x > e.x ? 1 : -1; if (e.t < 0 || d > 62) { UI.tax(null); G.tax = null; e.st = 'chase'; SND.play('roar'); G.say('evade', { force: true, mood: 'susto' }); } } break; }
+        if (e.st === 'calm') { if (!e.ask) { if (d > 24) go(e, T.spd, dt); else { e.ask = 1; e.t = 8; G.tax = e; e.cost = Math.max(5, Math.ceil(G.gold * .3)); G.say('tax', { force: true }); } } else { e.face = P.x > e.x ? 1 : -1; if (e.t < 0 || d > 62) { G.tax = null; e.st = 'chase'; SND.play('roar'); G.say('evade', { force: true, mood: 'susto' }); } } break; }
         go(e, T.spd * 1.25, dt); touch(); break;
       case 'enterrador': bossDigger(e, d, dt); break; case 'abadesa': bossAbbess(e, d, dt); break; case 'primero': bossThief(e, d, dt); break;
     }
   }
-  G.pay = () => { const e = G.tax; if (!e) return; const c = Math.max(5, Math.ceil(G.gold * .3)); if (G.gold < c) return; G.gold -= c; e.dead = true; e.dis = .01; e.st = 'dead'; G.tax = null; UI.tax(null); SND.play('buy'); P.wax = Math.min(P.max, P.wax + 25); popup(P.x, P.y - 24, '+25s', [.6, 1, .6]); G.say('paid', { force: true }); };
+  G.pay = () => { const e = G.tax; if (!e) return; const c = e.cost; if (G.gold < c) return; G.award('impuesto'); G.gold -= c; e.dead = true; e.dis = .01; e.st = 'dead'; G.tax = null; SND.play('buy'); P.wax = Math.min(P.max, P.wax + 25); popup(P.x, P.y - 24, '+25s', [.6, 1, .6]); G.say('paid', { force: true }); };
+  // Botón de acción: pagar, ofrendar o profanar, según lo que tengas cerca
+  const useText = () => {
+    if (G.tax) return G.gold < G.tax.cost ? [`Pide $${G.tax.cost} y no te alcanza`, true] : [`Pagar $${G.tax.cost}`]; const u = G.use; if (!u) return null;
+    return u.use === 'altar' ? P.wax > 35 ? ['Ofrendar 25 s por un favor'] : ['Altar: te falta cera', true] : ['Profanar el sepulcro'];
+  };
+  G.act = () => {
+    if (G.mode !== 'play' || G.out) return; if (G.tax) { G.pay(); return; } const u = G.use; if (!u || u.done) return;
+    if (u.use === 'altar') { if (P.wax <= 35) return; u.done = 1; P.wax -= 25; burst(u, 24, [1, .8, .4], true, 24, '*+^'); count('altar', 'devoto', 5); G.word = 'altar'; if (!offer()) P.wax += 25; return; }
+    u.done = 1; SND.play('boom'); G.shake = .4; count('tomb', 'profano', 5); const bad = Math.random() < .45, v = loot((bad ? 12 : 26) * (1 + (G.floor - 1) * .28));
+    for (let i = 0; i < 5; i++) { const x = u.x + rnd(-9, 9), y = u.y + rnd(2, 9), w = wallAt(x, y); L.items.push({ k: 'moneda', x: w ? u.x : x, y: w ? u.y : y, v: Math.ceil(v / 5), f: i, raw: 1 }); }
+    if (bad) summon(u, 'muerto', G.floor > 4 ? 3 : 2); G.say(bad ? 'tombbad' : 'tomb', { force: true, mood: bad ? 'susto' : 'feliz' });
+  };
   function bossIn(e, d) { if (e.st !== 'idle') return false; if (d < 66 && e.see) { e.st = 'walk'; e.t = 2; G.boss = e; SND.boss = 1; SND.play('roar'); G.shake = .8; UI.boss(e.T.n, 1); G.say(e.k, { force: true, mood: 'susto' }); } return true; }
   const summon = (e, k, n) => { for (let i = 0; i < n; i++) { const a = rnd(6.28), x = e.x + Math.cos(a) * 24, y = e.y + Math.sin(a) * 20; if (wallAt(x, y) || wallAt(x + 4, y - 3)) continue; const o = foe(k, x, y); o.st = k === 'polilla' ? 'fly' : 'chase'; o.hp = o.max = Math.ceil(o.hp * .5); L.foes.push(o); burst(o, 8, [.7, .6, .5], false, 10); } };
   function bossDigger(e, d, dt) {
     if (bossIn(e, d)) return; const rage = e.hp < e.max / 2;
     if (e.st === 'walk') { if (d > 15) go(e, e.T.spd * (rage ? 1.35 : 1), dt); if (d < 23 && e.cd < 0) { e.st = 'swing'; e.t = .65; SND.play('warn'); } else if (e.t < -2.2) { e.st = 'dig'; e.t = .8; e.n = rage ? 2 : 1; } }
-    else if (e.st === 'swing') { if (e.t < 0) { SND.play('swing'); G.shake = .35; if (d < 27) G.hurt(e.T.dmg, e, e.x, e.y); e.cd = 1.6; e.st = 'walk'; e.t = Math.min(e.t, rnd(0, 1)); } }
+    else if (e.st === 'swing') { if (e.t < 0) { G.shake = .35; blow(e, 27); e.cd = 1.6; e.st = 'walk'; e.t = Math.min(e.t, rnd(0, 1)); } }
     else if (e.st === 'dig') { e.dis = clamp(1 - e.t / .8, 0, .97); if (Math.random() < .5) burst(e, 1, [.6, .45, .3], false, 6, '.:,o'); if (e.t < 0) { e.st = 'under'; e.t = 2; } }
     else if (e.st === 'under') { e.dis = 1; if (e.t > .55) { const s = 46 * dt, a = Math.atan2(P.y - e.y, P.x - e.x); if (d > 2) move(e, Math.cos(a) * s, Math.sin(a) * s); } else G.shake = Math.max(G.shake, .25); if (Math.random() < .7) burst(e, 1, [.65, .48, .3], false, 5, '.:,o%');
-      if (e.t < 0) { SND.play('boom'); G.shake = 1; e.dis = 0; burst(e, 30, [.65, .48, .3], false, 20, '.:,o%#'); if (d < 18) G.hurt(e.T.dmg, e, e.x, e.y); if (--e.n > 0) { e.st = 'dig'; e.t = .5; } else { e.st = 'tired'; e.t = 2; if (rage && L.foes.filter(o => !o.dead).length < 4) summon(e, 'muerto', 1); } } }
+      if (e.t < 0) { SND.play('boom'); G.shake = 1; e.dis = 0; burst(e, 30, [.65, .48, .3], false, 20, '.:,o%#'); blow(e, 18); if (--e.n > 0) { e.st = 'dig'; e.t = .5; } else { e.st = 'tired'; e.t = 2; if (rage && L.foes.filter(o => !o.dead).length < 4) summon(e, 'muerto', 1); } } }
     else if (e.t < 0) { e.st = 'walk'; e.t = 1.6; }
   }
   function bossAbbess(e, d, dt) {
@@ -197,7 +233,7 @@ const GAME = (() => {
     if (e.st === 'walk') {
       if (!lit) { go(e, e.T.spd * (G.dark > 0 ? 1 : .55), dt); if (d < 19) { e.st = 'swing'; e.t = .55; SND.play('warn'); return; } }
       if (e.t < -5) { e.st = 'snuff'; e.t = 1; SND.play('dark'); }
-    } else if (e.st === 'swing') { if (e.t < 0) { SND.play('swing'); if (d < 24) G.hurt(e.T.dmg, e, e.x, e.y); e.st = 'away'; e.t = 1.6; e.t0 = 1; } }
+    } else if (e.st === 'swing') { if (e.t < 0) { blow(e, 24); e.st = 'away'; e.t = 1.6; } }
     else if (e.st === 'snuff') { if (Math.random() < .6) part(e.x + rnd(-16, 16), e.y, rnd(5, 40), 0, 0, 16, .8, '~', [.6, .4, 1], true); if (e.t < 0) { L.props.forEach(b => { if (b.brz && b.lit) { b.lit = false; burst(b, 10, [.5, .5, .55], false, 24, '~*.'); } }); G.dark = e.hp < e.max / 2 ? 5.5 : 4.2; G.shake = .5; SND.play('out'); G.say('abadesa', { force: true, mood: 'susto' }); e.st = 'walk'; e.t = 1.5 + rnd(2); if (e.hp < e.max / 2) summon(e, 'polilla', 2); } }
     else { go(e, e.T.spd, dt, true); if (e.t < 0) { e.st = 'walk'; e.t = 1; } }
   }
@@ -214,23 +250,37 @@ const GAME = (() => {
   }
 
   // ---------- Un paso de juego ----------
+  // Práctica guiada
+  function practice(dt) {
+    const q = G.prac, n = G.n; P.wax = Math.max(P.wax, P.max * .35); if (q.quiet) P.cd = .3; const c = { x: 155, y: 178 }, gone = () => L.foes.forEach(e => { if (!e.dead) { e.dead = true; e.dis = .01; } });
+    const done = q.i < 0 || [() => P.y < 17 * TH, () => G.kills > 0, () => n.dodge > 0, () => n.block > 0, () => n.perfect > 0, () => n.brz, () => n.cabo > 0, () => n.cofre > 0, () => false][q.i]() || q.skip;
+    if (done && !q.wait) { q.wait = q.i < 0 ? .3 : .9; if (q.i >= 0) SND.play('cabo'); }
+    if (q.wait && (q.wait -= dt) <= 0) {
+      q.wait = 0; q.skip = false; q.i++; n.dodge = n.block = n.perfect = 0; const s = PRACTICA[q.i], add = (o, x, y) => { const e = foe('muerto', x, y); Object.assign(e, { st: 'chase', cd: 1.5 }, o); L.foes.push(e); burst(e, 12, [.7, .6, .5], false, 14); };
+      if (q.i === 1) add({ cd: 999, hp: 8, max: 8 }, c.x, c.y - 30); if (q.i === 2) { q.quiet = true; add({ hp: 999, max: 999 }, c.x, c.y - 45); }
+      if (q.i === 5) { gone(); q.quiet = false; n.brz = 0; L.props.forEach(b => { if (b.brz) b.lit = false; }); } if (q.i === 6) { P.wax = Math.min(P.wax, P.max * .5); L.items.push({ k: 'cabo', x: c.x - 28, y: c.y - 10 }); } if (q.i === 7) L.items.push({ k: 'cofre', x: c.x + 28, y: c.y - 14, v: 30 }); if (q.i === 8) { L.stairs.open = true; L.stairs.arm = dist(L.stairs, P) > 15; }
+      UI.goal(`${q.i + 1}/${PRACTICA.length}  ${s.g}`); G.say(0, { text: s.s, force: true, hold: true });
+    }
+  }
   function step(dt) {
+    if (G.prac) practice(dt);
     G.elapsed += dt; sayT -= dt; G.near = 0; const f0 = P.wax / P.max;
     // tutorial
-    if (G.tut < TUTOR.length && G.elapsed > TUTOR[G.tut].t && G.floor === 1 && !L.foes.some(e => !e.dead && ['aim', 'rush', 'swing'].includes(e.st))) { G.say(0, { text: TUTOR[G.tut].s, force: true, hold: true }); if (++G.tut === TUTOR.length) { SAVE.tutor2 = 1; SAVE.save(); } }
+    if (G.tut < TUTOR.length && G.elapsed > TUTOR[G.tut].t && !G.out && !L.foes.some(e => !e.dead && ['aim', 'rush', 'swing'].includes(e.st))) { G.say(0, { text: TUTOR[G.tut].s, force: true, hold: true }); if (++G.tut === TUTOR.length) { SAVE.tutor2 = 1; SAVE.save(); } }
     // jugador
     const m = Math.hypot(IN.x, IN.y), mv = m > .12 && !G.out; let hole = false; L.holes = L.holes.filter(h => (h.t -= dt) > 0); for (const h of L.holes) if (dist(h, P) < 8) hole = true;
     const wet = L.wet[(P.y / TH | 0) * LW + (P.x / TW | 0)], sp = P.spd * (P.guard > 0 ? .35 : 1) * (hole ? .45 : wet ? .84 : 1) * Math.min(1, m), k = 1 - Math.exp(-dt * 16);
-    P.vx += ((mv ? IN.x / m * sp : 0) - P.vx) * k; P.vy += ((mv ? IN.y / m * sp : 0) - P.vy) * k; move(P, (P.vx + P.kx) * dt, (P.vy + P.ky) * dt); if (P.roll > .1) { move(P, P.dx * 118 * dt, P.dy * 118 * dt); if (Math.random() < .8) part(P.x, P.y, rnd(2, 16), -P.dx * 10, -P.dy * 10, 0, .35, pick('=-~:'), [.75, .9, 1], false); } P.kx *= Math.exp(-dt * 8); P.ky *= Math.exp(-dt * 8);
+    P.vx += ((mv ? IN.x / m * sp : 0) - P.vx) * k; P.vy += ((mv ? IN.y / m * sp : 0) - P.vy) * k; move(P, (P.vx + P.kx) * dt, (P.vy + P.ky) * dt); if (P.roll > .1) { move(P, P.dx * 118 * dt, P.dy * 118 * dt); if (Math.random() < .8) part(P.x, P.y, rnd(2, 16), -P.dx * 10, -P.dy * 10, 0, .35, pick(P.trail ? '*^' : '=-~:'), P.trail ? [1, .6, .2] : [.75, .9, 1], !!P.trail); if (P.trail) for (const e of L.foes) if (!e.dead && !(e.burn > 0) && !['chest', 'calm', 'hang', 'under'].includes(e.st) && dist(e, P) < 11 + e.T.w * .5) { strike(e, P.W.dmg); e.burn = 1.6; } } P.kx *= Math.exp(-dt * 8); P.ky *= Math.exp(-dt * 8);
     if (mv) { const w = P.walk | 0; P.walk += dt * 9; P.still = 0; if (Math.abs(IN.x) > .15) P.face = IN.x > 0 ? 1 : -1; if ((P.walk | 0) !== w && (P.walk | 0) % 2) { SND.play('step'); if (wet) burst(P, 3, [.5, .8, .9], false, 2, '~.-'); } } else { P.walk = 0; P.still += dt; if (P.still > 9) { P.still = 0; G.say('idle'); } }
     P.inv -= dt; P.hurt -= dt; P.cd -= dt; P.bcd -= dt; P.roll -= dt; P.rcd -= dt; P.gcd -= dt; if (IN.dodge) { G.dodge(IN.dodge); IN.dodge = null; } if (IN.block && !(P.roll > 0) && !G.out && (P.guard > 0 || P.gcd <= 0)) P.guard += dt; else { if (P.guard > 0) P.gcd = .4; P.guard = 0; } if (IN.blaze) { IN.blaze = false; if (!P.guard) G.blaze(); }
     // cera y luz
-    G.dirt -= dt; G.dark -= dt; G.alarm -= dt; if (!G.out && !G.won) P.wax -= dt * G.dif.drain;
+    G.dirt -= dt; G.dark -= dt; G.alarm -= dt; if (!G.out && !G.won && !G.prac) P.wax -= dt * G.dif.drain;
     const f = Math.max(0, P.wax / P.max); if (G.near) { G.blinkT -= dt; if (G.blinkT < 0) { G.blink = .8; G.blinkT = rnd(5, 9); } } G.blink -= dt;
-    const goal = (25 + 34 * Math.sqrt(f)) * (P.V.light || 1) * (G.dirt > 0 ? .62 : 1) * (G.dark > 0 ? .5 : 1) * (G.blink > 0 ? .5 : 1) * (G.out ? 0.02 : 1); G.R += (goal - G.R) * Math.min(1, dt * 7);
+    const goal = (25 + 34 * Math.sqrt(f)) * (P.V.light || 1) * P.lk * (G.dirt > 0 ? .62 : 1) * (G.dark > 0 ? .5 : 1) * (G.blink > 0 ? .5 : 1) * (G.out ? 0.02 : 1); G.R += (goal - G.R) * Math.min(1, dt * 7);
     if (f < .3 && f0 >= .3) G.say('low', { force: true, mood: 'triste' }); if (f < .12 && f0 >= .12) G.say('crit', { force: true, mood: 'susto' });
     if (P.wax <= 0 && !G.out) { if (P.rev) { P.rev = 0; P.wax = P.max * .35; G.flash = 1; P.inv = 2; SND.play('win'); G.say('revive', { force: true }); } else { P.wax = 0; G.out = 2.8; SND.play('out'); buzz(200); UI.hush(); } }
     if (G.out) { G.out -= dt; if (G.out <= 0) { G.out = 0; G.finish('muerte'); return; } }
+    if ((G.saveT = (G.saveT || 0) - dt) < 0) { G.saveT = 4; const v = G.prac ? 0 : Math.floor(G.gold / 2); if (v !== SAVE.curso) { SAVE.curso = v; SAVE.save(); } }      // por si el móvil cierra el juego
     if (G.endT > 0) { G.endT -= dt; if (G.endT <= 0) { G.finish('final'); return; } } if (G.doorT > 0) { G.doorT -= dt; if (G.doorT <= 0) G.say('door', { force: true }); }
     // memoria del mapa y caminos
     if ((fT -= dt) < 0) { fT = .22; field = LEVEL.field(L, P); }
@@ -241,16 +291,17 @@ const GAME = (() => {
       if (near.length) { P.cd = W.rate; const a = Math.atan2(near[0].y - P.y, near[0].x - P.x); G.fx.push({ k: 'slash', a, r: W.rng * .8, all: W.all, t: 0, d: .2, c: W.c, s: P.sw = -(P.sw || 1) }); SND.play('swing'); SND.play('hit'); if (Math.abs(Math.cos(a)) > .3) P.face = Math.cos(a) > 0 ? 1 : -1; (W.all ? near : [near[0]]).forEach(e => { strike(e, W.dmg * (e.weak ? 2 : 1), e.weak); if (W.burn) e.burn = 2.1; if (W.stun && !e.T.boss) e.stun = W.stun; }); }
     }
     // recoger
-    const mag = P.Q.mag || 0;
+    const mag = G.won ? 400 : P.Q.mag || 0;
     L.items = L.items.filter(i => {
       const d = dist(i, P); if (i.k === 'moneda') { if (mag && d < mag) { i.x += (P.x - i.x) * dt * 6; i.y += (P.y - i.y) * dt * 6; } if (d < 8) { const v = i.raw ? i.v : loot(i.v); G.gold += v; SND.play('coin'); popup(i.x, i.y - 6, '$' + v, [1, .85, .3]); G.say('gold', { p: .1 }); return false; } }
-      else if (i.k === 'cabo') { if (d < 9) { const v = 26 * (P.Q.cabo || 1); P.wax = Math.min(P.max, P.wax + v); SND.play('cabo'); popup(i.x, i.y - 10, '+' + Math.round(v) + 's', [1, .95, .6]); burst(i, 10, [1, .8, .4], true, 10, '*+.'); G.say('cabo', { p: .75, mood: 'feliz' }); return false; } }
-      else if (!i.open && d < 13) { i.open = 1; SND.play('chest'); buzz(20); const v = loot(i.v); G.gold += v; popup(i.x, i.y - 18, '$' + v, [1, .85, .3]); burst(i, 16, [1, .8, .3], true, 14, '$*+'); G.say('gold', { p: .5, mood: 'feliz' }); } return true;
+      else if (i.k === 'cabo') { if (d < 9) { const v = 26 * (P.Q.cabo || 1); P.wax = Math.min(P.max, P.wax + v); count('cabo'); SND.play('cabo'); popup(i.x, i.y - 10, '+' + Math.round(v) + 's', [1, .95, .6]); burst(i, 10, [1, .8, .4], true, 10, '*+.'); G.say('cabo', { p: .75, mood: 'feliz' }); return false; } }
+      else if (!i.open && d < 13) { i.open = 1; count('cofre'); SND.play('chest'); buzz(20); const v = loot(i.v); G.gold += v; popup(i.x, i.y - 18, '$' + v, [1, .85, .3]); burst(i, 16, [1, .8, .3], true, 14, '$*+'); G.say('gold', { p: .5, mood: 'feliz' }); } return true;
     });
     L.foes.forEach(e => think(e, dt)); L.foes = L.foes.filter(e => e.dis < 1.02 || (!e.dead)); if (P.leech && P.leech.dead) P.leech = null; if (G.boss) { if (!G.boss.dead) UI.boss(G.boss.T.n, G.boss.hp / G.boss.max); }
+    G.use = L.props.find(p => p.use && !p.done && dist(p, P) < 16) || null; UI.act(G.out ? null : useText()); if (IN.act) { IN.act = false; G.act(); if (G.mode !== 'play') return; }
     // que no se amontonen
     for (let i = 0; i < L.foes.length; i++) for (let j = i + 1; j < L.foes.length; j++) { const a = L.foes[i], b = L.foes[j]; if (a.dead || b.dead || ['chest', 'hang', 'stuck', 'under'].some(s => s === a.st || s === b.st)) continue; const d = dist(a, b); if (d < 9 && d > .1) { const q = (9 - d) * dt * 3, x = (a.x - b.x) / d * q, y = (a.y - b.y) / d * q; move(a, x, y); move(b, -x, -y); } }
-    G.shots = G.shots.filter(s => { s.x += s.vx * dt; s.y += s.vy * dt; s.t -= dt; if (s.k === 'fuego' && Math.random() < .5) part(s.x, s.y, 6, 0, 0, 5, .35, '*', [.4, .8, 1], true); if (wallAt(s.x, s.y)) { burst(s, 5, s.k === 'tierra' ? [.6, .45, .3] : [.4, .8, 1], s.k !== 'tierra', 6, '.:*'); return false; } if (Math.hypot(s.x - P.x, s.y - P.y) < 7 && !(P.roll > 0)) { if (s.k === 'tierra') { if (G.hurt(s.e.T.dmg * .5, s.e, s.x, s.y)) { G.dirt = 4; G.say('tierra', { force: true, mood: 'enojo' }); } } else G.hurt(16, s.e, s.x, s.y); return false; } return s.t > 0; });
+    G.shots = G.shots.filter(s => { s.x += s.vx * dt; s.y += s.vy * dt; s.t -= dt; if (s.k === 'fuego' && Math.random() < .5) part(s.x, s.y, 6, 0, 0, 5, .35, '*', [.4, .8, 1], true); if (wallAt(s.x, s.y)) { burst(s, 5, s.k === 'tierra' ? [.6, .45, .3] : [.4, .8, 1], s.k !== 'tierra', 6, '.:*'); return false; } if (Math.hypot(s.x - P.x, s.y - P.y) < 7 && !(P.roll > 0)) { if (s.k === 'tierra') { if (G.hurt(s.e.T.dmg * .5, s.e, s.x, s.y) && !(P.guard > 0)) { G.dirt = 4; G.say('tierra', { force: true, mood: 'enojo' }); } } else G.hurt(16, s.e, s.x, s.y); return false; } return s.t > 0; });
     // chispas hacia la escalera, humo, lluvia
     if (!G.out && Math.random() < dt * 9) { const c = (P.y / TH | 0) * LW + (P.x / TW | 0); let bx = 0, by = 0, b = L.down[c]; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const v = L.down[c + i + j * LW]; if (v >= 0 && v < b) { b = v; bx = i; by = j; } } part(P.x + P.face * 5, P.y, 16 + f * 4, bx * 17 + rnd(-3, 3), by * 13 + rnd(-2, 2), rnd(5, 12), rnd(.7, 1.3), pick('*.\'+'), P.V.l, true); }
     if (f < .28 && Math.random() < dt * 8) part(P.x + P.face * 5, P.y, 16, rnd(-3, 3), 0, rnd(9, 15), 1.3, pick('~()'), [.5, .5, .55], false);
@@ -258,7 +309,8 @@ const GAME = (() => {
     G.bolt = Math.max(0, (G.bolt || 0) - dt * 2.4);
     if (Math.random() < dt * .02 && !G.boss) G.say('dark', { mood: 'susto' });
     // salidas
-    if (L.stairs.open && dist(L.stairs, P) < 9 && !G.out && !(G.endT > 0)) { next(); return; } if (L.door && G.floor !== 10 && dist(L.door, P) < 11) { SND.play('win'); G.finish('escape'); return; }
+    for (const [x, r] of [[L.stairs, 15], [L.door, 16]]) if (x && !x.arm && dist(x, P) > r) x.arm = true;      // no bajar sin querer al vencer a un jefe
+    if (L.stairs.open && L.stairs.arm && dist(L.stairs, P) < 9 && !G.out && !(G.endT > 0)) { next(); return; } if (L.door && L.door.arm && !G.out && G.floor !== 10 && dist(L.door, P) < 11) { SND.play('win'); G.finish('escape'); return; }
     let T = 0; for (const e of L.foes) if (!e.dead && e.vis > .3 && !['idle', 'chest', 'hang', 'calm'].includes(e.st)) T = Math.max(T, (1 - dist(e, P) / 90) * (e.st === 'rush' || e.st === 'aim' || e.k === 'monja' ? 1 : .6)); SND.tension += (Math.max(T, f < .25 ? .9 - f * 2 : 0) - SND.tension) * dt * 1.5;
   }
 
@@ -282,11 +334,11 @@ const GAME = (() => {
     // cosas planas
     L.holes.forEach(h => GFX.sprite(S.hoyo[0], h.x, h.y + 5)); GFX.sprite(S[L.stairs.open ? 'escalera' : 'tapa'][0], L.stairs.x, L.stairs.y + 6);
     for (const e of L.foes) if (e.st === 'under') { const lock = e.t < .55, n = 26; for (let i = 0; i < n; i++) { const a = i / n * 6.28 + t; GFX.glyph(lock ? '!' : '.', e.x + Math.cos(a) * 18, e.y + Math.sin(a) * 18, lock ? [1, .25, .15] : [1, .7, .35], .95, true, 0, 1.6); } }
-    const list = []; for (const p of L.props) if (on(p)) list.push([p.y, () => { const a = S[p.k], f = p.brz ? (p.lit ? (t * 9 + p.x) % 3 | 0 : 3) : p.k === 'corazon' ? +(Math.sin(t * 3) > .3) : (t * 7 + (p.f || 0)) % a.length | 0; GFX.sprite(a[f], p.x, p.y + 1); if (ql > 1 && L.th.water) GFX.sprite(a[f], p.x, p.y + 1, { mode: 2 }); }]);
+    const list = []; for (const p of L.props) if (on(p)) list.push([p.y, () => { const a = S[p.k], f = p.use ? +!!p.done : p.brz ? (p.lit ? (t * 9 + p.x) % 3 | 0 : 3) : p.k === 'corazon' ? +(Math.sin(t * 3) > .3) : (t * 7 + (p.f || 0)) % a.length | 0; GFX.sprite(a[f], p.x, p.y + 1); if (ql > 1 && L.th.water) GFX.sprite(a[f], p.x, p.y + 1, { mode: 2 }); }]);
     for (const i of L.items) if (on(i)) list.push([i.y, () => { if (i.k === 'cofre') GFX.sprite(S.cofre[0][i.open ? 1 : 0], i.x, i.y); else { GFX.sprite(S[i.k][i.k === 'moneda' ? (t * 7 + i.f) % 4 | 0 : 0], i.x, i.y); if ((t * .8 + i.x * .13) % 1 < .16) GFX.glyph('*', i.x + 1, i.y - 4, i.k === 'cabo' ? [1, .95, .7] : [1, .85, .35], .8, true); } }]);
     if (L.door && G.floor !== 10) list.push([L.door.y, () => GFX.sprite(S.puerta[0], L.door.x, L.door.y)]);
     for (const e of L.foes) if (on(e)) list.push([e.y, () => drawFoe(e)]);
-    list.push([P.y, () => { const d = +(P.face < 0), f = P.roll > 0 ? t * 16 % 4 | 0 : P.walk ? P.walk % 4 | 0 : 0, blink = P.inv > 0 && P.inv < .9 && (t * 14 | 0) % 2; if (blink && SAVE.aj.parpadeo) return; const tint = P.hurt > 0 ? [2, .8, .7] : null; GFX.sprite(S.thief[d][f], P.x, P.y, { tint: P.roll > 0 ? [.8, 1.2, 1.6] : tint, a: P.roll > 0 ? .75 : 1 }); if (P.guard > 0) { const pf = P.guard < .3; for (let i = -4; i <= 4; i++) for (const q of [0, 1]) GFX.glyph(q ? '#' : P.face > 0 ? ')' : '(', P.x + P.face * (11 - i * i * .22 - q * 1.6), P.y - 9 + i * 1.9, pf ? [1, .95, .55] : [.65, .8, 1], .95, true, 0, 1.6); } if (ql > 1 && L.th.water) GFX.sprite(S.thief[d][f], P.x, P.y, { mode: 2 }); const c = S.candle[Math.min(2, P.wax / P.max * 3 | 0)][G.out ? 0 : t * 9 % 3 | 0]; if (!G.out) GFX.sprite(c, P.x + P.face * 4.8, P.y + .01, { z: 9.5 + (f % 2) * .5 }); }]);
+    list.push([P.y, () => { const d = +(P.face < 0), f = P.roll > 0 ? t * 16 % 4 | 0 : P.walk ? P.walk % 4 | 0 : 0, blink = P.inv > 0 && P.inv < .9 && (t * 14 | 0) % 2; if (blink && SAVE.aj.parpadeo) return; const tint = P.hurt > 0 ? [2, .8, .7] : null; GFX.sprite(S.thief[d][f], P.x, P.y, { tint: P.roll > 0 ? [.8, 1.2, 1.6] : tint, a: P.roll > 0 ? .75 : 1 }); if (P.guard > 0) { const pf = P.guard < P.pw; for (let i = -4; i <= 4; i++) for (const q of [0, 1]) GFX.glyph(q ? '#' : P.face > 0 ? ')' : '(', P.x + P.face * (11 - i * i * .22 - q * 1.6), P.y - 9 + i * 1.9, pf ? [1, .95, .55] : [.65, .8, 1], .95, true, 0, 1.6); } if (ql > 1 && L.th.water) GFX.sprite(S.thief[d][f], P.x, P.y, { mode: 2 }); const c = S.candle[Math.min(2, P.wax / P.max * 3 | 0)][G.out ? 0 : t * 9 % 3 | 0]; if (!G.out) GFX.sprite(c, P.x + P.face * 4.8, P.y + .01, { z: 9.5 + (f % 2) * .5 }); }]);
     for (const s of G.shots) list.push([s.y, () => s.k === 'tierra' ? GFX.sprite(S.tierra[0], s.x, s.y, { z: 6 }) : GFX.glyph('@', s.x, s.y, [.5, .85, 1], 1, true, 6, 2)]);
     list.sort((a, b) => a[0] - b[0]).forEach(l => l[1]());
     for (const p of G.parts) GFX.glyph(p.ch, p.x, p.y, p.c, Math.min(1, p.life / p.max * 1.6), p.em, p.z);
@@ -299,7 +351,7 @@ const GAME = (() => {
     if (G.out) { const q = 1 - G.out / 2.8; for (let i = 0; i < 9; i++) { const a = i * .7 + 2.1 * (i % 3), r = 62 * (1 - q) + 9, ex = P.x + Math.cos(a) * r, ey = P.y - 8 + Math.sin(a) * r; if (q * 9 > i * .8) for (const o of [-1.6, 1.6]) GFX.glyph(q > .8 ? '@' : 'o', ex + o, ey, [1, .2, .12], 1, true, 0, 1.5 + q); } }
     // luces
     const lights = [{ x: P.x, y: P.y - 1, r: G.R * fl * (1 + G.flash * .35), c: V.l.map(c => c * (1.75 + G.flash * 1.2) * fl), shadow: true }], ex = [];
-    for (const p of L.props) { if (p.brz && p.lit) ex.push({ x: p.x, y: p.y, r: 42 * fl, c: [1.15, .55, .2] }); else if (p.glow) ex.push({ x: p.x, y: p.y, r: 25 * fl, c: p.glow.map(c => c * .85) }); }
+    for (const p of L.props) { if (p.brz && p.lit) ex.push({ x: p.x, y: p.y, r: 42 * fl, c: [1.15, .55, .2] }); else if (p.use === 'altar' && !p.done) ex.push({ x: p.x, y: p.y, r: 26 * fl, c: [1, .65, .3] }); else if (p.glow) ex.push({ x: p.x, y: p.y, r: 25 * fl, c: p.glow.map(c => c * .85) }); }
     if (L.door) ex.push({ x: L.door.x, y: L.door.y + 2, r: 40, c: [.4, .8, 1.2] }); if (L.stairs.open) ex.push({ x: L.stairs.x, y: L.stairs.y, r: 26, c: [.32, .38, .62] });
     for (const e of L.foes) if (e.k === 'primero' && !e.dead) ex.unshift({ x: e.x, y: e.y - 1, r: 44 * fl, c: [.3, .75, 1.2] }); for (const s of G.shots) if (s.k === 'fuego') ex.push({ x: s.x, y: s.y, r: 14, c: [.3, .7, 1.1] }); for (const i of L.items) if (i.open && i.k === 'cofre') ex.push({ x: i.x, y: i.y, r: 16, c: [.7, .5, .15] });
     for (const x of G.fx) if (x.k === 'ring' && x.foe) ex.unshift({ x: x.x, y: x.y, r: x.r + 16, c: [.4, .9, 1.4] });
@@ -333,10 +385,10 @@ const GAME = (() => {
   G.tick = dt => {
       G.fade = Math.max(0, G.fade - dt * 1.6); G.shake = Math.max(0, G.shake - dt * 2.2); G.flash = Math.max(0, G.flash - dt * 3);
       G.parts = G.parts.filter(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (!p.em && p.vz > -100) p.vz -= 60 * dt; if (p.z < 0) { p.z = 0; p.vz *= -.3; p.vx *= .5; p.vy *= .5; } return (p.life -= dt) > 0; });
-      G.fx = G.fx.filter(x => { x.t += dt; if (x.k === 'ring') { x.r = x.max * Math.min(1, x.t / x.d); if (x.foe && Math.abs(Math.hypot(x.x - P.x, x.y - P.y) - x.r) < 4) G.hurt(20, x.foe, x.x, x.y); } return x.t < x.d; });
+      G.fx = G.fx.filter(x => { x.t += dt; if (x.k === 'ring') { x.r = x.max * Math.min(1, x.t / x.d); if (x.foe && !x.foe.dead && Math.abs(Math.hypot(x.x - P.x, x.y - P.y) - x.r) < 4) G.hurt(20, x.foe, x.x, x.y); } return x.t < x.d; });
       step(dt); if (G.mode === 'play') UI.hud(P.wax, P.max, G.gold, G.floor); UI.tick(dt, P);
   };
-  G.pause = on => { if (on && G.mode === 'play') { G.mode = 'pause'; UI.show('pausa'); } else if (!on && G.mode === 'pause') { G.mode = 'play'; IN.x = IN.y = 0; UI.hide(); } };
+  G.pause = on => { if (on && G.mode === 'play') { G.mode = 'pause'; IN.x = IN.y = 0; IN.block = false; UI.show('pausa'); } else if (!on && G.mode === 'pause') { G.mode = 'play'; IN.x = IN.y = 0; UI.hide(); } };
   // la vela habla y el juego espera
   G.hold = on => { if (on && G.mode === 'play') { G.mode = 'pause'; G.fade = 0; IN.x = IN.y = 0; IN.block = false; UI.hud(P.wax, P.max, G.gold, G.floor); } else if (!on && G.mode === 'pause') G.mode = 'play'; };
   G.kill = kill; G.foe = foe; return G;

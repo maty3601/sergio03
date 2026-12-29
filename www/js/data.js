@@ -21,9 +21,12 @@ const ITEMS = {
   equipable: [
     { id: 'nada', n: 'Bolsillo vacío', p: 0, d: 'Con agujero incluido.' },
     { id: 'dedal', n: 'Dedal de cera', p: 90, d: 'Los cabos te dan 40% más de cera.', cabo: 1.4 },
+    { id: 'rosario', n: 'Rosario de dientes', p: 110, d: 'Cada enemigo vencido te devuelve 1,5 segundos.', heal: 1.5 },
     { id: 'botas', n: 'Botas de difunto', p: 130, d: 'Corres 15% más rápido.', spd: 1.15 },
+    { id: 'rodillera', n: 'Rodilleras', p: 150, d: 'Esquivar se recarga 35% antes.', rc: .65 },
     { id: 'iman', n: 'Imán de tumbas', p: 170, d: 'El tesoro cercano viene solo.', mag: 26 },
     { id: 'mecha', n: 'Mecha trenzada', p: 230, d: 'La llamarada gasta 40% menos cera.', blaze: .6 },
+    { id: 'tapa', n: 'Tapa de ataúd', p: 260, d: 'Bloquear ya no te cuesta cera y el bloqueo perfecto es más fácil.', blk: 0, pw: .1 },
     { id: 'diente', n: 'Diente de oro', p: 300, d: 'Encuentras 35% más tesoro.', gold: 1.35 },
     { id: 'ojo', n: 'Ojo de vidrio', p: 360, d: 'Ves los cofres con dientes y lo que cuelga del techo.', see: 1 },
     { id: 'amuleto', n: 'Amuleto del ahorcado', p: 640, d: 'Una vez por partida, la vela se vuelve a encender.', rev: 1 }],
@@ -91,6 +94,7 @@ const SAY = {
   enterrador: ['Es el dueño del local, {n}. Cuando tiemble el suelo, CORRE.', '¡Debajo! ¡Está debajo!'], abadesa: ['A la luz no se mueve. Enciende los braseros con tu fuego.', '¡Los apagó! ¡Enciende uno!'],
   primero: ['No... Él no. {n}, no lo escuches.', 'Lleva mi... lleva una vela. Qué casualidad.'], bosswin: ['Ganaste. Estoy tan sorprendida como tú.'],
   door: ['Puerta azul: te vas con todo. Escalera: sigues conmigo.'], spare: ['Esto ya lo viví.', 'Aquí abajo todo me suena.'],
+  tomb: ['Nada como el hogar ajeno.', 'Con permiso. Sin permiso.'], tombbad: ['Estaba en casa. ¡CORRE!', 'Tenía compañía. Ups.'], altar: ['Te di 25 segundos de mí. Úsalos bien.', 'Una ofrenda. Yo era la ofrenda.'],
   perfect: ['Eso fue... ¿a propósito?', 'Bloqueo perfecto. Voy a fingir que no lo vi.', 'Mira, sabe usar los brazos.'],
   storm: ['Llueve. Encantador. Soy una VELA.']
 };
@@ -98,10 +102,85 @@ const DEATHS = {
   oscuridad: ['La vela se apagó. Algo te encontró.', 'Última frase de la vela: «te lo dije».'],
   golpe: ['{e} apagó la vela.', '{e} te dejó a oscuras.'],
 };
-const TUTOR = [                                    // el juego se detiene hasta que las lees
-  { t: 1.5, s: 'Arrastra el dedo y caminas. Hasta ahí llegas, supongo. El arma golpea sola cuando te acercas.' },
-  { t: 9, s: 'Si ves un «!» rojo, alguien va a golpear. Desliza el dedo rápido o pulsa Esquivar: mientras ruedas, nada te toca.' },
-  { t: 17, s: '¿No quieres rodar? Mantén pulsado Bloquear. Si lo haces justo antes del golpe, lo dejas aturdido.' },
+const TUTOR = [                                    // para quien se salta la práctica
+  { t: 1.5, s: 'Arrastra el dedo y caminas. El arma golpea sola cuando te acercas.' },
+  { t: 9, s: 'Si ves un «!» rojo, alguien va a golpear. Desliza el dedo rápido o pulsa Esquivar.' },
+  { t: 17, s: 'Mantén pulsado Bloquear para cubrirte. Si lo haces justo antes del golpe, lo aturdes.' },
   { t: 25, s: 'Un toque corto, o el botón Fuego, y escupo una llamarada. Me cuesta cera, así que apunta bien.' },
-  { t: 34, s: 'Mis chispas se van hacia la escalera. Es corriente de aire, no magia. Y si ves cabos de vela, tráelos: son mi cintura.' }];
+  { t: 34, s: 'Mis chispas se van hacia la escalera. Y si ves cabos de vela, tráelos: son mi cintura.' }];
+// Práctica guiada: cada paso se explica con el juego detenido y termina cuando lo haces
+const PRACTICA = [
+  { s: 'Bienvenido a la práctica, {n}. Aquí no puedes morir; aprovecha. Arrastra el dedo por la pantalla para caminar hacia arriba, hasta la sala grande.', g: 'Camina hasta la sala grande' },
+  { s: 'Ese de ahí no muerde, todavía. Tu arma golpea sola: solo tienes que acercarte a él.', g: 'Acércate y vence al muerto' },
+  { s: 'Ahora uno que sí pega. Cuando salga el «!» rojo, desliza el dedo rápido hacia un lado o pulsa Esquivar. Mientras ruedas, nada te toca.', g: 'Esquiva un golpe' },
+  { s: 'También puedes cubrirte. Mantén pulsado Bloquear cuando salga el «!»: pierdes solo una cuarta parte de la cera.', g: 'Bloquea un golpe' },
+  { s: 'Truco de profesional: no te cubras desde antes. Pulsa Bloquear JUSTO cuando va a golpear. No pierdes nada y lo dejas aturdido.', g: 'Haz un bloqueo perfecto' },
+  { s: 'Mi parte favorita. Acércate a un brasero apagado y da un toque corto, o pulsa Fuego. La llamarada también quema a todo el que esté cerca, pero me cuesta 6 segundos.', g: 'Enciende un brasero con la llamarada' },
+  { s: 'Mira arriba: esa barra soy yo. Es tu luz, tu tiempo y tu vida. Si se acaba, se acabó. Los cabos de vela me la devuelven. Trae ese.', g: 'Recoge el cabo de vela' },
+  { s: 'Y para esto bajamos. Abre el cofre. Con el tesoro compras armas, armaduras y velas en la tienda. Si mueres salvas la mitad; si sales por una puerta azul, todo.', g: 'Abre el cofre' },
+  { s: 'Listo. Fíjate en mis chispas: siempre se van hacia la escalera. Síguelas y se acabó la clase.', g: 'Sigue las chispas y baja la escalera' }];
+// Consejo la primera vez que ves a cada enemigo
+const TIPS = {
+  acechador: 'Un Acechador. Ronda en el borde de mi luz. Si salta el «!», rueda hacia un lado. Cuanto más pequeña soy, más se atreve.',
+  polilla: 'Polillas. Pegan flojo, pero vienen en grupo. Una llamarada las limpia a todas.',
+  muerto: 'Un muerto ofendido. Es lento: espera el «!», rueda y vuelve a pegarle.',
+  mimico: '¡Tenía dientes! Salta en línea recta: muévete de lado, no hacia atrás.',
+  monja: 'La monja solo avanza cuando no la ilumino. Cuando yo parpadee, aléjate o cúbrete.',
+  sepulturero: 'Ese lanza tierra y me ensucia. Bloquéala, o rueda, y acércate rápido.',
+  craneo: 'Van a cantar. Si terminan, despiertan a todo el piso. Mátalos primero.',
+  ladrona: 'Una ladrona. Si te toca, se lleva parte del tesoro. Bloquea o rueda, y persíguela.',
+  sanguijuela: 'Las sanguijuelas caen del techo donde ves gotas. Si se te pega una, usa Fuego.',
+  recaudador: 'El recaudador. Puedes pagarle con el botón y me da cera, o pelear. Pega fuerte.',
+  enterrador: 'El Enterrador se mete bajo tierra. Cuando el círculo se ponga rojo, sal de ahí.',
+  abadesa: 'La Abadesa no avanza donde hay luz, y junto a un brasero encendido recibe el doble de daño. Enciéndelos.',
+  primero: 'Embiste, lanza fuego en abanico y suelta anillos azules. Rueda para atravesar el anillo.'
+};
+// Favores: se elige uno de tres en cada piso. m = veces que se puede repetir
+const FAVORES = [
+  { id: 'filo', n: 'Filo de lápida', d: 'Tu arma hace 25% más de daño.', m: 3, f: P => { P.W.dmg *= 1.25; } },
+  { id: 'prisa', n: 'Prisa de entierro', d: 'Golpeas 15% más seguido.', m: 3, f: P => { P.W.rate *= .85; } },
+  { id: 'brazo', n: 'Brazo prestado', d: 'Tu arma alcanza 18% más lejos.', m: 2, f: P => { P.W.rng *= 1.18; } },
+  { id: 'pies', n: 'Pies de fantasma', d: 'Caminas 10% más rápido.', m: 2, f: P => { P.spd *= 1.1; } },
+  { id: 'llama', n: 'Llama orgullosa', d: 'La vela alumbra 12% más lejos.', m: 2, f: P => { P.lk *= 1.12; } },
+  { id: 'costra', n: 'Costra de cera', d: 'Pierdes 15% menos cera por golpe.', m: 3, f: P => { P.A.def = 1 - (1 - P.A.def) * .85; } },
+  { id: 'cintura', n: 'Cintura nueva', d: 'La vela dura 30 segundos más, ahora mismo.', m: 3, f: P => { P.max += 30; P.wax += 30; } },
+  { id: 'gula', n: 'Gula', d: 'Los cabos de vela dan 35% más cera.', m: 2, f: P => { P.Q.cabo = (P.Q.cabo || 1) * 1.35; } },
+  { id: 'sorbo', n: 'Último aliento', d: 'Cada enemigo vencido te devuelve 2 segundos.', m: 2, f: P => { P.heal += 2; } },
+  { id: 'espinas', n: 'Clavos de ataúd', d: 'Bloquear hiere a quien te golpea.', m: 2, f: P => { P.thorn += 2; } },
+  { id: 'estela', n: 'Voltereta ardiente', d: 'Al rodar quemas lo que atraviesas.', m: 1, f: P => { P.trail = 1; } },
+  { id: 'rodillas', n: 'Rodillas de niño', d: 'Esquivar se recarga 30% antes.', m: 2, f: P => { P.rc *= .7; } },
+  { id: 'reflejos', n: 'Reflejos de rata', d: 'Tienes más margen para el bloqueo perfecto.', m: 1, f: P => { P.pw += .15; } },
+  { id: 'mechero', n: 'Mecha tacaña', d: 'La llamarada gasta 30% menos cera.', m: 2, f: P => { P.Q.blaze = (P.Q.blaze || 1) * .7; } },
+  { id: 'incendio', n: 'Boca de incendio', d: 'La llamarada llega 25% más lejos.', m: 2, f: P => { P.blr *= 1.25; } },
+  { id: 'codicia', n: 'Codicia bendita', d: 'Encuentras 25% más tesoro.', m: 2, f: P => { P.Q.gold = (P.Q.gold || 1) * 1.25; } }];
+const LOGROS = [
+  { id: 'primero', n: 'Primer difunto', d: 'Vence a un enemigo.', p: 20 },
+  { id: 'alumno', n: 'Alumno aplicado', d: 'Termina la práctica.', p: 40 },
+  { id: 'escape', n: 'Salida digna', d: 'Escapa por una puerta azul.', p: 50 },
+  { id: 'intacto', n: 'Ni un rasguño', d: 'Baja de un piso sin que te golpeen.', p: 30 },
+  { id: 'perfecto', n: 'Brazos útiles', d: 'Haz 10 bloqueos perfectos.', p: 60 },
+  { id: 'esquivo', n: 'Alma de croqueta', d: 'Esquiva 25 golpes.', p: 60 },
+  { id: 'profano', n: 'Vergüenza ninguna', d: 'Profana 5 sepulcros.', p: 50 },
+  { id: 'devoto', n: 'Fe interesada', d: 'Haz 5 ofrendas en altares.', p: 50 },
+  { id: 'impuesto', n: 'Contribuyente', d: 'Paga al Recaudador.', p: 30 },
+  { id: 'favores', n: 'Muy recomendado', d: 'Reúne 8 favores en una partida.', p: 70 },
+  { id: 'rico', n: 'Saco lleno', d: 'Salva $400 en una sola partida.', p: 100 },
+  { id: 'jefe3', n: 'Entierro inverso', d: 'Vence al Enterrador Mayor.', p: 50 },
+  { id: 'jefe6', n: 'Voto roto', d: 'Vence a la Abadesa.', p: 100 },
+  { id: 'jefe10', n: 'Relevo', d: 'Vence al Primer Ladrón.', p: 200 },
+  { id: 'coleccion', n: 'Trastero', d: 'Ten 15 objetos de la tienda.', p: 100 },
+  { id: 'bestias', n: 'Vida social', d: 'Completa el bestiario.', p: 150 },
+  { id: 'hondo', n: 'Sin fondo', d: 'Llega al piso 15.', p: 200 },
+  { id: 'finales', n: 'Las dos respuestas', d: 'Mira los dos finales.', p: 200 }];
+const GUIA = [
+  ['Moverte', ['Arrastra el dedo en cualquier parte para caminar. En Ajustes puedes usar un joystick fijo, cambiar la sensibilidad o activar el modo zurdo.', 'Tu arma golpea sola cuando hay un enemigo cerca.']],
+  ['La vela', ['La barra de arriba es la vela: tu luz, tu tiempo y tu vida. Se gasta sola, con los golpes y con cada llamarada.', 'Los cabos de vela devuelven cera y suelen estar en los rincones.', 'Cuanto menos cera queda, menos ves y más se atreve el Acechador.']],
+  ['Esquivar', ['Desliza el dedo rápido o pulsa Esquivar. Mientras ruedas, los golpes no te hacen daño. Tarda un segundo en recargarse.']],
+  ['Bloquear', ['Mantén pulsado Bloquear y pierdes solo una cuarta parte. Caminas lento y no atacas.', 'Si lo pulsas justo antes del golpe es un bloqueo perfecto: no pierdes nada y el enemigo queda aturdido.']],
+  ['Llamarada', ['Un toque corto o el botón Fuego. Cuesta 6 segundos, daña a todos los que estén cerca, enciende braseros y quita sanguijuelas.']],
+  ['Los avisos', ['Un «!» rojo significa que ese enemigo está a punto de golpear.', 'Un círculo de puntos en el suelo es el Enterrador bajo tierra. Cuando se pone rojo, sal de ahí.']],
+  ['Encontrar la salida', ['Las chispas de la vela vuelan siempre hacia la escalera. En los pisos con jefe se abre al vencerlo.', 'Tras cada jefe aparece una puerta azul: si sales por ella salvas todo el tesoro. Si mueres, solo la mitad.']],
+  ['Favores', ['Cada vez que bajas de piso eliges uno de tres favores. Duran hasta el final de la partida y se suman.']],
+  ['Altares y sepulcros', ['En un altar puedes ofrecer 25 segundos de cera a cambio de otro favor.', 'Un sepulcro se puede profanar: puede haber tesoro o dueños enfadados.']],
+  ['Tienda y atajos', ['Con el tesoro compras armas, armaduras, equipables y velas. Lo comprado es para siempre.', 'Vencer a un jefe abre un atajo para empezar más abajo.', 'Los logros también dan dinero.']]];
 const MOOD = { normal: '(-_¬)', susto: '(O_O)', enojo: '(>_<)', feliz: '(^_-)', triste: '(;_;)' };

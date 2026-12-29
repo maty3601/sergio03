@@ -8,17 +8,17 @@ const LW = 32, LH = 32;
 
 const LEVEL = (() => {
   const S = {};
-  const bossOf = f => f <= 10 ? BOSS[f] : f % 5 === 0 ? ['enterrador', 'abadesa', 'primero'][(f / 5) % 3] : null;
+  const bossOf = f => f < 1 ? null : f <= 10 ? BOSS[f] : f % 5 === 0 ? ['enterrador', 'abadesa', 'primero'][(f / 5) % 3] : null;
   S.bossOf = bossOf;
-  S.themeOf = f => THEMES[f <= 10 ? (f - 1) >> 1 : (f - 11) % 5];
+  S.themeOf = f => THEMES[f < 1 ? 0 : f <= 10 ? (f - 1) >> 1 : (f - 11) % 5];
 
   S.make = floor => {
     for (;;) { const L = build(floor); if (L) return L; }
   };
   function build(floor) {
-    const L = { floor, th: S.themeOf(floor), t: new Uint8Array(LW * LH).fill(1), wet: new Uint8Array(LW * LH), rooms: [], props: [], items: [], foes: [], holes: [], cols: [], boss: bossOf(floor) };
+    const L = { floor, th: S.themeOf(floor), t: new Uint8Array(LW * LH).fill(1), wet: new Uint8Array(LW * LH), rooms: [], props: [], items: [], foes: [], holes: [], cols: [], boss: bossOf(floor) }, prac = floor === 0, arena = L.boss || prac;   // piso 0 = sala de práctica
     const carve = (x, y, w, h) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) L.t[j * LW + i] = 0; };
-    if (L.boss) {
+    if (arena) {
       L.rooms.push({ x: 13, y: 24, w: 5, h: 4 }, { x: 9, y: 7, w: 13, h: 11 }); carve(13, 24, 5, 4); carve(15, 17, 2, 8); carve(9, 7, 13, 11);
     } else {
       const want = Math.min(9, 6 + (floor >> 2));
@@ -40,8 +40,8 @@ const LEVEL = (() => {
     // salida: la sala más lejana
     const d0 = S.field(L, L.start), far = L.rooms.map(r => [d0[(r.y + (r.h >> 1)) * LW + r.x + (r.w >> 1)], r]).sort((a, b) => b[0] - a[0]);
     if (far[far.length - 1][0] < 0) return null;
-    const end = L.boss ? L.rooms[1] : far[0][1]; L.end = end;
-    L.stairs = { ...ctr(end.x + (end.w >> 1), L.boss ? end.y + 2 : end.y + (end.h >> 1)), open: !L.boss };
+    const end = arena ? L.rooms[1] : far[0][1]; L.end = end;
+    L.stairs = { ...ctr(end.x + (end.w >> 1), arena ? end.y + 2 : end.y + (end.h >> 1)), open: !arena, arm: true };
     L.down = S.field(L, L.stairs);
     const used = new Set(), K = (x, y) => y * LW + x; const mark = p => { const x = p.x / TW | 0, y = p.y / TH | 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) used.add(K(x + i, y + j)); }; mark(L.start); mark(L.stairs);
     const inRoom = new Set(); L.rooms.forEach(r => { for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) inRoom.add(K(x, y)); });
@@ -50,10 +50,10 @@ const LEVEL = (() => {
     // agua
     if (L.th.water) L.rooms.forEach(r => { if (Math.random() < L.th.water + .3) { const cx = r.x + rnd(1, r.w - 1), cy = r.y + rnd(1, r.h - 1), q = rnd(1.6, 3); for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (Math.hypot(x + .5 - cx, y + .5 - cy) < q) L.wet[K(x, y)] = 1; } });
     // braseros del jefe
-    if (L.boss) for (const [x, y] of [[11, 9], [19, 9], [11, 15], [19, 15]]) { used.add(K(x, y)); const p = ctr(x, y); const b = { k: 'brasero', ...p, lit: true, brz: true }; L.props.push(b); L.cols.push(b); }
+    if (arena) for (const [x, y] of [[11, 9], [19, 9], [11, 15], [19, 15]]) { used.add(K(x, y)); const p = ctr(x, y); const b = { k: 'brasero', ...p, lit: !prac, brz: true }; L.props.push(b); L.cols.push(b); }
     // decorado
     L.rooms.forEach((r, i) => {
-      const n = L.boss ? (i ? 5 : 2) : rint(2, 4);
+      const n = arena ? (i ? 5 : 2) : rint(2, 4);
       for (let j = 0; j < n; j++) {
         const k = pick(L.th.props), sol = L.th.solid.includes(k);
         const p = spot(r, sol ? (x, y) => { for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) if (!inRoom.has(K(x + a, y + b)) || at(x + a, y + b)) return false; return true; } : (x, y) => byWall(x, y) && inRoom.has(K(x, y)));
@@ -61,6 +61,9 @@ const LEVEL = (() => {
       }
     });
     const others = L.rooms.filter(r => r !== r0), val = 1 + (floor - 1) * .28;
+    if (prac) { finish(); return L; }
+    // altares y sepulcros
+    if (!L.boss) for (const [k, q] of [['altar', floor > 1 ? .45 : 0], ['sepulcro', .65]]) if (Math.random() < q) { const p = spot(pick(others), byWall); if (p) L.props.push({ k, ...p, use: k, f: 0 }); }
     // cabos de vela, mejor en rincones
     for (let i = 0; i < (L.boss ? 2 : 3 + (floor > 4 ? 1 : 0)); i++) { const p = spot(L.boss ? L.rooms[i] : others[i % others.length], corner) || spot(pick(others)); if (p) L.items.push({ k: 'cabo', ...p }); }
     if (!L.boss) {
@@ -70,10 +73,13 @@ const LEVEL = (() => {
       for (let i = 0; i < n; i++) { const k = pick(pool), r = pick(others), p = spot(r, k === 'mimico' ? byWall : null); if (!p) continue; if (k === 'craneo') { if (L.foes.some(f => f.k === k)) continue; for (let j = 0; j < 3; j++) L.foes.push({ k, x: p.x + (j - 1) * 8, y: p.y + (j & 1) * 5 - 2, grp: i }); } else L.foes.push({ k, ...p }); }
       const s = spot(end); if (s) L.foes.push({ k: 'acechador', ...s });
     } else { const p = ctr(15, 11); L.foes.push({ k: L.boss, x: p.x, y: p.y }); }
+    finish(); return L;
+    function finish() {
     L.seen = new Uint8Array(LW * LH); L.map = new Uint8Array(LW * LH * 4);
     for (let i = 0; i < LW * LH; i++) L.map[i * 4] = L.t[i] ? 255 : 0;
     L.cols.forEach(c => { if (c.k !== 'brasero') L.map[K(c.x / TW | 0, c.y / TH | 0) * 4] = 128; });
-    paint(L); return L;
+    paint(L);
+    }
   }
   // distancia en baldosas a un punto (búsqueda en anchura)
   S.field = (L, p) => {
