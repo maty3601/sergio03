@@ -140,7 +140,7 @@ const GAME = (() => {
     if (!e.T.boss) { const a = Math.atan2(e.y - P.y, e.x - P.x); e.kx = Math.cos(a) * 46; e.ky = Math.sin(a) * 46; } if (e.hp <= 0) kill(e);
   }
   function kill(e) {
-    e.dead = true; e.dis = .01; e.st = 'dead'; G.kills++; if (P.heal && !G.out) P.wax = Math.min(P.max, P.wax + P.heal); G.award('primero'); SAVE.muertes[e.k] = (SAVE.muertes[e.k] || 0) + 1; SND.play('die');
+    e.dead = true; e.dis = .01; e.st = 'dead'; if (G.tax === e) G.tax = null; G.kills++; if (P.heal && !G.out) P.wax = Math.min(P.max, P.wax + P.heal); G.award('primero'); SAVE.muertes[e.k] = (SAVE.muertes[e.k] || 0) + 1; SND.play('die');
     shatter(e, e.T.boss ? 240 : 85, e.T.boss ? 1.5 : 1); G.stop = Math.max(G.stop, e.T.boss ? .16 : .05); if (e.T.boss) { G.slow = 1.1; G.flash = 1; G.fx.push({ k: 'ring', x: e.x, y: e.y, r: 0, max: 60, t: 0, d: .8, c: [1, .85, .5] }); }
     let v = loot(e.T.gold * (1 + (G.floor - 1) * .15)) + Math.round((e.stole || 0) * 1.5); const n = Math.min(12, Math.ceil(v / 4));
     for (let i = 0; i < n; i++) { const q = Math.ceil(v / (n - i)); v -= q; const x = e.x + rnd(-9, 9), y = e.y + rnd(-7, 7); L.items.push({ k: 'moneda', x: wallAt(x, y) ? e.x : x, y: wallAt(x, y) ? e.y : y, v: q, f: i, raw: 1, z: rnd(4, 12), vz: rnd(20, 46) }); }
@@ -216,15 +216,22 @@ const GAME = (() => {
         if (e.st === 'fall') { e.z -= 95 * dt; if (e.z <= 0) { e.z = 0; if (d < 11 && !P.leech) { e.st = 'stuck'; P.leech = e; SND.play('hurt'); buzz(50); G.say('leech', { force: true, mood: 'susto' }); } else { e.st = 'crawl'; } } break; }
         if (e.st === 'stuck') { e.x = P.x - P.face * 2; e.y = P.y + .1; e.z = 8; e.fr += dt * 5; P.wax -= dt * 3.2 * (1 - P.A.def) * G.dif.dmg; G.cause = T.n; G.causeT = G.elapsed; } else { go(e, 12, dt); if (d < 7 && !P.leech) { e.st = 'stuck'; P.leech = e; G.say('leech', { mood: 'susto' }); } } break;
       case 'recaudador': if (e.st === 'idle') { if (d < 60 && e.see) e.st = 'calm'; break; }
-        if (e.st === 'calm') { if (!e.ask) { if (d > 24) go(e, T.spd, dt); else { e.ask = 1; e.t = 8; G.tax = e; e.cost = Math.max(5, Math.ceil(G.gold * .3)); G.say('tax', { force: true }); } } else { e.face = P.x > e.x ? 1 : -1; if (e.t < 0 || d > 62) { G.tax = null; e.st = 'chase'; SND.play('roar'); G.say('evade', { force: true, mood: 'susto' }); } } break; }
-        go(e, T.spd * 1.25, dt); touch(); break;
+        if (e.st === 'calm') {                         // te sigue con la cuenta en la mano; alejarse no lo enfada, solo que se acabe el plazo
+          if (d > 24) go(e, T.spd, dt); else e.face = P.x > e.x ? 1 : -1;
+          if (!e.ask) { if (d <= 24) { e.ask = 1; e.t = 15; G.tax = e; e.cost = Math.min(G.gold, Math.max(5, Math.ceil(G.gold * .3))); G.say('tax', { force: true }); } }
+          else if (e.t < 0) { e.mad = 1; G.tax = null; e.st = 'chase'; e.cd = .8; SND.play('roar'); G.say('evade', { force: true, mood: 'susto' }); } break; }
+        // enfadado aún acepta el pago, con recargo
+        if (d < 48 && G.gold >= 5) { if (G.tax !== e) { G.tax = e; e.cost = Math.ceil(G.gold * .45); } else e.cost = Math.min(e.cost, G.gold); } else if (G.tax === e) G.tax = null;
+        if (e.st === 'swing') { if (e.t < 0) { blow(e, 18); e.st = 'tired'; e.t = 1.4; } break; }
+        if (e.st === 'tired') { if (e.t < 0) e.st = 'chase'; break; }
+        if (d < 15 && e.cd < 0) { e.st = 'swing'; e.t = .75; break; } if (d > 11) go(e, T.spd, dt); break;
       case 'enterrador': bossDigger(e, d, dt); break; case 'abadesa': bossAbbess(e, d, dt); break; case 'primero': bossThief(e, d, dt); break;
     }
   }
-  G.pay = () => { const e = G.tax; if (!e) return; const c = e.cost; if (G.gold < c) return; G.award('impuesto'); G.gold -= c; e.dead = true; e.dis = .01; e.st = 'dead'; G.tax = null; SND.play('buy'); P.wax = Math.min(P.max, P.wax + 25); popup(P.x, P.y - 24, '+25s', [.6, 1, .6]); G.say('paid', { force: true }); };
+  G.pay = () => { const e = G.tax; if (!e) return; const c = e.cost; if (G.gold < c) return; if (c) G.award('impuesto'); G.gold -= c; e.dead = true; e.dis = .01; e.st = 'dead'; G.tax = null; SND.play('buy'); if (c && !e.mad) { P.wax = Math.min(P.max, P.wax + 25); popup(P.x, P.y - 24, '+25s', [.6, 1, .6]); } G.say(c ? 'paid' : 'poor', { force: true }); };
   // Botón de acción: pagar, ofrendar o profanar, según lo que tengas cerca
   const useText = () => {
-    if (G.tax) return G.gold < G.tax.cost ? [`Pide $${G.tax.cost} y no te alcanza`, true] : [`Pagar $${G.tax.cost}`]; const u = G.use; if (!u) return null;
+    if (G.tax) { const q = G.tax, s = q.mad ? '' : ` (${Math.max(0, Math.ceil(q.t))} s)`; return G.gold < q.cost ? [`Pide $${q.cost} y no te alcanza`, true] : [q.mad ? `Pagar con recargo $${q.cost}` : q.cost ? `Pagar $${q.cost}${s}` : `Enseñar los bolsillos vacíos${s}`]; } const u = G.use; if (!u) return null;
     return u.use === 'altar' ? P.wax > 35 ? ['Ofrendar 25 s por un favor'] : ['Altar: te falta cera', true] : ['Profanar el sepulcro'];
   };
   G.act = () => {

@@ -51,7 +51,7 @@ const FOES = {
   craneo: { n: 'Coro de cráneos', hp: 6, spd: 15, dmg: 9, w: 5, gold: 4, d: 'Si terminan su canción, despiertan a todo el piso.', q: '«Desafinan en do menor. Es lo peor de este lugar.»' },
   ladrona: { n: 'Sombra ladrona', hp: 12, spd: 50, dmg: 0, w: 6, gold: 4, d: 'Te roba el tesoro y huye. Alcánzala y lo devuelve con intereses.', q: '«Se parece a ti, pero con talento.»' },
   sanguijuela: { n: 'Sanguijuela de cera', hp: 3, spd: 0, dmg: 0, w: 6, gold: 3, d: 'Cae del techo y bebe tu vela hasta que la quemas.', q: '«¡Quítamela, quítamela, QUÍTAMELA!»' },
-  recaudador: { n: 'Recaudador', hp: 32, spd: 26, dmg: 26, w: 7, gold: 30, d: 'Cobra el impuesto de los vivos. Paga o pelea.', q: '«La muerte y los impuestos. Aquí vienen juntos.»' },
+  recaudador: { n: 'Recaudador', hp: 18, spd: 24, dmg: 15, w: 7, gold: 30, d: 'Cobra el impuesto de los vivos. Paga o pelea.', q: '«La muerte y los impuestos. Aquí vienen juntos.»' },
   enterrador: { n: 'Enterrador Mayor', hp: 78, spd: 20, dmg: 25, w: 11, gold: 60, boss: 1, d: 'Jefe del piso 3. Cava bajo tus pies: muévete cuando tiemble la tierra.', q: '«Veinte años en el puesto y ni una queja de los clientes.»' },
   abadesa: { n: 'La Abadesa', hp: 170, spd: 58, dmg: 36, w: 10, gold: 110, boss: 1, d: 'Jefa del piso 6. Apaga los braseros y se mueve a oscuras. Vuelve a encenderlos con tu fuego.', q: '«Su voto de silencio lo cumplen los demás.»' },
   primero: { n: 'El Primer Ladrón', hp: 300, spd: 42, dmg: 28, w: 7, gold: 250, boss: 1, d: 'Jefe del piso 10. Pelea como tú, y también lleva una vela.', q: '«No quiero hablar de él.»' }
@@ -89,7 +89,7 @@ const SAY = {
   ladrona: ['¡Te robaron! Qué irónico.', '¡Corre! Se lleva NUESTRO tesoro.'],
   leech: ['¡QUÍTAMELA! ¡FUEGO, YA!'], monja: ['No parpadees. Yo intentaré no hacerlo.', 'No tiene cara. Tú tienes una y tampoco ayuda.'],
   craneo: ['Van a cantar. Cállalos. Por favor.'], alarm: ['Genial, despertaron a todos.'], tierra: ['¡Tierra en mi llama! ¡Qué asco!'],
-  tax: ['Quiere el 30%. Es más barato que morirse.'], paid: ['Legal y todo. Me das vergüenza.'], evade: ['Evasión fiscal en una tumba. Audaz.'],
+  tax: ['Quiere el 30%. Es más barato que morirse.'], paid: ['Legal y todo. Me das vergüenza.'], poor: ['Se fue llorando de lástima. Yo también casi.'], evade: ['Evasión fiscal en una tumba. Audaz.'],
   warn: ['¡AHÍ VIENE!', '¡Muévete, muévete!', '¡A tu lado! ¡AY!'], revive: ['¿Yo otra vez? El amuleto tiene un gusto pésimo.'],
   enterrador: ['Es el dueño del local, {n}. Cuando tiemble el suelo, CORRE.', '¡Debajo! ¡Está debajo!'], abadesa: ['A la luz no se mueve. Enciende los braseros con tu fuego.', '¡Los apagó! ¡Enciende uno!'],
   primero: ['No... Él no. {n}, no lo escuches.', 'Lleva mi... lleva una vela. Qué casualidad.'], bosswin: ['Ganaste. Estoy tan sorprendida como tú.'],
@@ -130,7 +130,7 @@ const TIPS = {
   craneo: 'Van a cantar. Si terminan, despiertan a todo el piso. Mátalos primero.',
   ladrona: 'Una ladrona. Si te toca, se lleva parte del tesoro. Bloquea o rueda, y persíguela.',
   sanguijuela: 'Las sanguijuelas caen del techo donde ves gotas. Si se te pega una, usa Fuego.',
-  recaudador: 'El recaudador. Puedes pagarle con el botón y me da cera, o pelear. Pega fuerte.',
+  recaudador: 'El recaudador. Págale con el botón antes de que se acabe el plazo y me da cera. Si se enfada, esquiva cuando salga el «!» y pégale mientras descansa.',
   enterrador: 'El Enterrador se mete bajo tierra. Cuando el círculo se ponga rojo, sal de ahí.',
   abadesa: 'La Abadesa no avanza donde hay luz, y junto a un brasero encendido recibe el doble de daño. Enciéndelos.',
   primero: 'Embiste, lanza fuego en abanico y suelta anillos azules. Rueda para atravesar el anillo.'

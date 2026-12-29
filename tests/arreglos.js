@@ -28,8 +28,13 @@ const { chromium } = require('playwright'); const path = require('path');
     go(1); { const P = G.P, e = G.foe('acechador', P.x + 9, P.y); e.st = 'rush'; e.t = 2; G.L.foes = [e]; P.roll = .38; P.told = 0; P.dx = 0; P.dy = 0; const w = P.wax; run(.3); ok('rodar frena la embestida del Acechador', e.st === 'flee' && w - P.wax < 1); }
     go(1); { const P = G.P, w = P.wax, e = G.foe('muerto', P.x, P.y); P.guard = 1; G.input.block = true; G.shots.push({ k: 'tierra', x: P.x + 2, y: P.y, vx: 0, vy: 0, t: 1, e }); G.tick(1 / 60); G.input.block = false; ok('bloquear tierra no ensucia la luz', !(G.dirt > 0) && P.wax < w); }
     go(8); { const e = G.foe('recaudador', G.P.x + 10, G.P.y); e.st = 'calm'; e.see = true; G.L.foes.push(e); G.gold = 100; run(.2); const c = e.cost; G.gold = 300; run(.1); G.act(); ok('el Recaudador cobra lo que pidió', G.gold === 300 - c && SAVE.logros.impuesto); }
+    const tax = gold => { go(8); G.gold = gold; const e = G.foe('recaudador', G.P.x + 10, G.P.y); e.st = 'calm'; e.see = true; G.L.foes = [e]; run(.2); return e; };
+    { const e = tax(0); G.act(); ok('sin oro, el Recaudador te perdona', e.dead && G.gold === 0); }
+    { const e = tax(100); G.P.x += 90; run(1); ok('alejarse no enfada al Recaudador', e.st === 'calm'); }
+    { const e = tax(100); e.t = -1; G.P.cd = 99; run(.1); const t = G.action && G.action(); ok('enfadado acepta el pago con recargo', e.mad && G.tax === e && e.cost === 45); G.act(); ok('pagar con recargo lo calma', e.dead && G.gold === 55); }
+    { const e = tax(100); e.mad = 1; e.st = 'chase'; e.t = -1; e.hp = 1; G.tax = e; G.kill(e); ok('si muere, el botón de pagar desaparece', !G.tax); }
     // ventana de esquive: en qué momentos, respecto al golpe, sirve pulsar Esquivar
-    for (const [k, st, T, d] of [['muerto', 'swing', .6, 12], ['monja', 'swing', .5, 12], ['enterrador', 'swing', .65, 15], ['acechador', 'rush', 2.4, 34]]) {
+    for (const [k, st, T, d] of [['muerto', 'swing', .6, 12], ['monja', 'swing', .5, 12], ['enterrador', 'swing', .65, 15], ['recaudador', 'swing', .75, 12], ['acechador', 'rush', 2.4, 34]]) {
       const good = []; for (let at = 0, tries = 0; at < 60; at++) { go(1); const P = G.P, e = G.foe(k, P.x, P.y - d); e.st = st; e.t = T; e.see = true; e.hp = e.max = 9999; P.cd = 99; P.A.spd = 1; G.L.foes = [e]; const w = P.wax; let red = -1, hitAt = -1, pressed = false; for (let i = 0; i < 90; i++) { if (red < 0 && e.now) red = i; if (red >= 0 && i === red + at - 6) { G.input.dodge = { x: 0, y: 1 }; pressed = true; } G.tick(1 / 60); if (P.hurt > .2) { hitAt = i; break; } } if (red < 0 && tries++ < 40) { at--; continue; } if (hitAt < 0 && pressed) good.push(at - 6); }      // si una pared del nivel lo atrapa y no ataca, se repite
 
       const a = good[0] / 60, z = good[good.length - 1] / 60; out.push([`${k}: sirve esquivar entre ${a.toFixed(2)} y ${z.toFixed(2)} s después del «!» rojo`, a <= 0 && z >= .3]);
