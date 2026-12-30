@@ -1,7 +1,7 @@
 // Partida: guardado, reglas, puntuación y bucle. Las pantallas están en pantallas.js.
 'use strict';
 const $ = s => document.querySelector(s), LL = 'puntada-a-puntada';
-const NUEVA = { oro: 120, rep: 0, dia: 0, hechos: [], coleccion: [], tengo: {}, album: [], ultimo: null, enc: null, visto: {}, aj: { musica: 6, sonido: 8, ayuda: false, vibra: true } };
+const NUEVA = { oro: 120, rep: 0, dia: 0, hechos: [], coleccion: [], tengo: {}, album: [], ultimo: null, enc: null, visto: {}, aj: { musica: 6, sonido: 8, ayuda: false, vibra: true, maquina: 0 } };
 let S = JSON.parse(JSON.stringify(NUEVA));
 try { const g = JSON.parse(localStorage.getItem(LL)); if (g) S = { ...S, ...g, aj: { ...S.aj, ...g.aj } }; } catch (e) { /* guardado ilegible: se empieza de cero */ }
 // partidas de la 1.0: los vestidos aún no tenían talle
@@ -65,12 +65,14 @@ const ropa = c => ({ ...DISENO, tela: c.trae[0], est: c.trae[1], c1: c.trae[2], 
 function abrirEncargo() { S.dia++; const cli = siguiente(); S.enc = { cli, paso: 'saludo', med: null, notaMed: 1, d: { ...JSON.parse(JSON.stringify(DISENO)), c1: COLORES[(S.dia * 5) % 18].id }, z: null, metros: 0, meta: 0, costuras: [], corte: false }; guardar(); }
 
 /* ---------- Costuras ---------- */
+/** Niveles de la máquina: velocidad, cuánto se centra sola la tela, cuánto resbala y margen en píxeles (perfecto, nulo). */
+const MAQUINA = [{ n: 'Fácil', vel: .58, iman: .3, ruido: .25, tol: [12, 44] }, { n: 'Normal', vel: .8, iman: .2, ruido: .6, tol: [9, 38] }, { n: 'Experta', vel: 1, iman: 0, ruido: 1, tol: [6, 32] }];
 function costuras(d) {
   const L = [{ n: 'Costado', o: [[26, 520, 0]], largo: 1000 }, { n: 'Talle', o: [[44, 430, 1], [12, 170, 0]], largo: 1100 }];
   if (d.manga !== 'sin') L.push({ n: 'Manga', o: [[72, 640, .4], [16, 210, 2]], largo: 1200 });
   L.push({ n: 'Bajo', o: PLANA[d.falda] || d.falda === 'plisada' ? [[30, 700, 2]] : [[50, 520, 2], [20, 260, 1]], largo: 1300 }); return L;
 }
-const guia = (c, s) => c.o.reduce((v, [a, l, f]) => v + a * (Math.sin(s / l * 6.283 + f) - Math.sin(f)), 0);
+const guia = (c, s0, s = Math.max(0, s0 - (c.recto || 0))) => c.o.reduce((v, [a, l, f]) => v + a * (Math.sin(s / l * 6.283 + f) - Math.sin(f)), 0);
 const mediaCostura = e => e.costuras.length ? e.costuras.reduce((a, b) => a + b, 0) / e.costuras.length : 1;
 
 /* ---------- Cuentas ---------- */
@@ -78,7 +80,7 @@ const costeAdornos = d => d.remates.reduce((s, r) => s + CAT.remate[r].m, 0) + d
 const coste = e => Math.round(e.metros * CAT.tela[e.d.tela].m + costeAdornos(e.d));
 function evaluar(e) {
   const { cli, d } = e, pesos = cli.pide.map(p => cumple(p, d)), g = cumple(cli.gusto[0], d), positivo = cli.gusto[0][0] === 'si' && ['lola', 'marquesa'].includes(cli.id);
-  const n = { estilo: (pesos.reduce((a, b) => a + b, 0) + g * .7) / (pesos.length + .7), medida: e.notaMed, costura: mediaCostura(e) }, c = coste(e), ahorro = lim(1 - (e.metros - e.meta) / e.meta * 1.6, 0, 1);
+  const n = { estilo: (pesos.reduce((a, b) => a + b, 0) + g * .7) / (pesos.length + .7), medida: e.notaMed, costura: e.notaCorte === undefined ? mediaCostura(e) : mediaCostura(e) * .8 + e.notaCorte * .2 }, c = coste(e), ahorro = lim(1 - (e.metros - e.meta) / e.meta * 1.6, 0, 1);
   n.cuentas = c <= cli.pago ? .55 + .45 * ahorro : lim(.5 - (c - cli.pago) / cli.pago, 0, .5);
   const total = n.estilo * .46 + n.medida * .14 + n.costura * .26 + n.cuentas * .14, est = lim(Math.round(total * 5.1), 1, 5), propina = est === 5 ? Math.round(cli.pago * .2) : 0, paga = Math.round(cli.pago * [0, .35, .6, .85, 1, 1][est]);
   return { n, est, coste: c, paga, propina, gana: paga + propina - c, nota: g < .7 ? (positivo ? 'Le faltó algo de lo que me contó: vuelva a leer lo que le pedí.' : cli.gusto[1]) : positivo ? cli.gusto[1] : '' };

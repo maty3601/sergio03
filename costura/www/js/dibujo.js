@@ -86,7 +86,7 @@ function relieve(g, z, alt, M, R = 3) {
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const o = (j + 1) * S + i + 1; let nx = (h[o - 1] - h[o + 1]) * k, ny = (h[o - S] - h[o + S]) * k; const q = 1 / Math.sqrt(nx * nx + ny * ny + 1); nx *= q; ny *= q;
     const f = nx * LUZ[0] + ny * LUZ[1] + q * LUZ[2], e = Math.max(0, nx * MED[0] + ny * MED[1] + q * MED[2]);
-    let v = f < LUZ[2] ? -(LUZ[2] - f) / LUZ[2] * M.som : (f - LUZ[2]) / (1 - LUZ[2]) * M.luz; v += Math.pow(e, M.exp) * M.esp + (M.borde ? Math.pow(1 - q, 1.6) * M.borde : 0) - M.esp * M.base;
+    let v = f < LUZ[2] ? -(LUZ[2] - f) / LUZ[2] * M.som : (f - LUZ[2]) / (1 - LUZ[2]) * M.luz; v += Math.pow(e, M.exp) * M.esp + (M.borde ? Math.pow(1 - q, 1.6) * M.borde : 0) - M.esp * M.base - (M.ao || 0) * Math.pow(1 - q, 1.5);
     const p = (j * W + i) * 4; if (v < 0) { D[p] = sr; D[p + 1] = sg; D[p + 2] = sb; D[p + 3] = Math.min(.82, -v) * 255; } else { D[p] = lr; D[p + 1] = lg; D[p + 2] = lb; D[p + 3] = Math.min(.9, v) * 255; }
   }
   const c = hojaLuz || (hojaLuz = document.createElement('canvas')); c.width = W; c.height = H; c.getContext('2d').putImageData(im, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(c, x0, y0, x1 - x0, y1 - y0);
@@ -94,7 +94,7 @@ function relieve(g, z, alt, M, R = 3) {
 /** Cómo responde a la luz cada tela. */
 function material(d) {
   const T = CAT.tela[d.tela], A = color(d.c1), n = luz(A), o = 1 + Math.max(0, .45 - n) * 1.1;
-  return { sombra: osc(mez(A, '#3A0E5C', .22), .62), clara: cla(A, d.tela === 'terciopelo' ? .5 : .82), som: (d.tela === 'terciopelo' ? 1.05 : .78) * (n > .85 ? .72 : 1), luz: (.1 + T.lus * .28) * o, esp: T.lus * .8 * o, exp: d.tela === 'saten' ? 14 : d.tela === 'tafetan' ? 22 : d.tela === 'lentejuelas' ? 9 : 16, base: .32, borde: d.tela === 'terciopelo' ? .55 * o : 0, rig: T.rig, tr: T.tr };
+  return { sombra: osc(mez(A, '#3A0E5C', .22), .62), clara: cla(A, d.tela === 'terciopelo' ? .5 : .82), som: (d.tela === 'terciopelo' ? 1.05 : .78) * (n > .85 ? .72 : 1), luz: (.1 + T.lus * .28) * o, esp: T.lus * .8 * o, exp: d.tela === 'saten' ? 14 : d.tela === 'tafetan' ? 22 : d.tela === 'lentejuelas' ? 9 : 16, base: .32, borde: d.tela === 'terciopelo' ? .55 * o : 0, rig: T.rig, tr: T.tr, ao: d.tela === 'terciopelo' ? 0 : .42 };
 }
 const arruga = (x, y) => Math.sin(x * .9 + Math.sin(y * .7) * 2.1) * Math.sin(y * 1.05 + Math.sin(x * .5) * 1.7);
 const esfera = u => Math.sqrt(Math.max(0, 1 - u * u));
@@ -104,29 +104,30 @@ function capa(g, alfa, fn) { const c = document.createElement('canvas'); c.width
 
 /* ---------- Cuerpo ---------- */
 const medio = c => c * .176;   // de contorno en cm a medio ancho visto de frente
-const cuerpo = m => ({ b: medio(m[0]), w: medio(m[1]), h: medio(m[2]) });
+const FC = { b: 1.02, w: .87, h: 1.07 };   // vista de frente, la cintura se ve más estrecha y la cadera más ancha que su contorno
+const cuerpo = m => ({ b: medio(m[0]) * FC.b, w: medio(m[1]) * FC.w, h: medio(m[2]) * FC.h });
 const CINT = 68;
 /** Medio ancho del cuerpo a la altura y. */
 function ancho(m, y) {
-  const p = [[34, 15.5], [46, m.b * .95], [51, m.b], [59, mix(m.b, m.w, .62)], [CINT, m.w], [78, mix(m.w, m.h, .66)], [90, m.h], [104, m.h * .96], [120, m.h * .84]];
+  const p = [[34, 15.5], [46, m.b * .95], [51, m.b], [59, mix(m.b, m.w, .76)], [CINT, m.w], [78, mix(m.w, m.h, .74)], [90, m.h], [104, m.h * .98], [120, m.h * .84]];
   for (let i = 1; i < p.length; i++) if (y <= p[i][0]) return mix(p[i - 1][1], p[i][1], sua((y - p[i - 1][0]) / (p[i][0] - p[i - 1][0])));
   return m.h * .84;
 }
 // brazo derecho: eje y grosor
-function brazo(t) { const a = [16, 36], b = [22.5, 65], c = [27, 93]; const u = t * 2; const p = t < .5 ? [mix(a[0], b[0], u), mix(a[1], b[1], u)] : [mix(b[0], c[0], u - 1), mix(b[1], c[1], u - 1)]; p[0] += Math.sin(t * 3.14) * 1.2; return p; }
+function brazo(t) { const a = [16, 36], b = [22.5, 65], c = [24.6, 93]; const u = t * 2; const p = t < .5 ? [mix(a[0], b[0], u), mix(a[1], b[1], u)] : [mix(b[0], c[0], u - 1), mix(b[1], c[1], u - 1)]; p[0] += Math.sin(t * 3.14) * 1.2; return p; }
 const NBR = [.972, -.235];
 function tubo(t0, t1, f, n = 20) { const a = [], b = []; for (let i = 0; i <= n; i++) { const t = mix(t0, t1, i / n), p = brazo(t), w = f((t - t0) / (t1 - t0), t); a.push([p[0] + NBR[0] * w, p[1] + NBR[1] * w]); b.unshift([p[0] - NBR[0] * w, p[1] - NBR[1] * w]); } return [a, b]; }
 /** Del punto (x, y) a (avance por el brazo, distancia al eje). */
 const enBrazo = (x, y) => { let t = lim((y - 36) / 57, -.1, 1.1), p = brazo(t); t = lim(t + ((y - p[1]) * .972 + (x - p[0]) * .235) / 58, -.1, 1.1); p = brazo(t); return [t, (x - p[0]) * NBR[0] + (y - p[1]) * NBR[1]]; };
-const pielM = p => ({ sombra: osc(mez(p, '#A02840', .3), .42), clara: cla(p, .7), som: .62, luz: .16, esp: .16, exp: 20, base: .25 });
+const pielM = p => ({ sombra: osc(mez(p, '#A02840', .3), .42), clara: cla(p, .7), som: .74, luz: .2, esp: .2, exp: 16, base: .25, ao: .4 });
 
 function piernas(g, m, piel, zapato) {
   const M = pielM(piel);
   for (const q of [-1, 1]) {
     const x = m.h * .46; g.save();
-    g.beginPath(); curva(g, [[q * (m.h * .98), 92], [q * (x + 7.4), 112], [q * (x + 4.6), 128], [q * (x + 5), 139], [q * (x + 2.3), 158], [q * (x + 2.4), 165]]); curva(g, [[q * (x - 2), 165], [q * (x - 2.2), 157], [q * (x - 4), 140], [q * (x - 3.8), 128], [q * (x - 6.5), 110], [0, 95]], 1); g.closePath(); g.fillStyle = piel; g.fill(); g.clip();
+    g.beginPath(); curva(g, [[q * (m.h * .98), 92], [q * (x + 7.4), 112], [q * (x + 4.6), 128], [q * (x + 5.7), 138], [q * (x + 2.3), 158], [q * (x + 2.4), 165]]); curva(g, [[q * (x - 2), 165], [q * (x - 2.2), 157], [q * (x - 4.7), 139], [q * (x - 3.8), 128], [q * (x - 6.5), 110], [0, 95]], 1); g.closePath(); g.fillStyle = piel; g.fill(); g.clip();
     const an = y => y < 126 ? mix(m.h * .56, 4.5, Math.sin(lim((y - 92) / 34, 0, 1) * 1.57)) : mix(4.7, 2.3, sua((y - 137) / 21));
-    relieve(g, [Math.min(0, q * (m.h + 2)), 92, Math.max(0, q * (m.h + 2)), 166], (X, y) => { const w = an(y), c = q * (x + mix(1.6, 0, lim((y - 92) / 36, 0, 1))); return w * esfera((X - c) / w) * .95 + .3 * Math.exp(-(((X - c) / 2.6) ** 2 + ((y - 129) / 3) ** 2)); }, M); g.restore();
+    relieve(g, [Math.min(0, q * (m.h + 2)), 92, Math.max(0, q * (m.h + 2)), 166], (X, y) => { const w = an(y), c = q * (x + mix(1.6, 0, lim((y - 92) / 36, 0, 1))); return w * esfera((X - c) / w) * 1.2 + .3 * Math.exp(-(((X - c) / 2.6) ** 2 + ((y - 129) / 3) ** 2)); }, M); g.restore();
     const G = g.createLinearGradient(0, 160, 0, 171); G.addColorStop(0, cla(zapato, .28)); G.addColorStop(1, zapato); g.fillStyle = G; g.beginPath(); g.moveTo(q * (x - 2.8), 161); g.quadraticCurveTo(q * (x - 3.8), 170, q * (x + 1), 170.5); g.quadraticCurveTo(q * (x + 6.7), 170.7, q * (x + 5.5), 167); g.quadraticCurveTo(q * (x + 3.8), 163, q * (x + 3), 160.8); g.quadraticCurveTo(q * (x + .4), 166.4, q * (x - 2.8), 161); g.fill(); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = .5; g.lineCap = 'round'; g.beginPath(); g.moveTo(q * (x + 1), 167.6); g.quadraticCurveTo(q * (x + 3), 167.4, q * (x + 4), 166.4); g.stroke();
   }
 }
@@ -134,16 +135,17 @@ function torso(g, m, piel, esMadera) {
   const R = [[4.5, 20], [4.7, 28], [8, 31.5], [15.5, 34], [17.6, 37], [16, 43], ...[48, 51, 59, CINT, 78, 90, 97].map(y => [ancho(m, y), y])]; g.save();
   g.beginPath(); curva(g, R); curva(g, espejo(R).reverse(), 1); g.closePath(); g.fillStyle = piel; g.fill(); g.clip();
   const c = (x, y) => .5 * Math.exp(-(((y - 34.6 - Math.abs(x) * -.03) / .8) ** 2)) * sua((Math.abs(x) - 1.5) / 2) * sua((13 - Math.abs(x)) / 5);
-  relieve(g, [-m.h - 2, 19, m.h + 2, 98], (x, y) => { if (y < 31) return 4.7 * esfera(x / 4.9) * .9; const w = ancho(m, Math.max(y, 40)) + .6; return w * .45 * esfera(x / w) + (esMadera ? 0 : c(x, y)); }, pielM(piel)); g.restore();
+  relieve(g, [-m.h - 2, 19, m.h + 2, 98], (x, y) => { const w = ancho(m, Math.max(y, 40)) + 1.6, cu = 4.4 * esfera(x / 4.9), to = w * .5 * esfera(x / w); if (y < 40) return mix(cu, to, sua((y - 27) / 11)) + c(x, y); return w * mix(.5, .66, sua((y - 40) / 12)) * esfera(x / w) + (esMadera ? 1.6 : 0) * Math.exp(-(((Math.abs(x) - m.b * .47) / 5.6) ** 2) - ((y - 50.5) / 6) ** 2) + (esMadera ? 0 : c(x, y)); }, pielM(piel)); g.restore();
 }
 function brazos(g, piel, abre = 0) {
-  const w = u => mix(4.3, 2.2, Math.pow(u, .9)) + Math.sin(u * 3.1) * .3, M = pielM(piel);
+  const w = u => mix(3.95, 1.95, Math.pow(u, .85)) + Math.sin(u * 3.1) * .35, M = pielM(piel);
   for (const q of [1, -1]) {
     g.save(); g.scale(q, 1); g.translate(15.4, 38); g.rotate(-abre); g.translate(-15.4, -38); const [a, b] = tubo(.06, 1, w), M2 = q > 0 ? M : M;
-    g.beginPath(); g.arc(16.6, 39.2, 4.35, 0, 7); curva(g, a); curva(g, b, 1); g.closePath(); g.moveTo(31, 97); g.ellipse(28, 97.5, 2.8, 5.6, -.16, 0, 7); g.moveTo(26.6, 95.6); g.ellipse(25.4, 95.6, 1.2, 3.2, .3, 0, 7); g.fillStyle = piel; g.fill('nonzero'); g.clip();
+    g.save(); g.beginPath(); for (const v of [[0, 44], [17, 44], [22, 66], [23, 92], [22, 112], [0, 112]]) g.lineTo(...v); g.clip(); g.beginPath(); curva(g, a); curva(g, b, 1); g.closePath(); g.fillStyle = piel; sombraDe(g, 2.6, .42); g.fill(); g.restore();
+    g.beginPath(); g.arc(16.2, 38.8, 4, 0, 7); curva(g, a); curva(g, b, 1); g.closePath(); g.moveTo(27.6, 97); g.ellipse(24.9, 97.3, 2.6, 5.6, .02, 0, 7); g.moveTo(23.6, 95.6); g.ellipse(22.5, 95.6, 1.15, 3.2, .4, 0, 7); g.fillStyle = piel; g.fill('nonzero'); g.clip();
     // al reflejar el brazo también se refleja la luz: se corrige invirtiendo la altura en x
-    relieve(g, [8, 32, 33, 105], (x, y) => { const [t, s] = enBrazo(x, y), W = t > 1 ? 2.8 : w(lim(t, 0, 1)); return W * esfera(lim(s / W, -1, 1)) * .9; }, M2);
-    g.strokeStyle = M.sombra; g.globalAlpha = .4; g.lineWidth = .3; g.beginPath(); for (const k of [-.9, .3, 1.5]) { g.moveTo(27.6 + k, 98.4); g.lineTo(28 + k * 1.05, 102.6); } g.stroke(); g.restore();
+    relieve(g, [8, 32, 33, 105], (x, y) => { let [t, s] = enBrazo(x, y); const W = t > 1 ? 2.8 : w(lim(t, 0, 1)); if (s < 0) s *= sua((t - .02) / .2); return W * esfera(lim(s / W, -1, 1)) * 1.15 + .35 * Math.exp(-(((t - .2) / .13) ** 2)); }, M2);
+    g.strokeStyle = M.sombra; g.globalAlpha = .4; g.lineWidth = .3; g.beginPath(); for (const k of [-.9, .3, 1.5]) { g.moveTo(24.5 + k, 98.4); g.lineTo(24.6 + k * 1.05, 102.4); } g.stroke(); g.restore();
   }
 }
 
@@ -241,8 +243,8 @@ function pano(g, d, F, N, s, tipo) {
   g.lineJoin = 'round'; for (let i = 0; i < nG; i++) { const a = -1 + 2 * i / nG, b = a + 2 / nG, um = (a + b) / 2; cont(a, b, i < nG - 1 ? .25 : 0); g.fillStyle = tela(g, d, nG > 1 ? -Math.atan(um * (W - f(T)) / (H - T)) : 0, 0, CINT); g.fill(); }
   g.save(); cont(-1, 1, 0); g.clip(); const bajo = Math.max(pie(0), pie(1), pie(.5)) + 2, xm = Math.max(W, f((T + H) / 2), f(T + 20)) + 1, r3 = d.tela === 'lino' ? .16 : d.tela === 'punto' || d.tela === 'crepe' ? .03 : .07 * (1 - CAT.tela[d.tela].lus * .8);
   relieve(g, [-xm, T, xm, bajo], (x, y) => {
-    const w = Math.max(1, f(Math.min(y, H - .01))), u = lim(x / w, -1, 1), v = lim((y - T) / (H - T), 0, 1); let h = w * .34 * esfera(u * .985) + arruga(x * .8, y * .6) * r3;
-    if (!N) { h += .16 * Math.sin(y * .85 + Math.abs(x) * .35) * Math.exp(-(((y - T - 7) / 6) ** 2)); if (tipo === 'sirena') { const q = sua((v - .5) / .5); h += q * w / 19 * Math.cos(u * 6 * 3.1416 + .4) * .8; } return h; }
+    const w = Math.max(1, f(Math.min(y, H - .01))), u = lim(x / w, -1, 1), v = lim((y - T) / (H - T), 0, 1); let h = w * (N ? .42 : .6) * esfera(u * .985) + arruga(x * .8, y * .6) * r3;
+    if (!N) { h += 1.3 * Math.exp(-(((Math.abs(x) - w * .46) / (w * .4)) ** 2) - ((y - 93) / 15) ** 2) + .8 * Math.exp(-((x / (w * .5)) ** 2) - ((y - 80) / 8) ** 2); h += .16 * Math.sin(y * .85 + Math.abs(x) * .35) * Math.exp(-(((y - T - 7) / 6) ** 2)); if (tipo === 'sirena') { const q = sua((v - .5) / .5); h += q * w / 19 * Math.cos(u * 6 * 3.1416 + .4) * .8; } return h; }
     const ph = u * N * 3.1416 + Math.sin(u * 4.7 + 1) * .8 + Math.sin(v * 2.4 + u * 6) * .22, am = w / (N * 3.1416) * s;
     if (tipo === 'plisada') { const q = ((u * N * .5) % 1 + 1) % 1; return h + (q < .82 ? q / .82 : (1 - q) / .18) * w / N * .75 * (.45 + v * .55); }
     const on = Math.cos(ph), pl = M.rig > .7 ? Math.sign(on) * Math.pow(Math.abs(on), .75) : on;
@@ -324,7 +326,7 @@ function vestido(g, d0, m, op = {}) {
 
   if (op.abre) brazos(g, PIELES[op.persona.piel], op.abre);
   g.save(); pathCuerpo(g, d, m); g.fillStyle = tela(g, d, 0, 0, CINT); g.fill(); g.clip(); const bx = m.b * .47, tens = d.tela === 'lino' ? .2 : .07 * (1 - CAT.tela[d.tela].lus * .7);
-  relieve(g, [-Math.max(m.b, m.h) - 2, 24, Math.max(m.b, m.h) + 2, T + 1], (x, y) => { const w = anchoCuerpo(d, m, Math.max(y, 44)) + .3, a = Math.abs(x), pe = d.talle === 'bajo' ? 1 : 1.9; let h = w * .42 * esfera(lim(x / w, -1, 1)) + pe * Math.exp(-(((a - bx) / 5.6) ** 2) - ((y - 50.5) / (y > 50.5 ? 4.6 : 7)) ** 2) + arruga(x, y) * tens; if (T - y < 10) h += .13 * Math.sin(y * 1.9 + a * .5) * sua(1 - (T - y) / 10) * (a / w); if (d.talle !== 'bajo' && T > 62) h -= .2 * Math.exp(-(((a - mix(bx, m.w * .55, sua((y - 53) / 15))) / .45) ** 2)) * sua((y - 53) / 4); return h; }, M);
+  relieve(g, [-Math.max(m.b, m.h) - 2, 24, Math.max(m.b, m.h) + 2, T + 1], (x, y) => { const w = anchoCuerpo(d, m, Math.max(y, 44)) + .3, a = Math.abs(x), pe = lim((m.b - m.w) * .95, 2.2, 5.4) * (d.talle === 'bajo' ? .6 : 1); let h = w * .6 * esfera(lim(x / w, -1, 1)) + pe * Math.exp(-(((a - bx) / 5.6) ** 2) - ((y - 50.5) / (y > 50.5 ? 5 : 7.5)) ** 2) + arruga(x, y) * tens; if (T - y < 10) h += .13 * Math.sin(y * 1.9 + a * .5) * sua(1 - (T - y) / 10) * (a / w); if (d.talle !== 'bajo' && T > 62) h -= .2 * Math.exp(-(((a - mix(bx, m.w * .55, sua((y - 53) / 15))) / .45) ** 2)) * sua((y - 53) / 4); return h; }, M);
   if (d.escote === 'cruzado') { g.save(); sombraDe(g, 1.4, .6); g.strokeStyle = li; g.lineWidth = .5; g.beginPath(); g.moveTo(8.2, 31.6); g.quadraticCurveTo(4.6, 42, -.4, 51); g.quadraticCurveTo(-m.w * .6, 60, -m.w - 2, T - 2); g.stroke(); g.restore(); }
   g.restore(); pathCuerpo(g, d, m); g.strokeStyle = li; g.lineWidth = .34; g.globalAlpha = .75; g.stroke(); g.globalAlpha = 1;
   if (op.mal > .3) { g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = .5; const r = azar(5); g.beginPath(); for (const q of [-1, 1]) for (let i = 0; i < 8; i++) { const y = 48 + i * (T - 50) / 8, x = q * (ancho(m, y) * .8 + r() * 3 * op.mal); g.moveTo(x, y); g.lineTo(x + (r() - .5) * 2.6, y + 1.8); } g.stroke(); }
@@ -366,12 +368,17 @@ function muestra(g, d, w, h) {
   relieve(g, [0, 0, w, h], (x, y) => { const v = .25 + y / h * .75, q = pl(x + Math.sin(y / h * 2.4) * w * .05); return w / (n * 6.283) * mix(.95, .7, M.rig) * v * (M.rig > .7 ? Math.sign(q) * Math.pow(Math.abs(q), .7) : q) + arruga(x, y) * .05; }, M, Math.min(8, 160 / w)); g.restore();
 }
 
+/** Postura: cadera cargada a un lado, hombros al contrario. Desvío en cm a la altura y. */
+const PO = [[28, 0], [40, -.9], [58, -.2], [84, 2.6], [104, 2.2], [134, .7], [164, 0]];
+function postura(y) { if (y <= PO[0][0]) return 0; for (let i = 1; i < PO.length; i++) if (y <= PO[i][0]) return mix(PO[i - 1][1], PO[i][1], sua((y - PO[i - 1][0]) / (PO[i][0] - PO[i - 1][0]))); return 0; }
+function posa(c, q) { const n = document.createElement('canvas'); n.width = c.width; n.height = c.height; const g = n.getContext('2d'); for (let y = 0; y < c.height; y += 2) g.drawImage(c, 0, y, c.width, 2, postura(y / q - 13) * q, y, c.width, 2); return n; }
+
 /* Las figuras son caras de dibujar: se guardan ya pintadas y solo se rehacen si algo cambia. */
 const FIG = new Map();
-function figuraC(g, o, esc) { // esc: píxeles reales por cm
+function figuraC(g, o, esc = g.getTransform().a) { // esc: píxeles reales por cm
   const cierra = !!o.persona && (o.t || 0) % 3.7 < .12, q = Math.min(esc, 11), k = JSON.stringify([o.persona && [o.persona.piel, o.persona.pelo, o.persona.cara], o.medidas, o.prenda, o.d, o.gesto, o.mal, o.abre, q.toFixed(2)]);
   const hacer = (z, f) => { const c = document.createElement('canvas'); c.width = Math.ceil(z[2] * q); c.height = Math.ceil(z[3] * q); const h = c.getContext('2d'); h.scale(q, q); h.translate(-z[0], -z[1]); f(h); return c; };
-  let c = FIG.get(k); if (!c) { c = hacer([-68, -13, 136, 188], h => figura(h, { ...o, t: 1 })); c.o = o; if (FIG.size > 4) FIG.delete(FIG.keys().next().value); } else FIG.delete(k);
+  let c = FIG.get(k); if (!c) { c = hacer([-68, -13, 136, 188], h => figura(h, { ...o, t: 1 })); if (o.persona && !o.abre) c = posa(c, q); if (FIG.size > 4) FIG.delete(FIG.keys().next().value); } else FIG.delete(k);
   FIG.set(k, c); g.drawImage(c, -68, -13, 136, 188);
   // el parpadeo solo rehace los ojos
   if (cierra && !(o.gesto > .8)) { const O = c.ojos || (c.ojos = hacer([-8, 9.9, 16, 4.6], h => { cabeza(h, o.persona, o.gesto === undefined ? .4 : o.gesto, 0); })); g.drawImage(O, -8, 9.9, 16, 4.6); }
