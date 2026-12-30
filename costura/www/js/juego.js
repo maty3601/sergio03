@@ -1,9 +1,11 @@
 // Partida: guardado, reglas, puntuación y bucle. Las pantallas están en pantallas.js.
 'use strict';
 const $ = s => document.querySelector(s), LL = 'puntada-a-puntada';
-const NUEVA = { oro: 120, rep: 0, dia: 0, hechos: [], tengo: {}, album: [], ultimo: null, enc: null, visto: {}, aj: { musica: 6, sonido: 8, ayuda: false, vibra: true } };
+const NUEVA = { oro: 120, rep: 0, dia: 0, hechos: [], coleccion: [], tengo: {}, album: [], ultimo: null, enc: null, visto: {}, aj: { musica: 6, sonido: 8, ayuda: false, vibra: true } };
 let S = JSON.parse(JSON.stringify(NUEVA));
 try { const g = JSON.parse(localStorage.getItem(LL)); if (g) S = { ...S, ...g, aj: { ...S.aj, ...g.aj } }; } catch (e) { /* guardado ilegible: se empieza de cero */ }
+// partidas de la 1.0: los vestidos aún no tenían talle
+for (const d of [S.ultimo, S.libre, S.enc && S.enc.d, S.espera && S.espera.d, ...S.album.map(a => a.d)]) if (d && !d.talle) d.talle = 'natural';
 const guardar = () => { try { localStorage.setItem(LL, JSON.stringify(S)); } catch (e) { S.album.splice(0, 5); } };
 const vibra = n => { if (S.aj.vibra && navigator.vibrate) navigator.vibrate(n); };
 
@@ -14,10 +16,11 @@ const pedida = (c, k) => !!(S.enc && S.enc.cli && S.enc.cli.pide.some(p => p[0] 
 const alcance = (c, k) => nivel() >= CAT[c][k].niv || pedida(c, k);
 
 /* ---------- Diseño y peticiones ---------- */
-const DISENO = { escote: 'redondo', manga: 'corta', falda: 'a', largo: 'midi', tela: 'algodon', est: 'liso', c1: 'celeste', c2: 'blanco', cr: 'blanco', remates: [], adornos: [] };
+const DISENO = { escote: 'redondo', manga: 'corta', talle: 'natural', falda: 'a', largo: 'midi', tela: 'algodon', est: 'liso', c1: 'celeste', c2: 'blanco', cr: 'blanco', remates: [], adornos: [] };
+const PARTES = ['escote', 'manga', 'talle', 'falda', 'largo', 'tela', 'est'];
 function estilo(d) {
   const T = {}, suma = (e, n = 1) => { for (const k in e) T[k] = (T[k] || 0) + e[k] * n; };
-  for (const c of ['escote', 'manga', 'falda', 'largo', 'tela', 'est']) suma(CAT[c][d[c]].e);
+  for (const c of PARTES) suma(CAT[c][d[c]].e);
   for (const r of d.remates) suma(CAT.remate[r].e);
   const n = {}; for (const a of d.adornos) n[a.k] = (n[a.k] || 0) + 1;
   for (const k in n) suma(CAT.adorno[k].e, Math.min(4, n[k]));   // llenar el vestido de botones no da más estilo
@@ -31,6 +34,7 @@ function cumple(p, d) {
   if (t === 'color') return famColor(d.c1) === a || d.c1 === a ? 1 : 0;
   if (t === 'fam') return a.includes(famColor(d.c1)) ? 1 : 0;
   if (t === 'adorno') return lim(d.adornos.filter(x => x.k === a).length / b, 0, 1);
+  if (t === 'remate') return d.remates.includes(a) ? 1 : 0;
   if (t === 'adornos') return lim((d.adornos.length + d.remates.length) / a, 0, 1);
   if (t === 'no') return 1 - cumple([a, b], d);
   if (t === 'si') return a === 'fam' ? cumple(['fam', b], d) : b.includes(d[a]) ? 1 : 0;
@@ -42,14 +46,16 @@ function textoPide(p, d) {
   if (t === 'color') return 'Color ' + ({ marron: 'marrón' }[a] || a);
   if (t === 'adorno') return `${b > 1 ? b + ' ' : ''}${{ bolsillo: 'bolsillos', broche: 'Broche' }[a] || CAT.adorno[a].n}`;
   if (t === 'adornos') return `${a} adornos o remates`;
-  return { largo: 'Largo: ', est: 'Tejido: ', tela: 'Tela: ', manga: 'Manga: ', falda: 'Falda: ', escote: 'Escote: ' }[t] + CAT[t][a].n.toLowerCase();
+  return { talle: 'Talle: ', remate: '', largo: 'Largo: ', est: 'Dibujo: ', tela: 'Tela: ', manga: 'Manga: ', falda: 'Falda: ', escote: 'Escote: ' }[t] + (t === 'remate' ? CAT[t][a].n : CAT[t][a].n.toLowerCase());
 }
+/** Vestido con nombre que forma este diseño, o nada. */
+const famoso = d => FAMOSOS.find(f => Object.keys(f.si).every(k => k === 'remate' ? f.si[k].some(r => d.remates.includes(r)) : f.si[k].includes(d[k])));
 
 /* ---------- Clientes ---------- */
 function siguiente() {
   const h = CLIENTES.find(c => !S.hechos.includes(c.id)); if (h) return h;
   const u = a => a[Math.floor(Math.random() * a.length)], [motivo, frase, estilos] = u(AZAR.motivos), e = u(estilos), N = nivel();
-  const otra = u([() => ['largo', u(mias('largo'))], () => ['est', u(mias('est'))], () => ['tela', u(mias('tela'))], () => ['falda', u(mias('falda'))]])();
+  const otra = u([() => ['largo', u(mias('largo'))], () => ['est', u(mias('est'))], () => ['tela', u(mias('tela'))], () => ['falda', u(mias('falda'))], () => ['manga', u(mias('manga'))], () => ['escote', u(mias('escote'))]])();
   const mala = u(['rojo', 'verde', 'azul', 'rosa', 'morado', 'negro', 'amarillo']), art = u([`Y nada de ${mala}, que me trae mala suerte.`, `El ${mala}, ni verlo. Es una larga historia.`, `Mi ex iba siempre de ${mala}. Usted verá.`]);
   return { id: 'azar', n: u(AZAR.nombres), of: u(AZAR.oficios), piel: Math.floor(Math.random() * 5), pelo: [u(['mono', 'corto', 'rizos', 'melena', 'trenza']), u(['#2B1B18', '#5A3423', '#C4552B', '#D8A34C', '#8E8892', '#1E1A22'])], cara: { gafas: +(Math.random() < .3), pecas: +(Math.random() < .25), mayor: +(Math.random() < .3) },
     cuerpo: (w => [w + 14 + Math.floor(Math.random() * 6), w, w + 20 + Math.floor(Math.random() * 10)])(62 + Math.floor(Math.random() * 28)), trae: ['algodon', u(['liso', 'rayas', 'cuadros', 'lunares']), u(COLORES).id, 'blanco'], pago: 130 + N * 70 + Math.floor(Math.random() * 9) * 10, motivo, dice: frase.replace('{e}', ESTILOS[e]) + ' ' + art,
@@ -80,5 +86,6 @@ function evaluar(e) {
 function cobrar(r) {
   const e = S.enc, antes = nivel(); S.oro = Math.max(0, S.oro + r.gana); S.rep += r.est; if (e.cli.id !== 'azar') S.hechos.push(e.cli.id);
   S.ultimo = e.d; S.album.push({ n: e.cli.n, m: e.cli.motivo, d: e.d, p: { piel: e.cli.piel, pelo: e.cli.pelo, cara: e.cli.cara }, c: e.cli.cuerpo, est: r.est }); if (S.album.length > 60) S.album.shift();
-  S.enc = null; guardar(); return nivel() > antes ? nivel() : 0;
+  const f = famoso(e.d); let nuevo = null; if (f && !S.coleccion.includes(f.id)) { S.coleccion.push(f.id); S.oro += 30; nuevo = f; }
+  S.enc = null; guardar(); return { sube: nivel() > antes ? nivel() : 0, nuevo };
 }

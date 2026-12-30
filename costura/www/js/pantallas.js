@@ -1,11 +1,11 @@
 // Pantallas: portada, taller, medir, diseñar, patrón, coser, adornar y entrega.
 'use strict';
-const cv = $('#lienzo'), G = cv.getContext('2d'), V = { w: 0, h: 0, y0: 0, y1: 0, dpr: 1 };
+const cv = $('#lienzo'), G = cv.getContext('2d'), V = { w: 0, h: 0, y0: 0, y1: 0, dpr: 1, cal: 1 };
 let P = null, t0 = 0, reloj = 0, tAviso = 0;
 const PASOS = ['medir', 'disenar', 'patron', 'coser', 'adornar', 'entrega'];
 
 function medirVista() {
-  V.dpr = Math.min(window.devicePixelRatio || 1, 2.5); V.w = innerWidth; V.h = innerHeight;
+  V.dpr = Math.min(window.devicePixelRatio || 1, 3.2) * V.cal; V.w = innerWidth; V.h = innerHeight;
   const a = Math.round(V.w * V.dpr), b = Math.round(V.h * V.dpr); if (cv.width !== a || cv.height !== b) { cv.width = a; cv.height = b; }
   const p = $('#panel').getBoundingClientRect(); V.y0 = $('#barra').getBoundingClientRect().bottom + 8; V.y1 = p.height ? p.top : V.h;
 }
@@ -17,12 +17,12 @@ function barra() {
 function ir(id, ...a) { $('#aviso').classList.remove('ve'); if (P && P.sale) P.sale(); P = PANT[id]; P.id = id; $('#panel').scrollTop = 0; $('#panel').innerHTML = ''; panel(' '); barra(); P.entra(...a); barra(); medirVista(); }
 function aviso(x) { const a = $('#aviso'); a.textContent = x; a.style.top = Math.max(V.y0, V.y1 - 64) + 'px'; a.classList.add('ve'); clearTimeout(tAviso); tAviso = setTimeout(() => a.classList.remove('ve'), 2300); }
 function hoja(h) { $('#hoja').innerHTML = `<div class="pila">${h}</div>`; $('#hoja').classList.add('ve'); }
-const cerrar = () => $('#hoja').classList.remove('ve');
+const cerrar = () => { $('#hoja').classList.remove('ve'); const f = P && P.luego; if (f) { P.luego = null; f(); } };
 const mon = n => `<span class="moneda"></span> ${n}`;
 const libreta = e => `<ul class="pide">${e.cli.pide.map(p => `<li class="${cumple(p, e.d) >= 1 ? 'si' : ''}">${textoPide(p, e.d)}</li>`).join('')}</ul>`;
 
 /* ---------- Pintar ---------- */
-function pon(o, cx, pie, esc) { G.save(); G.translate(cx, pie - 170 * esc); G.scale(esc, esc); figuraC(G, o, esc * V.dpr); G.restore(); }
+function pon(o, cx, pie, esc) { G.save(); G.translate(cx, pie - 170 * esc); G.scale(esc, esc); figuraC(G, o, esc * V.dpr); if (o.d) destellos(G, o.d, o.medidas, reloj); G.restore(); }
 function boton(n) { // botón de costura como puntuación
   return Array.from({ length: 5 }, (_, i) => `<svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="15" fill="${i < n ? '#F6C935' : '#C3D2DF'}" stroke="${i < n ? '#C98F1E' : '#A3B5C6'}" stroke-width="2"/><circle cx="17" cy="17" r="10" fill="none" stroke="${i < n ? '#C98F1E' : '#A3B5C6'}" stroke-width="1.5"/><g fill="${i < n ? '#8A6114' : '#8FA5BD'}"><circle cx="13.5" cy="13.5" r="2"/><circle cx="20.5" cy="13.5" r="2"/><circle cx="13.5" cy="20.5" r="2"/><circle cx="20.5" cy="20.5" r="2"/></g></svg>`).join('');
 }
@@ -38,31 +38,61 @@ function gato(x, y, k, t) {
   g.lineWidth = .8; g.beginPath(); g.moveTo(-2.5, 4); g.quadraticCurveTo(-1, 5.5, 0, 3.5); g.quadraticCurveTo(1, 5.5, 2.5, 4); g.stroke(); g.fillStyle = '#C92B3E'; g.fillRect(-7, 7.5, 14, 3); g.fillStyle = '#F6C935'; g.beginPath(); g.arc(0, 11, 2.2, 0, 7); g.fill(); g.restore();
   if (m) { g.fillStyle = '#C92B3E'; for (let i = 0; i < 3; i++) { const u = (GATO.mimo * .8 + i / 3) % 1; g.save(); g.translate(x - 8 * k + i * 9 * k, y - (92 - u * 36) * k); g.scale(k * .55, k * .55); g.globalAlpha = Math.min(1, u * 2); g.beginPath(); g.moveTo(0, 6); g.bezierCurveTo(-13, -3, -6, -11, 0, -4); g.bezierCurveTo(6, -11, 13, -3, 0, 6); g.fill(); g.restore(); } }
 }
+/** Guarda un fondo ya pintado hasta que cambia el tamaño o la clave. */
+const FONDO = {};
+function fondo(k, clave, fn) {
+  const q = Math.min(V.dpr, 2.6), id = [V.w, V.h, q.toFixed(2), clave].join(); let f = FONDO[k];
+  if (!f || f.id !== id) { const c = f ? f.c : document.createElement('canvas'); c.width = Math.ceil(V.w * q); c.height = Math.ceil(V.h * q); const g = c.getContext('2d'); g.scale(q, q); fn(g, V.w, V.h); f = FONDO[k] = { id, c }; } G.drawImage(f.c, 0, 0, V.w, V.h);
+}
+function madera(g, x, y, w, h, c, tabla) { // tablas con veta
+  const r = azar(Math.round(h + c.length)); for (let i = 0, yy = y; yy < y + h; i++) { const a = tabla * (1 + i * .22); g.fillStyle = mez(c, r() > .5 ? '#FFE0B0' : '#3A1A10', r() * .12); g.fillRect(x, yy, w, a); g.strokeStyle = osc(c, .3); g.lineWidth = .7; g.globalAlpha = .25; for (let k = 0; k < 5; k++) { const v = yy + r() * a; g.beginPath(); g.moveTo(x, v); g.bezierCurveTo(x + w * .3, v + r() * 4 - 2, x + w * .6, v + r() * 4 - 2, x + w, v); g.stroke(); } g.globalAlpha = 1; g.fillStyle = 'rgba(40,14,8,.4)'; g.fillRect(x, yy + a - 1.2, w, 1.2); const f = x + r() * w; g.fillRect(f, yy, 1.2, a); yy += a; }
+}
+function vineta(g, w, h, a = .38) { const R = g.createRadialGradient(w / 2, h * .38, Math.min(w, h) * .35, w / 2, h * .45, Math.max(w, h) * .72); R.addColorStop(0, 'rgba(20,10,40,0)'); R.addColorStop(1, `rgba(20,10,40,${a})`); g.fillStyle = R; g.fillRect(0, 0, w, h); }
 /** El taller por dentro. suelo: altura en pantalla donde pisan los clientes. */
 function taller(suelo, t, conGato) {
-  const g = G, W = V.w, zoc = suelo - 34; g.fillStyle = '#7FB9B4'; g.fillRect(0, 0, W, zoc); g.fillStyle = '#74AEAA'; for (let x = 0; x < W; x += 36) g.fillRect(x, 0, 18, zoc);
-  // estantería de rollos
-  const n = Math.max(5, Math.round(W / 74)), a = W / n, base = Math.min(V.y0 + Math.max(54, (suelo - V.y0) * .2), zoc - 40), alto = base - V.y0 + 6;
-  for (let i = 0; i < n; i++) { const d = ROLLOS[i % ROLLOS.length], x = i * a + 5, y = base - alto + 8 + (i * 37 % 14), w = a - 10; g.save(); g.fillStyle = '#5B3B2A'; g.fillRect(x + w / 2 - 4, y - 7, 8, 8); g.beginPath(); caja(g, x, y, w, base - y, 5); g.save(); g.translate(x, y); g.scale(1.9, 1.9); g.fillStyle = tela(g, d, 0, 0, 0); g.fill(); g.restore(); const q = g.createLinearGradient(x, 0, x + w, 0); q.addColorStop(0, 'rgba(26,12,52,.35)'); q.addColorStop(.35, 'rgba(255,255,255,.2)'); q.addColorStop(1, 'rgba(26,12,52,.4)'); g.fillStyle = q; g.fill(); g.restore(); }
-  g.fillStyle = '#8A5A3C'; g.fillRect(0, base, W, 10); g.fillStyle = 'rgba(26,12,52,.18)'; g.fillRect(0, base + 10, W, 7);
-  // suelo de tablas
-  g.fillStyle = '#A9714C'; g.fillRect(0, zoc, W, V.h - zoc); g.fillStyle = '#F2EBDD'; g.fillRect(0, zoc - 13, W, 13); g.strokeStyle = 'rgba(70,30,20,.28)'; g.lineWidth = 1.5; g.beginPath(); for (let i = 0; i < 5; i++) { const y = zoc + 14 + i * i * 7 + i * 14; g.moveTo(0, y); g.lineTo(W, y); } g.stroke();
-  const k = lim((suelo - base) / 330, .5, 1.5);
-  // maniquí con el último vestido
-  pon({ medidas: [90, 70, 96], d: S.ultimo || { ...DISENO, falda: 'vuelo', c1: 'mostaza', est: 'lunares' } }, W * .16, zoc + 16, k * 1.25);
-  if (conGato) { const x = W * .85, y = suelo - 58 * k; g.fillStyle = '#5B3B2A'; g.fillRect(x - 24 * k, y, 5 * k, 62 * k); g.fillRect(x + 19 * k, y, 5 * k, 62 * k); g.fillStyle = '#8A5A3C'; caja(g, x - 31 * k, y, 62 * k, 9 * k, 3); g.fill(); gato(x, y + 1, k, t); Object.assign(GATO, { x, y: y - 24 * k, r: 40 * k }); }
+  const W = V.w, zoc = suelo - 34, base = Math.min(V.y0 + Math.max(54, (suelo - V.y0) * .2), zoc - 40), k = lim((suelo - base) / 330, .5, 1.5), gx = W * .85, gy = suelo - 58 * k;
+  fondo('taller', [suelo, V.y0, conGato].join(), (g, w, h) => {
+    const P = g.createLinearGradient(0, 0, w, zoc); P.addColorStop(0, '#5F9F9C'); P.addColorStop(.6, '#8CC4BC'); P.addColorStop(1, '#A7D3C6'); g.fillStyle = P; g.fillRect(0, 0, w, zoc); g.strokeStyle = 'rgba(255,255,255,.13)'; g.lineWidth = 1; for (let x = 12; x < w; x += 24) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, zoc); g.stroke(); g.fillStyle = 'rgba(30,80,80,.16)'; for (let y = 14; y < zoc; y += 30) { g.beginPath(); g.ellipse(x + 12, y + (x % 48 ? 15 : 0), 2, 4.4, 0, 0, 7); g.fill(); } }
+    // ventana a la derecha y figurines a la izquierda
+    const alto = zoc - base, vw = Math.min(112 * k, w * .3), vh = alto * .5, vx = w - vw - 10, vy = base + alto * .12;
+    if (alto > 130) {
+      g.save(); g.shadowColor = 'rgba(20,20,40,.4)'; g.shadowBlur = 16; g.shadowOffsetY = 5; g.fillStyle = '#F5EFE2'; g.fillRect(vx - 6, vy - 6, vw + 12, vh + 12); g.restore(); const C = g.createLinearGradient(0, vy, 0, vy + vh); C.addColorStop(0, '#7FC1EC'); C.addColorStop(.7, '#FCE9C4'); g.fillStyle = C; g.fillRect(vx, vy, vw, vh);
+      g.save(); g.beginPath(); g.rect(vx, vy, vw, vh); g.clip(); const r = azar(4); for (let i = 0; i < 5; i++) { const x = vx + i * vw / 4.4 - 6, a = vh * (.28 + r() * .26); g.fillStyle = ['#D98F72', '#E8C08A', '#C97B86', '#8FA8C0', '#E0A96D'][i]; g.fillRect(x, vy + vh - a, vw / 4.2, a); g.fillStyle = '#8A4A3C'; g.beginPath(); g.moveTo(x - 2, vy + vh - a); g.lineTo(x + vw / 8.4, vy + vh - a - 9 * k); g.lineTo(x + vw / 4.2 + 2, vy + vh - a); g.fill(); g.fillStyle = '#FFF4CF'; for (let q = 0; q < 2; q++) g.fillRect(x + 5 * k + q * 9 * k, vy + vh - a + 9 * k, 4 * k, 7 * k); } g.restore();
+      g.fillStyle = '#F5EFE2'; g.fillRect(vx + vw / 2 - 2, vy, 4, vh); g.fillRect(vx, vy + vh * .42, vw, 4); g.fillRect(vx - 12, vy + vh + 4, vw + 24, 8);
+      for (const q of [0, 1]) { const x = q ? vx + vw + 8 : vx - 8, s = q ? -1 : 1; g.save(); g.translate(x, vy - 12); g.scale(s, 1); const T = g.createLinearGradient(0, 0, vw * .3, 0); T.addColorStop(0, '#F9DDE2'); T.addColorStop(.35, '#F0B7C2'); T.addColorStop(.6, '#FBE6EA'); T.addColorStop(1, '#E7A3B2'); g.fillStyle = T; g.globalAlpha = .93; g.beginPath(); g.moveTo(-4, 0); g.lineTo(vw * .34, 0); g.quadraticCurveTo(vw * .3, vh * .45, vw * .1, vh * .66); g.quadraticCurveTo(vw * .16, vh, vw * .13, vh + 26); g.lineTo(-4, vh + 26); g.fill(); g.restore(); } g.fillStyle = '#B9812F'; caja(g, vx - 18, vy - 16, vw + 36, 5, 2.5); g.fill();
+      const F = [{ falda: 'vuelo', c1: 'coral' }, { falda: 'sirena', largo: 'larga', c1: 'marino', manga: 'sin' }]; F.forEach((d, i) => { const m = 44 * k, x = 12 + i * (m + 8), y = base + alto * .1 + i * 9 * k; if (x + m > w * .36) return; g.save(); g.shadowColor = 'rgba(20,20,40,.4)'; g.shadowBlur = 8; g.shadowOffsetY = 3; g.fillStyle = '#7A4B30'; g.fillRect(x, y, m, m * 1.3); g.restore(); g.fillStyle = '#FBF7EC'; g.fillRect(x + 4, y + 4, m - 8, m * 1.3 - 8); g.save(); g.translate(x + m / 2, y + 2); g.scale(m / 145, m / 145); FINO = .4; figura(g, { medidas: [86, 62, 90], d: { ...DISENO, ...d } }); FINO = 1; g.restore(); });
+    }
+    // estantería de rollos
+    const n = Math.max(5, Math.round(w / 74)), a = w / n, al = base - V.y0 + 6; g.fillStyle = 'rgba(20,20,40,.2)'; g.fillRect(0, base - al * .7, w, al * .7);
+    for (let i = 0; i < n; i++) { const d = ROLLOS[i % ROLLOS.length], x = i * a + 5, y = base - al + 8 + (i * 37 % 14), wd = a - 10; g.save(); g.fillStyle = '#E8D9BC'; g.beginPath(); g.ellipse(x + wd / 2, y, wd * .2, 5, 0, 0, 7); g.fill(); caja(g, x, y, wd, base - y, 7); g.save(); sombraDe(g, 5, .4); g.fillStyle = color(d.c1); g.fill(); g.restore(); g.clip(); g.translate(x, y); g.scale(2.3, 2.3); const W2 = wd / 2.3, H2 = (base - y) / 2.3; g.fillStyle = tela(g, d); g.fillRect(0, 0, W2, H2); relieve(g, [0, 0, W2, H2], (X, Y) => W2 * .5 * esfera((X - W2 / 2) / (W2 / 2)) + .5 * Math.exp(-(((X - W2 * .74 - Math.sin(Y * .12)) / .8) ** 2)), material(d)); g.restore(); }
+    madera(g, 0, base, w, 11, '#9A6642', 11); g.fillStyle = 'rgba(255,235,200,.35)'; g.fillRect(0, base, w, 1.5); const O = g.createLinearGradient(0, base + 11, 0, base + 34); O.addColorStop(0, 'rgba(20,20,40,.35)'); O.addColorStop(1, 'rgba(20,20,40,0)'); g.fillStyle = O; g.fillRect(0, base + 11, w, 23);
+    // suelo, alfombra y luz de la ventana
+    madera(g, 0, zoc, w, h - zoc, '#A8704A', 15); g.fillStyle = '#F3ECDE'; g.fillRect(0, zoc - 14, w, 14); g.fillStyle = 'rgba(60,40,40,.25)'; g.fillRect(0, zoc - 2, w, 3); g.fillRect(0, zoc - 14, w, 1);
+    g.save(); g.translate(w / 2, suelo - 1); g.scale(1, .16); const A = Math.min(w * .36, 175 * k); for (const [q, c] of [[1, '#8E2C41'], [.93, '#E9C98A'], [.88, '#A8384F'], [.55, '#C65A68'], [.5, '#A8384F']]) { g.fillStyle = c; g.beginPath(); g.arc(0, 0, A * q, 0, 7); g.fill(); } g.restore();
+    if (alto > 130) { g.save(); g.globalCompositeOperation = 'soft-light'; const L = g.createLinearGradient(vx, vy, w * .1, suelo); L.addColorStop(0, 'rgba(255,240,190,.85)'); L.addColorStop(1, 'rgba(255,240,190,0)'); g.fillStyle = L; g.beginPath(); g.moveTo(vx, vy); g.lineTo(vx + vw, vy); g.lineTo(vx + vw * .5, h); g.lineTo(-w * .25, h); g.fill(); g.restore(); }
+    vineta(g, w, h); g.save(); g.translate(w * .16, zoc + 16 - 170 * k * 1.25); g.scale(k * 1.25, k * 1.25); FINO = .8; figura(g, { medidas: [90, 70, 96], d: S.ultimo || { ...DISENO, falda: 'vuelo', c1: 'mostaza', est: 'lunares' } }); FINO = 1; g.restore();
+    if (conGato) { const m = g.createLinearGradient(gx - 30 * k, 0, gx + 30 * k, 0); m.addColorStop(0, '#A8704A'); m.addColorStop(1, '#6A3F28'); g.fillStyle = 'rgba(20,8,40,.3)'; g.beginPath(); g.ellipse(gx, gy + 61 * k, 32 * k, 5 * k, 0, 0, 7); g.fill(); g.fillStyle = '#5B3B2A'; g.fillRect(gx - 24 * k, gy, 5 * k, 62 * k); g.fillRect(gx + 19 * k, gy, 5 * k, 62 * k); g.fillStyle = m; caja(g, gx - 31 * k, gy, 62 * k, 9 * k, 3); g.fill(); g.fillStyle = 'rgba(255,235,200,.4)'; g.fillRect(gx - 29 * k, gy + 1, 58 * k, 1.4); }
+  });
+  G.fillStyle = '#FFF6D8'; for (let i = 0; i < 12; i++) { const u = (t * .028 + i * .083) % 1, x = W * (.3 + ((i * .37) % .62)) - u * 40 + Math.sin(t * .6 + i) * 8, y = mix(base + 20, zoc, (i * .29 + u) % 1); G.globalAlpha = .5 * Math.sin(u * 3.14); G.beginPath(); G.arc(x, y, 1.1 + i % 3 * .5, 0, 7); G.fill(); } G.globalAlpha = 1;
+  if (conGato) { gato(gx, gy + 1, k, t); Object.assign(GATO, { x: gx, y: gy - 24 * k, r: 40 * k }); }
 }
-const tapete = () => { const g = G; g.fillStyle = '#1E6B62'; g.fillRect(0, 0, V.w, V.h); g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1; g.beginPath(); for (let x = .5; x < V.w; x += 24) { g.moveTo(x, 0); g.lineTo(x, V.h); } for (let y = .5; y < V.h; y += 24) { g.moveTo(0, y); g.lineTo(V.w, y); } g.stroke(); };
+const tapete = () => fondo('tapete', '', (g, w, h) => { g.fillStyle = '#1E6B62'; g.fillRect(0, 0, w, h); const r = azar(3); for (let i = 0; i < 1500; i++) { g.fillStyle = r() > .5 ? 'rgba(255,255,255,.03)' : 'rgba(0,20,20,.05)'; g.fillRect(r() * w, r() * h, 3, 1); } for (const [p, a] of [[12, .06], [60, .22]]) { g.strokeStyle = `rgba(226,245,232,${a})`; g.lineWidth = 1; g.beginPath(); for (let x = .5; x < w; x += p) { g.moveTo(x, 0); g.lineTo(x, h); } for (let y = .5; y < h; y += p) { g.moveTo(0, y); g.lineTo(w, y); } g.stroke(); } g.strokeStyle = 'rgba(226,245,232,.12)'; g.beginPath(); g.moveTo(0, h); g.lineTo(w, h - w); g.moveTo(0, h - 240); g.lineTo(w, h - 240 - w); g.stroke(); g.fillStyle = 'rgba(226,245,232,.4)'; g.font = '600 9px Texto'; for (let x = 60, i = 5; x < w; x += 60, i += 5) for (let y = 60; y < h; y += 240) g.fillText(i, x + 3, y - 3); vineta(g, w, h, .5); });
+/** Fondo de estudio con foco, para ver la ropa. pie: altura del suelo. */
+const estudio = pie => fondo('estudio', Math.round(pie), (g, w, h) => { const P = g.createLinearGradient(0, 0, 0, h); P.addColorStop(0, '#28707A'); P.addColorStop(1, '#5E9FA0'); g.fillStyle = P; g.fillRect(0, 0, w, h); const c = pie - 26, S1 = g.createLinearGradient(0, c - 40, 0, c + 60); S1.addColorStop(0, 'rgba(210,236,226,0)'); S1.addColorStop(.5, 'rgba(210,236,226,.5)'); S1.addColorStop(1, 'rgba(210,236,226,.32)'); g.fillStyle = S1; g.fillRect(0, c - 40, w, h); const R = g.createRadialGradient(w * .42, pie * .42, 10, w * .5, pie * .5, Math.max(w * .75, pie * .6)); R.addColorStop(0, 'rgba(236,250,238,.75)'); R.addColorStop(.5, 'rgba(190,228,218,.28)'); R.addColorStop(1, 'rgba(14,40,56,.4)'); g.fillStyle = R; g.fillRect(0, 0, w, h);
+  const a = Math.min(w * .4, 190); for (const [dy, q, c1, c2] of [[11, 1, '#8A5A3C', '#5B3726'], [0, 1, '#F7EFDF', '#D3BFA0']]) { const m = g.createLinearGradient(w / 2 - a, 0, w / 2 + a, 0); m.addColorStop(0, c1); m.addColorStop(1, c2); g.fillStyle = m; g.beginPath(); g.ellipse(w / 2, pie + 2 + dy, a * q, a * .15, 0, 0, 7); g.fill(); } });
 const clienta = (e, x = {}) => ({ persona: e.cli, medidas: e.cli.cuerpo, d: ropa(e.cli), t: reloj, ...x });
 function encaja(c0, c1, margen = 14) { const esc = Math.min((V.y1 - V.y0 - margen) / (c1 - c0), V.w / 108); return { esc, cx: V.w / 2, y: V.y0 + margen / 2 + (V.y1 - V.y0 - margen - (c1 - c0) * esc) / 2 - c0 * esc }; } // muestra de c0 a c1 cm
-const dibujaEn = (q, o) => { G.save(); G.translate(q.cx, q.y); G.scale(q.esc, q.esc); figuraC(G, o, q.esc * V.dpr); G.restore(); };
+const dibujaEn = (q, o, t) => { G.save(); G.translate(q.cx, q.y); G.scale(q.esc, q.esc); figuraC(G, o, q.esc * V.dpr); if (t && o.d) destellos(G, o.d, o.medidas, t); G.restore(); };
+
+// las miniaturas se pintan poco a poco para no frenar la pantalla
+const MINI = { cola: [], ya: new Map(), avanza(ms) { const t = performance.now(); while (this.cola.length && performance.now() - t < ms) { const { x, d, c, k } = this.cola.shift(); if (!x.isConnected) continue; const { adornos, remates, ...e } = d; delete e[c]; const id = [c, k, c === 'adorno' ? d.cr : JSON.stringify(e)].join(); let m = this.ya.get(id); if (!m) { m = document.createElement('canvas'); m.width = 136; m.height = 148; PANT.disenar.mini(m, d, c, k); if (this.ya.size > 160) this.ya.delete(this.ya.keys().next().value); this.ya.set(id, m); } x.getContext('2d').drawImage(m, 0, 0); } } };
 
 /* ---------- Pantallas ---------- */
 const PANT = {
   portada: {
     entra() {
       const e = S.enc; this.i = 0; this.L = [{ falda: 'vuelo', est: 'limones', c1: 'celeste', c2: 'amarillo', cr: 'amarillo', remates: ['ribete'], tela: 'lino' }, { falda: 'volantes', est: 'lunares', c1: 'rojo', escote: 'cuadrado', manga: 'farol' }, { falda: 'sirena', largo: 'larga', tela: 'terciopelo', c1: 'verde', manga: 'larga', escote: 'barco', cr: 'crema', remates: ['fajin'] }, { falda: 'plisada', est: 'flores', c1: 'crema', c2: 'coral', escote: 'camisero' }].map(d => ({ ...DISENO, ...d }));
-      panel(`<div class="pila"><h1 class="titulo">Puntada a&nbsp;puntada</h1><button class="bt" data-a="abrir">${e ? `Seguir con ${e.cli.n}` : S.dia ? 'Abrir el taller' : 'Abrir tu taller'}</button><div class="fila"><button class="bt b" data-a="libre">Diseño libre</button><button class="bt b" data-a="album">Álbum</button><button class="bt b" data-a="ajustes">Ajustes</button></div></div>`, 'portada');
+      panel(`<div class="pila"><h1 class="titulo">Puntada a&nbsp;puntada</h1><button class="bt" data-a="abrir">${e ? `Seguir con ${e.cli.n}` : S.dia ? 'Abrir el taller' : 'Abrir tu taller'}</button><div class="fila"><button class="bt b" data-a="libre">Diseño libre</button><button class="bt b" data-a="album">Álbum</button><button class="bt b" data-a="coleccion">Colección</button></div></div><button class="ficha" data-a="ajustes" aria-label="Ajustes" id="aj"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M3 5h7M15 5h4M3 11h2M10 11h9M3 17h9M17 17h2"/><circle cx="12.5" cy="5" r="2.2"/><circle cx="7.5" cy="11" r="2.2"/><circle cx="14.5" cy="17" r="2.2"/></svg></button>`, 'portada');
     },
     pinta(t) { // escaparate visto desde la calle
       const g = G, W = V.w, H = V.h; g.fillStyle = '#C92B3E'; g.fillRect(0, 0, W, H); const x = 22, w = W - 44, y0 = 74, y1 = V.y1 - 12; g.fillStyle = '#1C2344'; g.fillRect(x - 8, y0 - 8, w + 16, y1 - y0 + 16); g.fillStyle = '#F6D98C'; g.fillRect(x, y0, w, y1 - y0);
@@ -112,20 +142,21 @@ const PANT = {
     entra() { const e = S.enc; if (e) { e.paso = 'disenar'; guardar(); } this.pes = 'escote'; this.tinte = 'c1'; this.ui(); },
     d() { return S.enc ? S.enc.d : S.libre; }, med() { return S.enc ? S.enc.med : [90, 70, 96]; },
     ui() {
-      const e = S.enc, d = this.d(), T = [['escote', 'Escote'], ['manga', 'Mangas'], ['falda', 'Falda'], ['largo', 'Largo'], ['tela', 'Tela'], ['est', 'Estampado'], ['color', 'Color']]; let c = '';
+      const e = S.enc, d = this.d(), T = [['escote', 'Escote'], ['manga', 'Mangas'], ['talle', 'Talle'], ['falda', 'Falda'], ['largo', 'Largo'], ['tela', 'Tela'], ['est', 'Estampado'], ['color', 'Color']]; let c = '';
       if (this.pes === 'color') c = `${d.est === 'liso' ? '' : `<div class="dos"><button class="${this.tinte === 'c1' ? 'es' : ''}" data-a="tinte:c1">Color de la tela</button><button class="${this.tinte === 'c2' ? 'es' : ''}" data-a="tinte:c2">Color del dibujo</button></div>`}<div class="muestras">${COLORES.map(k => `<button class="mu ${d[this.tinte] === k.id ? 'es' : ''}" style="background:${k.hex}" data-a="color:${k.id}" aria-label="${k.n}"></button>`).join('')}</div>`;
       else c = `<div class="tiras">${Object.keys(CAT[this.pes]).map(k => this.op(this.pes, k, d[this.pes] === k)).join('')}</div>`;
-      const info = this.pes === 'tela' ? `${CAT.tela[d.tela].d}. ${CAT.tela[d.tela].m} por metro.` : '';
-      panel(`<div class="pila">${e ? libreta(e) : ''}<div class="tiras">${T.map(([k, n]) => `<button class="pest ${k === this.pes ? 'es' : ''}" data-a="pes:${k}">${n}</button>`).join('')}</div>${c}${info ? `<small>${info}</small>` : ''}<div class="fila">${e ? '<button class="bt b" data-a="queDijo">Qué dijo</button>' : ''}<button class="bt" data-a="${e ? 'ir:patron' : 'ir:adornar'}">${e ? 'Ir al patrón' : 'Adornar'}</button></div></div>`);
+      const T1 = CAT.tela[d.tela], ba = (n, v) => `<span class="nivel">${n}<i style="--v:${lim(v, .06, 1) * 100}%"></i></span>`, f = famoso(d);
+      const info = this.pes === 'tela' ? `<div class="fila entre niveles">${ba('Caída', 1 - T1.rig)}${ba('Brillo', T1.lus)}${ba('Difícil', T1.resbala * .75 + (1.1 - T1.vel) * .6)}<b>${mon(T1.m)} <small>el metro</small></b></div><small>${T1.d}</small>` : f ? `<button class="nombre" data-a="ficha:${f.id}">Esto es un ${f.n.replace(/^(Traje|Vestido|Corte)/, x => x.toLowerCase())}<u>Ver ficha</u></button>` : '';
+      panel(`<div class="pila">${e ? libreta(e) : ''}<div class="tiras">${T.map(([k, n]) => `<button class="pest ${k === this.pes ? 'es' : ''}" data-a="pes:${k}">${n}</button>`).join('')}</div>${c}${info}<div class="fila">${e ? '<button class="bt b" data-a="queDijo">Qué dijo</button>' : ''}<button class="bt" data-a="${e ? 'ir:patron' : 'ir:adornar'}">${e ? 'Ir al patrón' : 'Adornar'}</button></div></div>`);
       this.minis();
     },
     op(c, k, es) { const o = CAT[c][k], t = tengo(c, k), a = alcance(c, k); return `<button class="op ${es ? 'es' : ''} ${t ? '' : 'no'}" data-a="elige:${c}:${k}"><canvas width="136" height="148" data-c="${c}" data-k="${k}"></canvas>${t ? '' : `<span class="pr">${a ? mon(o.p) : 'Nivel ' + o.niv}</span>`}${o.n}</button>`; },
-    minis() {
-      const d = this.d(); document.querySelectorAll('.op canvas').forEach(x => { const g = x.getContext('2d'), { c, k } = x.dataset, q = { ...d, remates: [], adornos: [] };
-        g.fillStyle = '#DCE7EF'; g.fillRect(0, 0, 136, 148); if (c === 'adorno') { g.translate(68, 74); g.scale(46 / CAT.adorno[k].r, 46 / CAT.adorno[k].r); return adorno(g, k, d.cr, CAT.adorno[k].r); }
-        if (c === 'remate') q.remates = [k]; else q[c] = k; if (c === 'tela' || c === 'est') { if (q.c2 === q.c1) q.c2 = 'blanco'; g.scale(5, 5); g.fillStyle = tela(g, q); g.fillRect(0, 0, 30, 30); return; }
-        const z = { escote: [2.5, 26, 0], manga: [1.8, 26, 0], falda: [1.25, 60, 0], largo: [.98, 26, 0], remate: k === 'canesu' ? [2.5, 26, 0] : k === 'cinturon' || k === 'fajin' ? [2.2, 40, 0] : [1.4, 74, 0] }[c]; if (c === 'escote' || c === 'manga') q.falda = 'a'; if (k === 'ribete' || k === 'puntilla') z[1] = CAT.largo[d.largo].y - 92;
-        g.translate(68, 0); g.scale(z[0], z[0]); g.translate(0, -z[1]); figura(g, { medidas: [90, 70, 96], d: q }); });
+    minis() { MINI.cola = [...document.querySelectorAll('.op canvas')].map(x => ({ x, d: this.d(), c: x.dataset.c, k: x.dataset.k })); MINI.avanza(14); },
+    mini(x, d, c, k) {
+      const g = x.getContext('2d'), q = { ...d, remates: [], adornos: [] }; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#D3E4E6'; g.fillRect(0, 0, 136, 148); if (c === 'adorno') { g.translate(68, 74); g.scale(46 / CAT.adorno[k].r, 46 / CAT.adorno[k].r); return adorno(g, k, d.cr, CAT.adorno[k].r); }
+      if (c === 'remate') q.remates = [k]; else q[c] = k; if (c === 'tela' || c === 'est') { if (q.c2 === q.c1) q.c2 = 'blanco'; g.scale(5, 5); return muestra(g, q, 27.2, 29.6); }
+      const T = CAT.talle[d.talle].y, H = CAT.largo[d.largo].y, z = { escote: [2.5, 24], manga: [1.75, 26], talle: [1.7, 30], falda: [1.2, 54], largo: [.98, 24], remate: ['canesu', 'vivo'].includes(k) ? [2.5, 24] : k === 'cinturon' || k === 'fajin' ? [2.2, T - 34] : k === 'botonadura' ? [1.3, 28] : [1.5, H - 88] }[c]; if (c === 'escote' || c === 'manga') { q.falda = 'a'; q.talle = 'natural'; } if (c === 'falda' && q.largo === 'mini' && k !== 'a') q.largo = 'corta';
+      g.translate(68, 0); g.scale(z[0], z[0]); g.translate(0, -z[1]); FINO = .45; figura(g, { medidas: [90, 70, 96], d: q }); FINO = 1;
     },
     elige(c, k) {
       const d = this.d(), o = CAT[c][k]; if (!tengo(c, k)) { if (!alcance(c, k)) { SON.toca('mal'); return aviso(`Se desbloquea en el nivel ${o.niv}. Vas por el ${nivel()}.`); } return hoja(`<h2>${o.n}</h2><p>${S.oro >= o.p ? 'Lo compras una vez y es tuyo para siempre.' : `Te faltan ${o.p - S.oro} monedas. Entrega más encargos y vuelve a por ello.`}</p><div class="fila"><button class="bt b" data-a="cerrar">Ahora no</button>${S.oro >= o.p ? `<button class="bt" data-a="compra:${c}:${k}"><span>Comprar</span> ${mon(o.p)}</button>` : ''}</div>`); }
@@ -134,7 +165,7 @@ const PANT = {
       if (S.enc) { S.enc.z = null; S.enc.largoVista = 0; } guardar(); P.ui();
     },
     compra(c, k) { const p = CAT[c][k].p; if (S.oro < p || tengo(c, k)) return; S.oro -= p; S.tengo[c + '.' + k] = 1; SON.toca('dinero'); cerrar(); barra(); this.elige(c, k); },
-    pinta() { tapete(); const q = encaja(S.enc ? -7 : 10, 171); if (S.enc) dibujaEn(q, { ...clienta(S.enc), d: this.d(), prenda: this.med() }); else dibujaEn(q, { medidas: this.med(), d: this.d() }); },
+    pinta() { const q = encaja(S.enc ? -7 : 10, 175); estudio(q.y + 169 * q.esc); if (S.enc) dibujaEn(q, { ...clienta(S.enc), d: this.d(), prenda: this.med() }, reloj); else dibujaEn(q, { medidas: this.med(), d: this.d() }, reloj); },
   },
 
   patron: {
@@ -156,7 +187,7 @@ const PANT = {
       const f = e.metros * 100; g.fillStyle = 'rgba(20,30,60,.45)'; g.fillRect(0, f, ANCHO_TELA, Math.max(0, this.largo - f)); g.lineWidth = 1.6 / q.esc; g.strokeStyle = '#fff'; g.setLineDash([5, 3]); g.beginPath(); g.moveTo(0, f); g.lineTo(ANCHO_TELA, f); g.stroke(); g.setLineDash([]);
       const orden = this.pu.map((_, i) => i); if (this.sel >= 0) orden.push(orden.splice(this.sel, 1)[0]); const k = this.corte ? lim(this.corte, 0, 1) : 0;
       for (const i of orden) {
-        const { p, c } = this.pu[i], cx = (c[0] + c[2]) / 2, cy = (c[1] + c[3]) / 2; g.beginPath(); p.forEach(v => g.lineTo(v[0], v[1])); g.closePath(); g.fillStyle = this.mal[i] ? 'rgba(255,150,150,.88)' : i === this.sel ? 'rgba(255,250,225,.93)' : 'rgba(240,246,250,.84)'; g.fill(); g.strokeStyle = this.mal[i] ? '#B01830' : TINTA; g.lineWidth = 1.5 / q.esc; g.stroke();
+        const { p, c } = this.pu[i], cx = (c[0] + c[2]) / 2, cy = (c[1] + c[3]) / 2; const so = (i === this.sel && this.mano ? 5 : 1.6) / q.esc; g.beginPath(); p.forEach(v => g.lineTo(v[0] + so, v[1] + so * 1.4)); g.closePath(); g.fillStyle = 'rgba(20,8,40,.26)'; g.fill(); g.beginPath(); p.forEach(v => g.lineTo(v[0], v[1])); g.closePath(); g.fillStyle = this.mal[i] ? 'rgba(255,150,150,.88)' : i === this.sel ? 'rgba(255,250,225,.93)' : 'rgba(240,246,250,.84)'; g.fill(); g.strokeStyle = this.mal[i] ? '#B01830' : TINTA; g.lineWidth = 1.5 / q.esc; g.stroke();
         g.save(); g.clip(); g.setLineDash([3 / q.esc, 3 / q.esc]); g.lineWidth = 1 / q.esc; g.globalAlpha = .6; g.beginPath(); p.forEach(v => g.lineTo(cx + (v[0] - cx) * .92, cy + (v[1] - cy) * .92)); g.closePath(); g.stroke(); g.restore();
         const h = lim(12 / q.esc, 3, 7), alto = c[3] - c[1], an = c[2] - c[0]; if (alto > h * 1.3) { g.save(); g.translate(cx, cy); g.font = `700 ${h}px Texto`; if (g.measureText(e.z[i].n).width > an * .85 && alto > an) g.rotate(-1.5708); g.fillStyle = TINTA; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e.z[i].n, 0, 0); g.restore(); }
         if (k) { let L = 0; const s = p.map((v, j) => { const w = p[(j + 1) % p.length], d = Math.hypot(w[0] - v[0], w[1] - v[1]); L += d; return d; }); let r = L * k; g.strokeStyle = '#C92B3E'; g.lineWidth = 3 / q.esc; g.beginPath(); g.moveTo(...p[0]); let pt = p[0], an = 0; for (let j = 0; j < p.length && r > 0; j++) { const w = p[(j + 1) % p.length], u = Math.min(1, r / s[j]); pt = [mix(p[j][0], w[0], u), mix(p[j][1], w[1], u)]; an = Math.atan2(w[1] - p[j][1], w[0] - p[j][0]); g.lineTo(...pt); r -= s[j]; } g.stroke(); if (k < 1) this.tijera(pt, an, 1 / q.esc, t); }
@@ -195,10 +226,10 @@ const PANT = {
       }
       this.golpe = Math.max(0, this.golpe - dt); this.ag += this.v * dt / 9; const tem = this.golpe ? Math.sin(t * 90) * 4 * this.golpe : 0;
       // mesa y tela: la costura baja y pasa bajo la aguja
-      g.fillStyle = '#8A5A3C'; g.fillRect(0, 0, V.w, V.h); g.fillStyle = 'rgba(40,15,10,.14)'; for (let y = 0; y < V.h; y += 46) g.fillRect(0, y, V.w, 2);
+      fondo('mesa', '', (b, w, h) => { b.save(); b.translate(w, 0); b.rotate(1.5708); madera(b, 0, 0, h, w, '#93603F', 34); b.restore(); vineta(b, w, h, .45); });
       const X = s => cx + guia(c, s) + this.x + tem, Y = s => ay - (s - this.s), s0 = this.s - (V.h - ay) - 20, s1 = this.s + ay + 20;
       const orilla = (o, izq) => { g.beginPath(); for (let s = s0; s <= s1; s += 12) g.lineTo(X(s) + o, Y(s)); g.lineTo(izq, -30); g.lineTo(izq, V.h + 30); g.closePath(); };
-      g.save(); g.shadowColor = 'rgba(20,8,30,.5)'; g.shadowBlur = 14; g.shadowOffsetX = 5; orilla(62, -60); g.fillStyle = osc(color(e.d.c1), .35); g.fill(); g.restore(); orilla(54, -60); g.save(); const k = 4.4; g.save(); g.scale(k, k); g.fillStyle = tela(g, e.d, 0, (cx + this.x) / k, (ay + this.s) / k); g.fill(); g.restore(); g.restore();
+      for (const [o, a] of [[74, .12], [69, .18], [65, .25]]) { orilla(o, -60); g.fillStyle = `rgba(20,8,30,${a})`; g.fill(); } orilla(61, -60); g.fillStyle = osc(color(e.d.c1), .35); g.fill(); orilla(54, -60); g.save(); const k = 4.4; g.save(); g.scale(k, k); g.fillStyle = tela(g, e.d, 0, (cx + this.x) / k, (ay + this.s) / k); g.fill(); g.restore(); g.clip(); fondo('luzTela', '', (b, w, h) => { const R = b.createRadialGradient(w * .5, ay, 30, w * .5, ay, h * .7); R.addColorStop(0, 'rgba(255,246,220,.3)'); R.addColorStop(.35, 'rgba(255,246,220,.05)'); R.addColorStop(1, 'rgba(26,10,52,.42)'); b.fillStyle = R; b.fillRect(0, 0, w, h); }); for (let i = 0; i < 3; i++) { const L = g.createLinearGradient(X(this.s) - 60 - i * 74, 0, X(this.s) - i * 74, 0); L.addColorStop(0, 'rgba(26,10,52,0)'); L.addColorStop(.4, 'rgba(26,10,52,.13)'); L.addColorStop(.6, 'rgba(255,255,255,.13)'); L.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = L; g.fillRect(0, 0, V.w, V.h); } g.restore();
       const cl = luz(color(e.d.c1)) > .6 || (e.d.est !== 'liso' && luz(color(e.d.c2)) > .75); g.lineCap = 'round'; const via = () => { g.beginPath(); for (let s = Math.max(0, Math.floor(s0 / 8) * 8); s <= Math.min(c.largo, s1); s += 8) g.lineTo(X(s), Y(s)); g.stroke(); };
       g.strokeStyle = cl ? 'rgba(28,35,68,.28)' : 'rgba(255,255,255,.22)'; g.lineWidth = 15; via(); g.strokeStyle = cl ? '#1F4FB0' : '#FFFFFF'; g.lineWidth = 3; g.setLineDash([11, 9]); g.lineDashOffset = 0; via(); g.setLineDash([]);
       g.lineWidth = 3.6; const hilo = cl ? '#C92B3E' : '#F6C935'; for (let i = 1; i < this.pts.length; i++) { const a = this.pts[i - 1], b = this.pts[i]; if (b[0] < s0) continue; const w = p => [cx + p[1] + this.x + tem, Y(p[0])], A = w(a), B = w(b); g.strokeStyle = b[2] > 24 ? '#FF5A5A' : hilo; g.beginPath(); g.moveTo(mix(A[0], B[0], .14), mix(A[1], B[1], .14)); g.lineTo(mix(A[0], B[0], .84), mix(A[1], B[1], .84)); g.stroke(); }
@@ -222,10 +253,10 @@ const PANT = {
         : this.pes === 'color' ? `<div class="muestras">${COLORES.map(k => `<button class="mu ${d.cr === k.id ? 'es' : ''}" style="background:${k.hex}" data-a="tono:${k.id}" aria-label="${k.n}"></button>`).join('')}</div>` : `<div class="tiras">${Object.keys(CAT[this.pes]).map(k => this.op(this.pes, k, this.pes === 'remate' && d.remates.includes(k))).join('')}</div>`;
       panel(`<div class="pila">${e ? libreta(e) : ''}<div class="tiras">${[['remate', 'Remates'], ['adorno', 'Adornos'], ['color', 'Color']].map(([k, n]) => `<button class="pest ${k === this.pes && !a ? 'es' : ''}" data-a="pes:${k}">${n}</button>`).join('')}</div>${c}<div class="fila entre"><small>${a ? 'Arrástralo sobre el vestido' : d.adornos.length ? 'Toca un adorno puesto para cambiarlo' : 'Toca uno para ponerlo'}</small>${e ? `<b>${mon(coste(e))} <small>de ${e.cli.pago}</small></b>` : ''}</div><button class="bt" data-a="${e ? 'ir:entrega' : 'guardarLibre'}">${e ? 'Entregar el vestido' : 'Guardar en el álbum'}</button></div>`); this.minis();
     },
-    q() { return encaja(24, 171); },
+    q() { return encaja(18, 175); },
     pinta() {
-      tapete(); const g = G, q = this.q(), d = this.d(); dibujaEn(q, { medidas: S.enc ? S.enc.cli.cuerpo : this.med(), prenda: this.med(), d: { ...d, adornos: [] } }); g.save(); g.translate(q.cx, q.y); g.scale(q.esc, q.esc);
-      d.adornos.forEach((a, i) => { const r = CAT.adorno[a.k].r; g.save(); g.translate(a.x, a.y); g.scale(a.s, a.s); adorno(g, a.k, a.c, r); g.restore(); if (i === this.sel) { g.strokeStyle = '#fff'; g.lineWidth = 2 / q.esc; g.setLineDash([5 / q.esc, 4 / q.esc]); g.beginPath(); g.arc(a.x, a.y, r * a.s * 1.25 + 1, 0, 7); g.stroke(); g.setLineDash([]); } }); g.restore();
+      const g = G, q = this.q(), d = this.d(); estudio(q.y + 169 * q.esc); dibujaEn(q, { medidas: S.enc ? S.enc.cli.cuerpo : this.med(), prenda: this.med(), d: { ...d, adornos: [] } }); g.save(); g.translate(q.cx, q.y); g.scale(q.esc, q.esc);
+      d.adornos.forEach((a, i) => { const r = CAT.adorno[a.k].r; ponAdorno(g, a); if (i === this.sel) { g.strokeStyle = '#fff'; g.lineWidth = 2 / q.esc; g.setLineDash([5 / q.esc, 4 / q.esc]); g.beginPath(); g.arc(a.x, a.y, r * a.s * 1.25 + 1, 0, 7); g.stroke(); g.setLineDash([]); } }); destellos(g, d, this.med(), reloj); g.restore();
     },
     baja(x, y) { const q = this.q(), a = (x - q.cx) / q.esc, b = (y - q.y) / q.esc, L = this.d().adornos; let m = 1e9, s = -1; L.forEach((k, i) => { const d = Math.hypot(k.x - a, k.y - b) - CAT.adorno[k.k].r * k.s; if (d < 20 / q.esc && d <= m) { m = d; s = i; } }); if (s >= 0) this.man = { a: a - L[s].x, b: b - L[s].y }; if (s !== this.sel) { this.sel = s; this.ui(); this.man = s >= 0 ? this.man : null; } },
     mueve(x, y) { if (!this.man || this.sel < 0) return; const q = this.q(), k = this.d().adornos[this.sel]; k.x = lim((x - q.cx) / q.esc - this.man.a, -44, 44); k.y = lim((y - q.y) / q.esc - this.man.b, 32, CAT.largo[this.d().largo].y); }, sube() { if (this.man) { this.man = null; guardar(); } },
@@ -244,33 +275,43 @@ const PANT = {
       const e = S.enc, r = this.r, R = REACCION[r.est], f = R[(S.dia + e.cli.n.length) % R.length], p = x => Math.round(x * 100) + ' %'; this.e = e; SON.toca(r.est >= 4 ? 'bien' : r.est === 3 ? 'nota' : 'mal'); vibra(r.est >= 4 ? [30, 50, 60] : 30);
       panel(`<div class="pila"><div class="fila entre"><h2>${e.cli.n}</h2><div class="botones" role="img" aria-label="${r.est} de 5 botones">${boton(r.est)}</div></div><p class="dice">«${f}${r.nota ? ' ' + r.nota : ''}»</p><table class="notas"><tr><td>Lo que pidió</td><td>${p(r.n.estilo)}</td></tr><tr><td>Medidas</td><td>${p(r.n.medida)}</td></tr><tr><td>Costura</td><td>${p(r.n.costura)}</td></tr><tr><td>Tela y presupuesto</td><td>${p(r.n.cuentas)}</td></tr><tr><td>Te paga${r.propina ? `, con ${r.propina} de propina` : ''}</td><td>${mon(r.paga + r.propina)}</td></tr><tr><td>Materiales</td><td>${mon('−' + r.coste)}</td></tr></table><button class="bt" data-a="cobrar">${r.gana >= 0 ? `Cobrar ${mon(r.gana)}` : `Asumir la pérdida ${mon('−' + Math.min(S.oro, -r.gana))}`}</button></div>`);
     },
-    cobrar() { if (!S.enc) return; const n = cobrar(this.r); SON.toca(n ? 'nivel' : 'dinero'); ir('dia', n); },
+    cobrar() { if (!S.enc) return; const { sube, nuevo } = cobrar(this.r); SON.toca(sube || nuevo ? 'nivel' : 'dinero'); ir('dia', sube, nuevo); },
   },
 
   dia: { // taller vacío entre clientes
-    entra(sube) {
-      const N = nivel(), s = NIVELES[N], q = S.hechos.length; panel(`<div class="pila"><h2>${NIVELES[N - 1][1]}</h2><p>${s ? `Tienes ${S.rep} botones. Con ${s[0]} subes al nivel ${N + 1}.` : `Tienes ${S.rep} botones. No hay taller más famoso en la ciudad.`}${q === CLIENTES.length ? ' Ya has vestido a medio barrio; ahora vienen de fuera.' : ''}</p><button class="bt" data-a="ir:taller">Atender al siguiente cliente</button><div class="fila"><button class="bt b" data-a="libre">Diseño libre</button><button class="bt b" data-a="album">Álbum</button></div></div>`);
+    entra(sube, nuevo) {
+      const N = nivel(), s = NIVELES[N], q = S.hechos.length; panel(`<div class="pila"><h2>${NIVELES[N - 1][1]}</h2><p>${s ? `Tienes ${S.rep} botones. Con ${s[0]} subes al nivel ${N + 1}.` : `Tienes ${S.rep} botones. No hay taller más famoso en la ciudad.`}${q === CLIENTES.length ? ' Ya has vestido a medio barrio; ahora vienen de fuera.' : ''}</p><button class="bt" data-a="ir:taller">Atender al siguiente cliente</button><div class="fila"><button class="bt b" data-a="libre">Diseño libre</button><button class="bt b" data-a="album">Álbum</button><button class="bt b" data-a="coleccion">Colección</button></div></div>`);
+      const luego = () => { if (nuevo) hoja(`<h2>Has cosido un vestido con nombre</h2><p class="dice"><b>${nuevo.n}.</b> ${nuevo.h}</p><p>Entra en tu colección: ${S.coleccion.length} de ${FAMOSOS.length}. Recibes ${mon(30)}.</p><button class="bt" data-a="cerrar">Seguir</button>`); }; if (!sube) return luego(); this.luego = luego;
       if (sube) { const L = []; for (const c in CAT) for (const k in CAT[c]) if (CAT[c][k].niv === sube) L.push(CAT[c][k].n); hoja(`<h2>Nivel ${sube}: ${NIVELES[sube - 1][1].toLowerCase()}</h2><p>Ya puedes comprar:</p><ul class="pide">${L.map(x => `<li class="si">${x}</li>`).join('') || '<li class="si">Fama y mejores pagas</li>'}</ul><button class="bt" data-a="cerrar">Seguir</button>`); }
     },
     pinta(t) { const suelo = V.y1 - 14; taller(suelo, t, 1); }, baja(x, y) { PANT.taller.baja(x, y); },
   },
 
+  coleccion: { // vestidos con nombre
+    entra(v) { this.v = v || 'portada'; panel(`<div class="pila"><div class="fila entre"><h2>Colección</h2><small>${S.coleccion.length} de ${FAMOSOS.length} vestidos</small></div><p>Vestidos con historia. Los que faltan traen una pista: coséelos en un encargo y ganas 30 monedas.</p><div class="album">${FAMOSOS.map(f => `<button data-a="ficha:${f.id}"><canvas width="210" height="250" data-f="${f.id}"></canvas>${S.coleccion.includes(f.id) ? f.n : 'Pista'}</button>`).join('')}</div><button class="bt b" data-a="volver">Volver</button></div>`); this.cola = [...document.querySelectorAll('.album canvas')]; },
+    dibuja(g, w, h, f, t) { const R = g.createRadialGradient(w * .45, h * .4, 5, w / 2, h / 2, h * .75); R.addColorStop(0, '#D9F0E6'); R.addColorStop(1, '#5E9FA0'); g.fillStyle = R; g.fillRect(0, 0, w, h); const e = h / 186, c = document.createElement('canvas'); c.width = w; c.height = h; const k = c.getContext('2d'); k.translate(w / 2, -4 * e); k.scale(e, e); figura(k, { medidas: [90, 68, 96], d: siluetaDe(f) }); if (!t) { k.setTransform(1, 0, 0, 1, 0, 0); k.globalCompositeOperation = 'source-in'; k.fillStyle = '#2C5560'; k.fillRect(0, 0, w, h); } g.drawImage(c, 0, 0); },
+    pinta() { tapete(); const c = this.cola.shift(); if (c && c.isConnected) { FINO = .6; this.dibuja(c.getContext('2d'), 210, 250, FAMOSOS.find(f => f.id === c.dataset.f), S.coleccion.includes(c.dataset.f)); FINO = 1; } },
+  },
+
   album: {
     entra(vuelta) { this.v = vuelta || 'portada'; const L = S.album; panel(`<div class="pila"><div class="fila entre"><h2>Álbum</h2><small>${L.length} ${L.length === 1 ? 'vestido' : 'vestidos'}</small></div>${L.length ? `<div class="album">${L.map((a, i) => `<button data-a="foto:${i}"><canvas width="210" height="280" data-i="${i}"></canvas>${a.n}</button>`).reverse().join('')}</div>` : '<p>Aquí se guarda cada vestido que termines. Entrega tu primer encargo o prueba el diseño libre.</p>'}<button class="bt b" data-a="volver">Volver</button></div>`);
-      document.querySelectorAll('.album canvas').forEach(c => { const a = L[c.dataset.i], g = c.getContext('2d'); g.fillStyle = '#A9D3CE'; g.fillRect(0, 0, 210, 280); g.translate(105, 22); g.scale(1.45, 1.45); figura(g, { persona: a.p, medidas: a.c, d: a.d, t: 1, gesto: a.est >= 3 ? .8 : -.4 }); }); },
-    pinta() { tapete(); },
-    foto(i) { const a = S.album[i]; hoja(`<canvas id="gr" width="720" height="900" style="width:100%;display:block;border-radius:4px"></canvas><h2>${a.n}</h2><p>${a.m ? 'Para ' + a.m + '. ' : ''}${[CAT.tela[a.d.tela].n, CAT.est[a.d.est].n.toLowerCase()].join(', ')}, falda ${CAT.falda[a.d.falda].n.toLowerCase()}.</p>${a.est ? `<div class="botones">${boton(a.est)}</div>` : ''}<div class="fila"><button class="bt b" data-a="cerrar">Cerrar</button><button class="bt" data-a="copiar:${i}">Usar de base</button></div>`); const g = $('#gr').getContext('2d'); g.fillStyle = '#7FB9B4'; g.fillRect(0, 0, 720, 900); g.translate(360, 60); g.scale(4.7, 4.7); figura(g, { persona: a.p, medidas: a.c, d: a.d, t: 1, gesto: a.est ? (a.est >= 3 ? .8 : -.4) : .6 }); },
+      this.cola = [...document.querySelectorAll('.album canvas')]; },
+    una(c) { FINO = .6; { const a = S.album[c.dataset.i], g = c.getContext('2d'); const R = g.createRadialGradient(95, 110, 5, 105, 140, 210); R.addColorStop(0, '#D9F0E6'); R.addColorStop(1, '#5E9FA0'); g.fillStyle = R; g.fillRect(0, 0, 210, 280); g.translate(105, 22); g.scale(1.45, 1.45); figura(g, { persona: a.p, medidas: a.c, d: a.d, t: 1, gesto: a.est >= 3 ? .8 : -.4 }); } FINO = 1; },
+    pinta() { tapete(); const c = this.cola.shift(); if (c && c.isConnected) this.una(c); },
+    foto(i) { const a = S.album[i]; hoja(`<canvas id="gr" width="720" height="900" style="width:100%;display:block;border-radius:4px"></canvas><h2>${a.n}</h2><p>${a.m ? 'Para ' + a.m + '. ' : ''}${(famoso(a.d) ? famoso(a.d).n + '. ' : '')}${[CAT.tela[a.d.tela].n, CAT.est[a.d.est].n.toLowerCase()].join(', ')}, falda ${CAT.falda[a.d.falda].n.toLowerCase()}.</p>${a.est ? `<div class="botones">${boton(a.est)}</div>` : ''}<div class="fila"><button class="bt b" data-a="cerrar">Cerrar</button><button class="bt" data-a="copiar:${i}">Usar de base</button></div>`); const g = $('#gr').getContext('2d'); const R = g.createRadialGradient(330, 380, 20, 360, 450, 700); R.addColorStop(0, '#E3F5EA'); R.addColorStop(1, '#3F858A'); g.fillStyle = R; g.fillRect(0, 0, 720, 900); g.translate(360, 60); g.scale(4.7, 4.7); figura(g, { persona: a.p, medidas: a.c, d: a.d, t: 1, gesto: a.est ? (a.est >= 3 ? .8 : -.4) : .6 }); },
   },
 };
 
 /* ---------- Acciones ---------- */
 const PASO = { saludo: 'taller' };
+const siluetaDe = f => { const d = { ...DISENO, c1: 'coral', cr: 'crema', remates: (f.si.remate || []).slice(0, 1) }; for (const k in f.si) if (k !== 'remate') d[k] = f.si[k][0]; if (f.id === 'charleston') Object.assign(d, { manga: 'sin', falda: 'tubo', largo: 'corta', escote: 'pico', tela: 'crepe', c1: 'marino', cr: 'mostaza' }); if (f.id === 'flamenca') Object.assign(d, { c1: 'rojo', escote: 'bardot', manga: 'sin' }); if (f.id === 'baile') Object.assign(d, { escote: 'corazon', manga: 'sin', c1: 'rosa' }); if (f.id === 'regencia') Object.assign(d, { manga: 'farol', escote: 'cuadrado', c1: 'celeste', tela: 'gasa' }); if (f.id === 'boho') Object.assign(d, { c1: 'mostaza', c2: 'granate' }); if (f.id === 'victoriano') Object.assign(d, { largo: 'larga', c1: 'verde' }); if (f.id === 'verano') Object.assign(d, { est: 'limones', c1: 'celeste', c2: 'amarillo', falda: 'vuelo' }); if (['coctel', 'sirenita'].includes(f.id)) Object.assign(d, { manga: 'sin', escote: 'halter', c1: 'morado', tela: 'saten' }); if (f.id === 'negrito' || f.id === 'newlook') Object.assign(d, { manga: 'sin', escote: 'barco' }); if (f.id === 'newlook') d.c1 = 'crema', d.cr = 'negro'; return d; };
 const ACC = {
+  coleccion() { const v = P.id; ir('coleccion', v === 'dia' ? 'dia' : 'portada'); }, ficha(id) { const f = FAMOSOS.find(x => x.id === id), t = S.coleccion.includes(id) || famoso(PANT.disenar.d() || DISENO) === f; hoja(`<canvas id="gr" width="600" height="640" style="width:100%;display:block;border-radius:4px"></canvas><h2>${t ? f.n : 'Por descubrir'}</h2><p class="dice">${t ? f.h : f.pista + '.'}</p>${t && !S.coleccion.includes(id) ? '<p>Entrégalo a un cliente para guardarlo en la colección.</p>' : ''}<button class="bt" data-a="cerrar">Cerrar</button>`); const c = $('#gr'), g = c.getContext('2d'); PANT.coleccion.dibuja(g, 600, 640, f, t); },
   abrir() { S.enc ? ir(PASO[S.enc.paso] || S.enc.paso) : S.dia ? ir('dia') : ir('taller'); }, ir: k => ir(k), cerrar,
   libre() { S.libre = S.libre || JSON.parse(JSON.stringify({ ...DISENO, falda: 'a', c1: 'menta' })); PANT.suelta(); },
-  guardarLibre() { S.album.push({ n: 'Diseño propio', m: '', d: S.libre, p: null, c: [90, 70, 96], est: 0 }); if (S.album.length > 60) S.album.shift(); S.libre = null; ACC.reanuda(); guardar(); SON.toca('bien'); ir('album'); },
+  guardarLibre() { S.album.push({ n: (famoso(S.libre) || { n: 'Diseño propio' }).n, m: '', d: S.libre, p: null, c: [90, 70, 96], est: 0 }); if (S.album.length > 60) S.album.shift(); S.libre = null; ACC.reanuda(); guardar(); SON.toca('bien'); ir('album'); },
   reanuda() { if (S.espera) { S.enc = S.espera; S.espera = null; } },
-  album() { const v = P.id; ir('album', v === 'dia' ? 'dia' : 'portada'); }, volver() { ir(PANT.album.v); }, foto: i => P.foto(+i),
+  album() { const v = P.id; ir('album', v === 'dia' ? 'dia' : 'portada'); }, volver() { ir(P.v); }, foto: i => P.foto(+i),
   copiar(i) { cerrar(); const d = JSON.parse(JSON.stringify(S.album[i].d)); S.libre = d; PANT.suelta(); },
   ajustes() { const a = S.aj; hoja(`<h2>Ajustes</h2><label class="aj">Música <input type="range" min="0" max="10" value="${a.musica}" data-s="musica"></label><label class="aj">Efectos <input type="range" min="0" max="10" value="${a.sonido}" data-s="sonido"></label><label class="aj">Vibración <input type="checkbox" ${a.vibra ? 'checked' : ''} data-s="vibra"></label><label class="aj"><span>Ayuda al medir y coser<br><small>Las pinzas se ajustan solas y la tela sigue la tiza</small></span><input type="checkbox" ${a.ayuda ? 'checked' : ''} data-s="ayuda"></label><button class="bt" data-a="cerrar">Listo</button><button class="bt b" data-a="borrar">Empezar de cero</button>`); },
   borrar() { hoja('<h2>¿Empezar de cero?</h2><p>Se borran las monedas, lo que has comprado y el álbum. No se puede deshacer.</p><div class="fila"><button class="bt b" data-a="ajustes">Conservar</button><button class="bt" data-a="borrarYa">Borrar todo</button></div>'); },
@@ -286,7 +327,7 @@ PANT.suelta = () => { if (S.enc) { S.espera = S.enc; S.enc = null; } ir('disenar
 
 // Los botones responden al levantar el dedo: el «click» del navegador se pierde si se toca dos veces seguidas.
 let pulsa = null, mudo = 0;
-function accion(o) { SON.abrir(); const b = o.closest('[data-a]'); if (!b) { if (o.id === 'hoja') cerrar(); return; } if (b.disabled) return; const [k, ...a] = b.dataset.a.split(':'); if (ACC[k]) { if (['ir', 'abrir', 'cerrar', 'menu', 'ajustes', 'album'].includes(k)) SON.toca('toque'); ACC[k](...a); } }
+function accion(o) { SON.abrir(); const b = o.closest('[data-a]'); if (!b) { if (o.id === 'hoja') cerrar(); return; } if (b.disabled) return; const [k, ...a] = b.dataset.a.split(':'); if (ACC[k]) { if (['ir', 'abrir', 'cerrar', 'menu', 'ajustes', 'album', 'coleccion', 'ficha'].includes(k)) SON.toca('toque'); ACC[k](...a); } }
 document.addEventListener('pointerdown', e => { if (e.isPrimary) pulsa = e.target === cv ? null : { o: e.target, x: e.clientX, y: e.clientY }; });
 document.addEventListener('pointercancel', () => { pulsa = null; });
 document.addEventListener('pointerup', e => { const p = pulsa; pulsa = null; if (!p || !e.isPrimary || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 14 || !(p.o.closest('[data-a]') || p.o.id === 'hoja')) return; mudo = performance.now() + 400; accion(p.o); });
@@ -301,8 +342,10 @@ addEventListener('resize', medirVista); addEventListener('contextmenu', e => e.p
 /** Lo que llama Android: pausa, vuelta y botón Atrás (true = atendido, false = salir). */
 const UI = window.UI = {
   dormido: false, sleep(v) { this.dormido = v; if (v && P && P.sube) { dedo = null; P.sube(); } SON.dormir(v); guardar(); },
-  back() { if ($('#hoja').classList.contains('ve')) { cerrar(); return true; } if (P.id === 'portada') return false; if (P.id === 'album') ir(P.v); else if (P.id === 'entrega') ACC.menu(); else if (P.id === 'adornar' && !S.enc) ir('disenar'); else ACC.menu(); return true; },
+  back() { if ($('#hoja').classList.contains('ve')) { cerrar(); return true; } if (P.id === 'portada') return false; if (P.id === 'album' || P.id === 'coleccion') ir(P.v); else if (P.id === 'entrega') ACC.menu(); else if (P.id === 'adornar' && !S.enc) ir('disenar'); else ACC.menu(); return true; },
 };
 document.addEventListener('visibilitychange', () => UI.sleep(document.hidden));
-function cuadro(ms) { requestAnimationFrame(cuadro); if (UI.dormido) { t0 = ms; return; } const dt = Math.min(.05, (ms - t0) / 1000 || 0); t0 = ms; reloj += dt; GATO.mimo = Math.max(0, GATO.mimo - dt); G.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); G.lineJoin = 'round'; P.pinta(reloj, $('#hoja').classList.contains('ve') ? 0 : dt); }
+// si durante un par de segundos no llega a 45 cuadros, baja un punto la resolución
+let lentos = 0, vistos = 0; function ritmo(dt) { if (P.id === 'disenar' || P.id === 'adornar' || !dt) return; vistos++; if (dt > .0225) lentos++; if (vistos === 120) { if (lentos > 80 && V.cal > .6) { V.cal -= .15; medirVista(); } lentos = vistos = 0; } }
+function cuadro(ms) { requestAnimationFrame(cuadro); if (UI.dormido) { t0 = ms; return; } const dt = Math.min(.05, (ms - t0) / 1000 || 0); t0 = ms; reloj += dt; GATO.mimo = Math.max(0, GATO.mimo - dt); G.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); G.lineJoin = 'round'; P.pinta(reloj, $('#hoja').classList.contains('ve') ? 0 : dt); MINI.avanza(5); ritmo(dt); }
 ACC.reanuda(); ir('portada'); requestAnimationFrame(cuadro); if (document.fonts) document.fonts.ready.then(() => { medirVista(); });

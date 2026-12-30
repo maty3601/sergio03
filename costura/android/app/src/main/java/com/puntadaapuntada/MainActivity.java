@@ -16,6 +16,14 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        // pide la frecuencia más alta de la pantalla (120 Hz en el Redmi Note 14 Pro 5G) sin cambiar la resolución
+        android.view.Display p = getWindowManager().getDefaultDisplay();
+        android.view.Display.Mode mejor = p.getMode();
+        for (android.view.Display.Mode m : p.getSupportedModes())
+            if (m.getPhysicalWidth() == mejor.getPhysicalWidth() && m.getRefreshRate() > mejor.getRefreshRate()) mejor = m;
+        WindowManager.LayoutParams lp = getWindow().getAttributes();
+        lp.preferredDisplayModeId = mejor.getModeId();
+        getWindow().setAttributes(lp);
         web = new WebView(this);
         web.setBackgroundColor(0xFFC92B3E);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);

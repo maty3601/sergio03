@@ -64,3 +64,8 @@ label.aj { display: flex; justify-content: space-between; align-items: center; g
 @media (max-height: 700px) { .muestras { display: flex; overflow-x: auto; margin: 0 -18px; padding: 6px 18px; scrollbar-width: none; } .muestras::-webkit-scrollbar { display: none; } .mu { flex: none; width: 40px; } .notas td { padding: 2px 0; } .bt { min-height: 46px; padding: 9px 12px; } }
 @media (max-height: 640px) { .op canvas { width: 50px; height: 54px; } .op .pr { top: 20px; } #panel { padding-top: 16px; } .pila > * + * { margin-top: 8px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.niveles { gap: 14px; } .nivel { flex: 1; font-size: 13.5px; font-weight: 650; } .nivel i { display: block; height: 6px; border-radius: 3px; margin-top: 3px; background: linear-gradient(90deg, var(--alfiler) var(--v), #C3D2DF var(--v)); } .niveles b { white-space: nowrap; }
+.nombre { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 44px; padding: 6px 12px; border-radius: 4px; background: #FBE9A9; text-align: left; font-size: 15px; } .nombre u { font-size: 14px; }
+.portada .prieta .bt { font-size: 15.5px; }
+#aj { position: fixed; right: 14px; top: calc(env(safe-area-inset-top, 0px) + 12px); }
+.album button { min-width: 0; line-height: 1.2; }
