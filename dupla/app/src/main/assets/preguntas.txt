@@ -1,0 +1,325 @@
+# tema|nivel (1 fácil, 2 media, 3 difícil)|pregunta|correcta|mala|mala|mala
+
+# --- Cine y series ---
+Cine y series|1|¿De qué color es la píldora que toma Neo para conocer la verdad en «Matrix»?|Roja|Azul|Verde|Blanca
+Cine y series|1|¿Cómo se llama el vaquero de «Toy Story»?|Woody|Buzz|Rex|Andy
+Cine y series|1|¿Qué animal es Simba en «El rey león»?|León|Tigre|Leopardo|Hiena
+Cine y series|1|¿En qué ciudad viven los personajes de «Friends»?|Nueva York|Los Ángeles|Chicago|Boston
+Cine y series|1|¿Cómo se llama el colegio de magia de Harry Potter?|Hogwarts|Durmstrang|Narnia|Rivendel
+Cine y series|1|¿Qué pez busca Marlin en la película de Pixar de 2003?|Nemo|Dory|Gill|Flounder
+Cine y series|1|¿Quién interpreta a Jack Sparrow en «Piratas del Caribe»?|Johnny Depp|Orlando Bloom|Brad Pitt|Tom Cruise
+Cine y series|1|¿Qué familia vive en el 742 de Evergreen Terrace, en Springfield?|Los Simpson|Los Picapiedra|Los Supersónicos|Los Griffin
+Cine y series|1|¿Cómo se llama el ogro verde que vive en un pantano?|Shrek|Hulk|Grinch|Yoda
+Cine y series|1|¿En qué serie Walter White fabrica metanfetamina?|Breaking Bad|Narcos|Ozark|Dexter
+Cine y series|1|¿Quién es el padre de Luke Skywalker?|Darth Vader|Obi-Wan Kenobi|Han Solo|Palpatine
+Cine y series|1|¿Qué choca contra el Titanic en la película de 1997?|Un iceberg|Otro barco|Un arrecife|Una ballena
+Cine y series|2|¿Quién dirigió «Pulp Fiction»?|Quentin Tarantino|Martin Scorsese|David Fincher|Guy Ritchie
+Cine y series|2|¿Qué actor interpreta a Forrest Gump?|Tom Hanks|Robin Williams|Kevin Costner|Bill Murray
+Cine y series|2|¿Cómo se llama el hotel de «El resplandor»?|Overlook|Bates|Continental|Gran Budapest
+Cine y series|2|¿Qué estudio japonés creó «El viaje de Chihiro»?|Studio Ghibli|Toei Animation|Madhouse|Gainax
+Cine y series|2|¿Quién interpretó al Joker en «El caballero de la noche» (2008)?|Heath Ledger|Jack Nicholson|Joaquin Phoenix|Jared Leto
+Cine y series|2|¿En qué país transcurre principalmente «La casa de papel»?|España|México|Argentina|Italia
+Cine y series|2|¿Qué película de Bong Joon-ho ganó el Óscar a mejor película en 2020?|Parásitos|Okja|Memorias de un asesino|El huésped
+Cine y series|2|¿Cuál es el apellido de los hermanos Michael, Sonny y Fredo en «El padrino»?|Corleone|Soprano|Montana|Tattaglia
+Cine y series|2|¿En qué pueblo ficticio transcurre «Stranger Things»?|Hawkins|Derry|Twin Peaks|Riverdale
+Cine y series|2|¿Quién dirigió «E.T., el extraterrestre»?|Steven Spielberg|George Lucas|Ridley Scott|Robert Zemeckis
+Cine y series|2|¿Qué objeto usa Cobb como tótem en «El origen» (Inception)?|Un trompo|Un dado|Una moneda|Un anillo
+Cine y series|2|¿Cuál es la profesión de Indiana Jones?|Arqueólogo|Geólogo|Médico|Periodista
+Cine y series|3|¿Quién dirigió «Psicosis» (1960)?|Alfred Hitchcock|Orson Welles|Billy Wilder|Stanley Kubrick
+Cine y series|3|¿Cuál fue el primer largometraje animado de Disney?|Blancanieves y los siete enanitos|Pinocho|Fantasía|Dumbo
+Cine y series|3|¿Cómo se llama el trineo de «Ciudadano Kane»?|Rosebud|Xanadu|Snowball|Blizzard
+Cine y series|3|¿Qué director chileno hizo «Una mujer fantástica»?|Sebastián Lelio|Pablo Larraín|Andrés Wood|Raúl Ruiz
+Cine y series|3|¿Quién compuso la música de «El bueno, el malo y el feo»?|Ennio Morricone|Nino Rota|John Williams|Hans Zimmer
+Cine y series|3|¿Qué actriz protagonizó «Desayuno con diamantes» (1961)?|Audrey Hepburn|Grace Kelly|Marilyn Monroe|Katharine Hepburn
+Cine y series|3|¿Cómo se llama la computadora de «2001: Odisea del espacio»?|HAL 9000|Skynet|MU-TH-UR|WOPR
+Cine y series|3|¿Quién dirigió «Los siete samuráis»?|Akira Kurosawa|Yasujirō Ozu|Hayao Miyazaki|Takeshi Kitano
+Cine y series|3|¿En qué ciudad transcurre la serie «The Wire»?|Baltimore|Detroit|Filadelfia|Chicago
+Cine y series|3|¿Qué película de 1927 popularizó el cine sonoro?|El cantante de jazz|Metrópolis|Amanecer|Alas
+
+# --- Música ---
+Música|1|¿De qué ciudad eran The Beatles?|Liverpool|Londres|Mánchester|Dublín
+Música|1|¿A quién se conoce como «el rey del pop»?|Michael Jackson|Elvis Presley|Prince|Freddie Mercury
+Música|1|¿Cuántas cuerdas tiene una guitarra clásica?|6|4|5|8
+Música|1|¿Quién era el vocalista de Queen en los años 70 y 80?|Freddie Mercury|Brian May|David Bowie|Mick Jagger
+Música|1|¿De qué país es Shakira?|Colombia|México|Venezuela|Puerto Rico
+Música|1|¿Qué instrumento tiene teclas blancas y negras?|Piano|Violín|Flauta|Arpa
+Música|1|¿Quién canta «Despacito» junto a Daddy Yankee?|Luis Fonsi|Ricky Martin|Maluma|Enrique Iglesias
+Música|1|¿Qué cantante lanzó el álbum «1989»?|Taylor Swift|Katy Perry|Ariana Grande|Adele
+Música|1|¿De qué país es originario el tango, junto con Uruguay?|Argentina|Brasil|España|Cuba
+Música|1|¿Qué compositor siguió creando música aun cuando quedó sordo?|Beethoven|Mozart|Bach|Chopin
+Música|1|¿A qué familia pertenece el violín?|Cuerda|Viento|Percusión|Metal
+Música|1|¿De qué isla era Bob Marley?|Jamaica|Cuba|Barbados|Trinidad
+Música|2|¿Qué banda compuso «Stairway to Heaven»?|Led Zeppelin|Pink Floyd|Deep Purple|The Who
+Música|2|¿Quién compuso «Las cuatro estaciones»?|Antonio Vivaldi|Johann Sebastian Bach|Georg Friedrich Händel|Joseph Haydn
+Música|2|¿Qué banda argentina lideró Gustavo Cerati?|Soda Stereo|Los Enanitos Verdes|Sui Generis|Virus
+Música|2|¿Quién escribió «Gracias a la vida»?|Violeta Parra|Mercedes Sosa|Víctor Jara|Chabuca Granda
+Música|2|¿Qué banda lanzó el álbum «Nevermind» en 1991?|Nirvana|Pearl Jam|Soundgarden|Metallica
+Música|2|¿Cuántas teclas tiene un piano estándar?|88|76|92|100
+Música|2|¿De qué país es la banda ABBA?|Suecia|Noruega|Dinamarca|Países Bajos
+Música|2|¿Quién cantaba «Back to Black»?|Amy Winehouse|Adele|Duffy|Norah Jones
+Música|2|¿Qué banda chilena compuso «El baile de los que sobran»?|Los Prisioneros|Los Tres|La Ley|Los Bunkers
+Música|2|¿Cuántas líneas tiene un pentagrama?|5|4|6|7
+Música|2|¿Quién compuso la ópera «La flauta mágica»?|Mozart|Verdi|Puccini|Rossini
+Música|2|¿Qué banda grabó «The Dark Side of the Moon»?|Pink Floyd|Genesis|The Doors|Yes
+Música|3|¿Qué instrumento tocaba el músico de jazz Miles Davis?|Trompeta|Saxofón|Piano|Contrabajo
+Música|3|¿Quién compuso «La consagración de la primavera»?|Ígor Stravinski|Serguéi Prokófiev|Claude Debussy|Maurice Ravel
+Música|3|¿En qué ciudad nació Mozart?|Salzburgo|Viena|Múnich|Praga
+Música|3|¿Qué significa el término musical «piano» en una partitura?|Suave|Lento|Rápido|Fuerte
+Música|3|¿Quién compuso «El lago de los cisnes»?|Chaikovski|Rajmáninov|Strauss|Dvořák
+Música|3|¿En qué año se celebró el festival de Woodstock original?|1969|1967|1971|1973
+Música|3|¿Qué guitarrista de jazz, nacido en Bélgica, tocaba con dos dedos lesionados?|Django Reinhardt|Wes Montgomery|Joe Pass|Charlie Christian
+Música|3|¿Quién compuso la ópera «Carmen»?|Georges Bizet|Giuseppe Verdi|Charles Gounod|Jules Massenet
+Música|3|¿Cuántas sinfonías completó Beethoven?|9|7|10|12
+Música|3|¿Qué álbum de The Beatles incluye «Lucy in the Sky with Diamonds»?|Sgt. Pepper's Lonely Hearts Club Band|Revolver|Abbey Road|Rubber Soul
+
+# --- Historia ---
+Historia|1|¿En qué año llegó Cristóbal Colón a América?|1492|1452|1512|1592
+Historia|1|¿Qué civilización construyó las pirámides de Guiza?|Egipcia|Griega|Maya|Persa
+Historia|1|¿Qué civilización construyó Machu Picchu?|Inca|Azteca|Maya|Olmeca
+Historia|1|¿Qué muro cayó en 1989?|El de Berlín|El de Adriano|La Gran Muralla|El de los Lamentos
+Historia|1|¿Quién fue el primer ser humano en pisar la Luna?|Neil Armstrong|Buzz Aldrin|Yuri Gagarin|Michael Collins
+Historia|1|¿En qué año terminó la Segunda Guerra Mundial?|1945|1939|1918|1950
+Historia|1|¿Quién fue el primer presidente de Estados Unidos?|George Washington|Abraham Lincoln|Thomas Jefferson|John Adams
+Historia|1|¿En qué país empezó la revolución de 1789 que tomó la Bastilla?|Francia|Inglaterra|Rusia|España
+Historia|1|¿Qué pueblo navegaba en barcos llamados drakkar?|Vikingos|Romanos|Fenicios|Hunos
+Historia|1|¿Qué volcán sepultó Pompeya?|Vesubio|Etna|Estrómboli|Teide
+Historia|1|¿Qué líder sudafricano pasó 27 años en prisión y luego fue presidente?|Nelson Mandela|Desmond Tutu|Steve Biko|Kofi Annan
+Historia|1|¿En qué continente se desarrolló la civilización azteca?|América|Asia|África|Europa
+Historia|2|¿Qué barco se hundió en abril de 1912?|Titanic|Lusitania|Britannic|Bismarck
+Historia|2|¿Quién lideró la independencia de la India con la no violencia?|Mahatma Gandhi|Jawaharlal Nehru|Indira Gandhi|Subhas Chandra Bose
+Historia|2|¿En qué ciudad fue asesinado John F. Kennedy?|Dallas|Houston|Washington|Memphis
+Historia|2|¿Qué reina egipcia tuvo relaciones con Julio César y Marco Antonio?|Cleopatra|Nefertiti|Hatshepsut|Nefertari
+Historia|2|¿En qué año comenzó la Primera Guerra Mundial?|1914|1912|1916|1918
+Historia|2|¿Dónde fue derrotado definitivamente Napoleón en 1815?|Waterloo|Austerlitz|Leipzig|Trafalgar
+Historia|2|¿Quién cruzó los Andes con su ejército para liberar Chile en 1817?|José de San Martín|Simón Bolívar|Antonio José de Sucre|José Artigas
+Historia|2|¿Cuál era la capital del Imperio inca?|Cusco|Lima|Quito|Tenochtitlán
+Historia|2|¿Quién conquistó el Imperio azteca para España?|Hernán Cortés|Francisco Pizarro|Pedro de Valdivia|Diego de Almagro
+Historia|2|¿Cómo se llamó la enfermedad que arrasó Europa en el siglo XIV?|Peste negra|Cólera|Viruela|Gripe española
+Historia|2|¿En qué país nació Adolf Hitler?|Austria|Alemania|Polonia|Suiza
+Historia|2|¿Qué primer ministro dirigió a Reino Unido en la mayor parte de la Segunda Guerra Mundial?|Winston Churchill|Neville Chamberlain|Clement Attlee|Anthony Eden
+Historia|3|¿En qué año cayó Constantinopla ante los otomanos?|1453|1492|1204|1517
+Historia|3|¿Quién fue el primer emperador romano?|Augusto|Julio César|Nerón|Tiberio
+Historia|3|¿Qué tratado puso fin a la Primera Guerra Mundial con Alemania?|Versalles|Tordesillas|Westfalia|Utrecht
+Historia|3|¿En qué año se firmó la Carta Magna inglesa?|1215|1066|1315|1415
+Historia|3|¿Qué dinastía construyó la mayor parte de la Gran Muralla que se conserva hoy?|Ming|Qing|Han|Tang
+Historia|3|¿Quién era zar de Rusia al estallar la revolución de 1917?|Nicolás II|Alejandro III|Pedro el Grande|Iván el Terrible
+Historia|3|¿Qué general cartaginés cruzó los Alpes con elefantes?|Aníbal|Amílcar|Asdrúbal|Escipión
+Historia|3|¿Qué fue la «Triple Entente» en 1914?|Francia, Reino Unido y Rusia|Alemania, Austria-Hungría e Italia|Francia, Italia y España|Reino Unido, Japón y China
+Historia|3|¿En qué país ocurrió la Revolución de los Claveles?|Portugal|España|Grecia|Italia
+Historia|3|¿Quién fue la primera mujer en viajar al espacio?|Valentina Tereshkova|Sally Ride|Svetlana Savítskaya|Mae Jemison
+
+# --- Geografía ---
+Geografía|1|¿Cuál es la capital de Francia?|París|Lyon|Marsella|Niza
+Geografía|1|¿Cuál es el océano más grande?|Pacífico|Atlántico|Índico|Ártico
+Geografía|1|¿En qué país está la Torre de Pisa?|Italia|Francia|Grecia|España
+Geografía|1|¿Cuál es la montaña más alta del mundo sobre el nivel del mar?|Everest|K2|Aconcagua|Kilimanjaro
+Geografía|1|¿En qué continente está Egipto principalmente?|África|Asia|Europa|Oceanía
+Geografía|1|¿Cuál es la capital de Japón?|Tokio|Kioto|Osaka|Seúl
+Geografía|1|¿Qué país tiene forma de bota?|Italia|Grecia|Portugal|Noruega
+Geografía|1|¿Cuál es el país más grande del mundo en superficie?|Rusia|Canadá|China|Estados Unidos
+Geografía|1|¿Qué idioma se habla principalmente en Brasil?|Portugués|Español|Inglés|Francés
+Geografía|1|¿A qué país pertenece la Isla de Pascua?|Chile|Perú|Ecuador|Nueva Zelanda
+Geografía|1|¿Qué desierto ocupa gran parte del norte de África?|Sahara|Gobi|Atacama|Kalahari
+Geografía|1|¿Cuál es la capital de Argentina?|Buenos Aires|Córdoba|Rosario|Montevideo
+Geografía|2|¿Cuál es la capital de Australia?|Canberra|Sídney|Melbourne|Perth
+Geografía|2|¿Cuál es la capital de Canadá?|Ottawa|Toronto|Montreal|Vancouver
+Geografía|2|¿Qué río atraviesa Londres?|Támesis|Sena|Danubio|Rin
+Geografía|2|¿Cuál es el país más pequeño del mundo?|Ciudad del Vaticano|Mónaco|San Marino|Malta
+Geografía|2|¿En qué país está el monte Kilimanjaro?|Tanzania|Kenia|Etiopía|Uganda
+Geografía|2|¿Cuál es la montaña más alta de América?|Aconcagua|Denali|Huascarán|Ojos del Salado
+Geografía|2|¿Qué estrecho separa España de Marruecos?|Gibraltar|Bósforo|Magallanes|Bering
+Geografía|2|¿Cuál es la capital de Turquía?|Ankara|Estambul|Esmirna|Antalya
+Geografía|2|¿Qué dos países de Sudamérica no tienen costa en el mar?|Bolivia y Paraguay|Bolivia y Uruguay|Paraguay y Ecuador|Perú y Bolivia
+Geografía|2|¿En qué país está la ciudad de Marrakech?|Marruecos|Túnez|Argelia|Egipto
+Geografía|2|¿Cuál es la isla más grande del mundo?|Groenlandia|Madagascar|Borneo|Nueva Guinea
+Geografía|2|¿Cuál es la capital de Nueva Zelanda?|Wellington|Auckland|Christchurch|Hamilton
+Geografía|3|¿Cuál es la capital de Mongolia?|Ulán Bator|Astaná|Taskent|Biskek
+Geografía|3|¿Cuál es el lago más profundo del mundo?|Baikal|Tanganica|Superior|Titicaca
+Geografía|3|¿Cuál es la capital de Burkina Faso?|Uagadugú|Bamako|Niamey|Acra
+Geografía|3|¿Qué país tiene más husos horarios contando sus territorios de ultramar?|Francia|Rusia|Estados Unidos|Reino Unido
+Geografía|3|¿En qué país está la región de Transilvania?|Rumania|Hungría|Bulgaria|Eslovaquia
+Geografía|3|¿Qué país rodea por completo a Lesoto?|Sudáfrica|Botsuana|Mozambique|Namibia
+Geografía|3|¿Cuál es la capital de Eslovenia?|Liubliana|Bratislava|Zagreb|Sarajevo
+Geografía|3|¿En qué mar desemboca el río Danubio?|Mar Negro|Mar Báltico|Mar Adriático|Mar Caspio
+Geografía|3|¿Cuál es la cascada más alta del mundo?|Salto Ángel|Cataratas Victoria|Cataratas del Niágara|Cataratas del Iguazú
+Geografía|3|¿Cuál es la capital de Bután?|Timbu|Katmandú|Daca|Malé
+
+# --- Ciencia ---
+Ciencia|1|¿Cuál es el planeta más cercano al Sol?|Mercurio|Venus|Marte|Tierra
+Ciencia|1|¿Cuál es la fórmula química del agua?|H₂O|CO₂|O₂|NaCl
+Ciencia|1|¿Cuál es el planeta más grande del sistema solar?|Júpiter|Saturno|Neptuno|Urano
+Ciencia|1|¿Qué órgano bombea la sangre?|Corazón|Pulmón|Hígado|Riñón
+Ciencia|1|¿A qué temperatura hierve el agua a nivel del mar?|100 °C|90 °C|120 °C|80 °C
+Ciencia|1|¿Qué gas absorben las plantas para la fotosíntesis?|Dióxido de carbono|Oxígeno|Nitrógeno|Hidrógeno
+Ciencia|1|¿A qué planeta se le llama «planeta rojo»?|Marte|Venus|Júpiter|Mercurio
+Ciencia|1|¿Qué fuerza nos mantiene sobre el suelo?|Gravedad|Magnetismo|Fricción|Inercia
+Ciencia|1|¿Qué científico formuló la teoría de la relatividad?|Albert Einstein|Isaac Newton|Galileo Galilei|Nikola Tesla
+Ciencia|1|¿Cuántos lados tiene un hexágono?|6|5|7|8
+Ciencia|1|¿Qué estrella está en el centro de nuestro sistema solar?|El Sol|Sirio|La Estrella Polar|Betelgeuse
+Ciencia|1|¿Cuál es el órgano más grande del cuerpo humano?|La piel|El hígado|El cerebro|El pulmón
+Ciencia|2|¿Cuál es el símbolo químico del oro?|Au|Ag|Or|Go
+Ciencia|2|¿Cuántos huesos suele tener una persona adulta?|206|186|226|306
+Ciencia|2|¿Qué gas es el más abundante en la atmósfera terrestre?|Nitrógeno|Oxígeno|Argón|Dióxido de carbono
+Ciencia|2|¿Quién propuso la evolución por selección natural en «El origen de las especies»?|Charles Darwin|Gregor Mendel|Louis Pasteur|Carl Linneo
+Ciencia|2|¿Qué científica ganó premios Nobel en Física y en Química?|Marie Curie|Rosalind Franklin|Lise Meitner|Ada Lovelace
+Ciencia|2|¿Dónde se produce la insulina?|Páncreas|Hígado|Riñón|Estómago
+Ciencia|2|¿Cuál es el número atómico del hidrógeno?|1|2|4|8
+Ciencia|2|¿Qué parte de la célula contiene la mayor parte del ADN?|Núcleo|Mitocondria|Ribosoma|Membrana
+Ciencia|2|¿Cuál es el hueso más largo del cuerpo?|Fémur|Tibia|Húmero|Peroné
+Ciencia|2|¿Qué descubrió Alexander Fleming en 1928?|La penicilina|La vacuna de la viruela|Los rayos X|La insulina
+Ciencia|2|¿Cuánto tarda aproximadamente la luz del Sol en llegar a la Tierra?|8 minutos|8 segundos|1 hora|1 día
+Ciencia|2|¿Cuál es el valor aproximado de pi?|3,1416|3,1614|2,7183|1,6180
+Ciencia|3|¿Cuál de estos metales es líquido a 20 °C?|Mercurio|Plomo|Estaño|Zinc
+Ciencia|3|¿Qué partícula fue confirmada en el CERN en 2012?|Bosón de Higgs|Neutrino|Gluon|Quark top
+Ciencia|3|¿Qué vitamina produce la piel con la luz solar?|Vitamina D|Vitamina C|Vitamina A|Vitamina K
+Ciencia|3|¿Cuál es el hueso más pequeño del cuerpo humano?|Estribo|Yunque|Martillo|Falange
+Ciencia|3|¿Cuál es el elemento de número atómico 6?|Carbono|Nitrógeno|Oxígeno|Boro
+Ciencia|3|¿En qué unidad se mide la resistencia eléctrica?|Ohmio|Voltio|Amperio|Vatio
+Ciencia|3|¿Cuál es la luna más grande del sistema solar?|Ganimedes|Titán|Europa|La Luna
+Ciencia|3|¿Cuál de estos números es primo?|97|91|87|93
+Ciencia|3|¿Cuántos cromosomas tiene normalmente una célula humana?|46|23|48|44
+Ciencia|3|¿Qué capa de la atmósfera contiene la mayor parte del ozono?|Estratosfera|Troposfera|Mesosfera|Termosfera
+
+# --- Arte y literatura ---
+Arte y literatura|1|¿Quién pintó la «Mona Lisa»?|Leonardo da Vinci|Miguel Ángel|Rafael|Botticelli
+Arte y literatura|1|¿Quién escribió «Don Quijote de la Mancha»?|Miguel de Cervantes|Lope de Vega|Francisco de Quevedo|Garcilaso de la Vega
+Arte y literatura|1|¿Quién escribió «Romeo y Julieta»?|William Shakespeare|Charles Dickens|Oscar Wilde|Jane Austen
+Arte y literatura|1|¿Qué pintor se cortó parte de una oreja?|Vincent van Gogh|Paul Gauguin|Claude Monet|Pablo Picasso
+Arte y literatura|1|¿Quién escribió la saga «Harry Potter»?|J. K. Rowling|J. R. R. Tolkien|Suzanne Collins|C. S. Lewis
+Arte y literatura|1|¿Qué pintora mexicana es famosa por sus autorretratos?|Frida Kahlo|Remedios Varo|Leonora Carrington|Tamara de Lempicka
+Arte y literatura|1|¿A qué muñeco de madera le crece la nariz al mentir?|Pinocho|Peter Pan|Gepetto|Gulliver
+Arte y literatura|1|¿En qué ciudad está el Museo del Louvre?|París|Londres|Roma|Madrid
+Arte y literatura|1|¿Quién escribió «El principito»?|Antoine de Saint-Exupéry|Julio Verne|Victor Hugo|Alejandro Dumas
+Arte y literatura|1|¿Qué detective vive en el 221B de Baker Street?|Sherlock Holmes|Hércules Poirot|Auguste Dupin|Philip Marlowe
+Arte y literatura|1|¿De qué es el zapato que pierde Cenicienta en el cuento de Perrault?|Cristal|Oro|Madera|Seda
+Arte y literatura|1|¿Qué se obtiene al mezclar azul y amarillo en pintura?|Verde|Naranja|Morado|Café
+Arte y literatura|2|¿Quién escribió «Cien años de soledad»?|Gabriel García Márquez|Mario Vargas Llosa|Julio Cortázar|Carlos Fuentes
+Arte y literatura|2|¿Quién pintó el «Guernica»?|Pablo Picasso|Salvador Dalí|Joan Miró|Francisco de Goya
+Arte y literatura|2|¿Quién escribió «Veinte poemas de amor y una canción desesperada»?|Pablo Neruda|Mario Benedetti|Vicente Huidobro|Octavio Paz
+Arte y literatura|2|¿Quién pintó el techo de la Capilla Sixtina?|Miguel Ángel|Rafael|Leonardo da Vinci|Caravaggio
+Arte y literatura|2|¿Quién escribió «1984»?|George Orwell|Aldous Huxley|Ray Bradbury|H. G. Wells
+Arte y literatura|2|¿Quién pintó relojes derretidos en «La persistencia de la memoria»?|Salvador Dalí|René Magritte|Joan Miró|Max Ernst
+Arte y literatura|2|¿Qué poeta chilena ganó el Nobel de Literatura en 1945?|Gabriela Mistral|Violeta Parra|Isabel Allende|María Luisa Bombal
+Arte y literatura|2|¿Quién escribió «La casa de los espíritus»?|Isabel Allende|Laura Esquivel|Marcela Serrano|Ángeles Mastretta
+Arte y literatura|2|¿Quién pintó «El grito»?|Edvard Munch|Gustav Klimt|Egon Schiele|Wassily Kandinsky
+Arte y literatura|2|¿Qué arquitecto diseñó la Sagrada Familia?|Antoni Gaudí|Santiago Calatrava|Le Corbusier|Rafael Moneo
+Arte y literatura|2|¿Quién escribió «Orgullo y prejuicio»?|Jane Austen|Emily Brontë|Virginia Woolf|Mary Shelley
+Arte y literatura|2|¿Quién escribió «La metamorfosis», donde Gregor Samsa despierta como insecto?|Franz Kafka|Hermann Hesse|Thomas Mann|Albert Camus
+Arte y literatura|3|¿Quién pintó «Las meninas»?|Diego Velázquez|Francisco de Goya|El Greco|Bartolomé Murillo
+Arte y literatura|3|¿Quién escribió «Rayuela»?|Julio Cortázar|Jorge Luis Borges|Ernesto Sabato|Adolfo Bioy Casares
+Arte y literatura|3|¿Quién pintó «La joven de la perla»?|Johannes Vermeer|Rembrandt|Frans Hals|Jan van Eyck
+Arte y literatura|3|¿Quién escribió «Crimen y castigo»?|Fiódor Dostoyevski|León Tolstói|Antón Chéjov|Nikolái Gógol
+Arte y literatura|3|¿En qué museo está «La noche estrellada» de Van Gogh?|MoMA de Nueva York|Museo Van Gogh de Ámsterdam|Museo de Orsay|National Gallery de Londres
+Arte y literatura|3|¿Quién esculpió «El pensador»?|Auguste Rodin|Donatello|Gian Lorenzo Bernini|Constantin Brâncuși
+Arte y literatura|3|¿Quién escribió «Pedro Páramo»?|Juan Rulfo|Octavio Paz|Carlos Fuentes|Juan José Arreola
+Arte y literatura|3|¿Quién guía a Dante por el infierno en la «Divina comedia»?|Virgilio|Homero|Ovidio|Beatriz
+Arte y literatura|3|¿Qué movimiento fundó André Breton con un manifiesto en 1924?|Surrealismo|Cubismo|Futurismo|Expresionismo
+Arte y literatura|3|¿Quién escribió «Poeta en Nueva York»?|Federico García Lorca|Rafael Alberti|Antonio Machado|Miguel Hernández
+
+# --- Comida ---
+Comida|1|¿De qué país es originario el sushi?|Japón|China|Corea del Sur|Tailandia
+Comida|1|¿Cuál es el ingrediente principal del guacamole?|Palta (aguacate)|Tomate|Pepino|Limón
+Comida|1|¿De qué se hace la marraqueta?|Harina de trigo|Harina de maíz|Harina de arroz|Papa
+Comida|1|¿De qué país es la pizza napolitana?|Italia|Grecia|Estados Unidos|Francia
+Comida|1|¿De qué fruta se hace el vino?|Uva|Manzana|Cereza|Ciruela
+Comida|1|¿Qué producto hacen las abejas que se come?|Miel|Mermelada|Manjar|Jarabe de arce
+Comida|1|¿De qué leguminosa se hace el hummus?|Garbanzo|Lenteja|Poroto negro|Arveja
+Comida|1|¿De qué se obtiene el chocolate?|Cacao|Café|Algarroba|Vainilla
+Comida|1|¿De qué país son típicos los tacos?|México|Perú|España|Cuba
+Comida|1|¿Qué fruta se seca para obtener pasas?|Uva|Ciruela|Higo|Damasco
+Comida|1|¿Con qué se hacen principalmente las papas fritas?|Papa|Yuca|Camote|Plátano
+Comida|1|¿Qué queso lleva una pizza margarita?|Mozzarella|Cheddar|Queso azul|Gouda
+Comida|2|¿Con qué jugo se «cocina» el pescado del ceviche peruano?|Limón|Naranja|Piña|Tomate
+Comida|2|¿Qué especia le da el color amarillo a la paella valenciana?|Azafrán|Comino|Canela|Pimentón
+Comida|2|¿Qué fruto seco se usa en el pesto genovés tradicional?|Piñones|Nueces|Almendras|Maní
+Comida|2|¿De qué país es originario el plato «kimchi»?|Corea|Japón|Vietnam|Filipinas
+Comida|2|¿Con qué se prepara el tofu?|Soya|Arroz|Trigo|Garbanzo
+Comida|2|¿Qué licor lleva un mojito?|Ron|Vodka|Gin|Tequila
+Comida|2|¿De qué planta se obtiene el tequila?|Agave|Caña de azúcar|Cebada|Maíz
+Comida|2|¿Cuál es el ingrediente principal del gazpacho andaluz?|Tomate|Zanahoria|Calabaza|Remolacha
+Comida|2|¿Qué queso lleva tradicionalmente una ensalada griega?|Feta|Brie|Parmesano|Manchego
+Comida|2|¿Qué postre italiano lleva café, mascarpone y bizcochos?|Tiramisú|Panna cotta|Cannoli|Gelato
+Comida|2|¿Qué carne lleva la receta tradicional del «osobuco»?|Vacuno|Cerdo|Cordero|Pollo
+Comida|2|¿Cómo se llama el pan plano típico de la India hecho en horno tandoor?|Naan|Pita|Focaccia|Arepa
+Comida|3|¿De qué flor se obtiene el azafrán?|Crocus|Orquídea|Jazmín|Lavanda
+Comida|3|¿Qué significa «al dente» en la pasta?|Cocida pero firme|Muy blanda|Recién hecha|Con poca sal
+Comida|3|¿Qué salsa madre se hace con yema de huevo y mantequilla clarificada?|Holandesa|Bechamel|Velouté|Española
+Comida|3|¿De qué animal es la leche del queso roquefort?|Oveja|Vaca|Cabra|Búfala
+Comida|3|¿Qué alga se usa para envolver los rollos de sushi?|Nori|Kombu|Wakame|Agar
+Comida|3|¿Qué país es el mayor productor mundial de café?|Brasil|Colombia|Vietnam|Etiopía
+Comida|3|¿De qué está hecho principalmente el caviar?|Huevas de esturión|Huevas de salmón|Huevos de codorniz|Perlas de alga
+Comida|3|¿Qué sabor básico aporta el glutamato?|Umami|Amargo|Ácido|Salado
+Comida|3|¿Qué plato francés es un guiso de verduras provenzal?|Ratatouille|Cassoulet|Bouillabaisse|Coq au vin
+Comida|3|¿Con qué escala se mide lo picante de un ají?|Scoville|Richter|Mohs|Beaufort
+
+# --- Tecnología ---
+Tecnología|1|¿Qué empresa creó el iPhone?|Apple|Samsung|Google|Nokia
+Tecnología|1|¿Qué significa «WWW»?|World Wide Web|World Web Wire|Wide World Wifi|Web World Wide
+Tecnología|1|¿Quién es cofundador de Microsoft?|Bill Gates|Steve Jobs|Mark Zuckerberg|Jeff Bezos
+Tecnología|1|¿Qué empresa desarrolla el sistema Android?|Google|Apple|Microsoft|Huawei
+Tecnología|1|¿Qué red social fundó Mark Zuckerberg?|Facebook|Twitter|Snapchat|TikTok
+Tecnología|1|¿Cómo se llama el fontanero más famoso de Nintendo?|Mario|Sonic|Link|Kirby
+Tecnología|1|¿Qué dispositivo se usa para mover el cursor en un computador?|Ratón|Impresora|Parlante|Cámara
+Tecnología|1|¿Qué tecla se usa normalmente para borrar hacia atrás?|Retroceso|Mayúsculas|Escape|Tabulador
+Tecnología|1|¿Qué símbolo llevan todas las direcciones de correo?|@|#|&|%
+Tecnología|1|¿Para qué sirve un GPS?|Saber la ubicación|Medir la temperatura|Sacar fotos|Cargar la batería
+Tecnología|1|¿Qué asistente de voz creó Amazon?|Alexa|Siri|Cortana|Bixby
+Tecnología|1|¿Qué juego consiste en encajar piezas de bloques que caen?|Tetris|Pac-Man|Pong|Snake
+Tecnología|2|¿Cuántos bits tiene un byte?|8|4|16|32
+Tecnología|2|¿Qué significa la sigla «PDF»?|Portable Document Format|Personal Data File|Printed Document File|Public Document Form
+Tecnología|2|¿En qué sistema numérico trabajan los computadores?|Binario|Decimal|Romano|Sexagesimal
+Tecnología|2|¿Qué componente es el «cerebro» del computador?|Procesador|Disco duro|Fuente de poder|Monitor
+Tecnología|2|¿De qué país es la empresa Samsung?|Corea del Sur|Japón|China|Taiwán
+Tecnología|2|¿Quién inventó la World Wide Web?|Tim Berners-Lee|Vint Cerf|Alan Turing|Linus Torvalds
+Tecnología|2|¿Qué empresa lanzó la consola PlayStation?|Sony|Sega|Nintendo|Microsoft
+Tecnología|2|¿Qué memoria se borra al apagar el computador?|RAM|ROM|Disco duro|SSD
+Tecnología|2|¿Qué animal es la mascota de Linux?|Pingüino|Zorro|Elefante|Camello
+Tecnología|2|¿Qué conector reemplazó al micro USB en la mayoría de los celulares?|USB-C|HDMI|VGA|Ethernet
+Tecnología|2|¿En qué año presentó Apple el primer iPhone?|2007|2005|2009|2010
+Tecnología|2|¿Qué videojuego de bloques creó Markus «Notch» Persson?|Minecraft|Roblox|Terraria|Fortnite
+Tecnología|3|¿De dónde viene el nombre «Bluetooth»?|De un rey vikingo|De una ballena azul|De un pirata|De una ciudad danesa
+Tecnología|3|¿Quién es considerada la primera programadora de la historia?|Ada Lovelace|Grace Hopper|Hedy Lamarr|Margaret Hamilton
+Tecnología|3|¿Qué máquina de cifrado alemana ayudó a descifrar Alan Turing?|Enigma|Colossus|Purple|ENIAC
+Tecnología|3|¿Cómo se llamó la red precursora de internet?|ARPANET|Ethernet|Usenet|Minitel
+Tecnología|3|¿Quién creó el núcleo de Linux?|Linus Torvalds|Richard Stallman|Dennis Ritchie|Ken Thompson
+Tecnología|3|¿Cuál es el número decimal del binario 1010?|10|8|12|5
+Tecnología|3|¿Qué puerto usa HTTPS por defecto?|443|80|22|21
+Tecnología|3|¿Qué lenguaje de programación creó Guido van Rossum?|Python|Java|Ruby|Perl
+Tecnología|3|¿Qué enunció Gordon Moore en su famosa ley?|La duplicación periódica de los transistores|La velocidad máxima de internet|El límite del tamaño de archivos|La duración de las baterías
+Tecnología|3|¿Cómo se llamó el primer satélite artificial?|Sputnik 1|Explorer 1|Vostok 1|Telstar 1
+
+# --- Animales ---
+Animales|1|¿Cuál es el animal más grande del mundo?|Ballena azul|Elefante africano|Tiburón ballena|Jirafa
+Animales|1|¿Cuál es el animal terrestre más rápido?|Guepardo|León|Caballo|Antílope
+Animales|1|¿Cuántas patas tiene una araña?|8|6|10|12
+Animales|1|¿Qué come principalmente el panda gigante?|Bambú|Pescado|Eucalipto|Frutas
+Animales|1|¿Cuál es el animal más alto del mundo?|Jirafa|Elefante|Avestruz|Camello
+Animales|1|¿En qué se convierte una oruga?|Mariposa|Escarabajo|Libélula|Abeja
+Animales|1|¿Qué animal es famoso por cambiar de color?|Camaleón|Iguana|Cocodrilo|Tortuga
+Animales|1|¿Qué ave no vuela y vive en la Antártica?|Pingüino|Avestruz|Kiwi|Albatros
+Animales|1|¿De qué país es típico el canguro?|Australia|Sudáfrica|India|Brasil
+Animales|1|¿Qué tipo de animal es el delfín?|Mamífero|Pez|Anfibio|Reptil
+Animales|1|¿Cómo se llama la cría de la vaca?|Ternero|Potro|Cordero|Cabrito
+Animales|1|¿Qué animal tiene trompa y colmillos de marfil?|Elefante|Rinoceronte|Hipopótamo|Tapir
+Animales|2|¿Cuántos corazones tiene un pulpo?|3|1|2|8
+Animales|2|¿Cuál es el único mamífero capaz de volar de verdad?|Murciélago|Ardilla voladora|Colugo|Petauro del azúcar
+Animales|2|¿Cuál es el ave más grande del mundo?|Avestruz|Cóndor andino|Emú|Albatros errante
+Animales|2|¿Qué mamífero pone huevos?|Ornitorrinco|Canguro|Murciélago|Armadillo
+Animales|2|¿Qué animal aparece en el escudo de Chile junto al cóndor?|Huemul|Puma|Guanaco|Zorro
+Animales|2|¿Qué come principalmente el koala?|Hojas de eucalipto|Bambú|Insectos|Pasto
+Animales|2|¿Cuál es el felino más grande del mundo?|Tigre|León|Jaguar|Leopardo
+Animales|2|¿En qué animal es el macho quien lleva las crías hasta que nacen?|Caballito de mar|Delfín|Foca|Pulpo
+Animales|2|¿Cuántas patas tiene un insecto?|6|8|4|10
+Animales|2|¿Qué animal emite el sonido llamado «rebuzno»?|Burro|Caballo|Cabra|Camello
+Animales|2|¿Dónde viven los lémures en estado salvaje?|Madagascar|Borneo|Australia|Costa Rica
+Animales|2|¿Cuál es el reptil más grande del mundo?|Cocodrilo de agua salada|Dragón de Komodo|Anaconda verde|Tortuga laúd
+Animales|3|¿Cuál es el animal más rápido del mundo cuando cae en picada?|Halcón peregrino|Águila real|Vencejo|Pez vela
+Animales|3|¿De qué color es la piel del oso polar bajo el pelaje?|Negra|Blanca|Rosada|Gris
+Animales|3|¿Cómo se llama un grupo de cerdos?|Piara|Jauría|Recua|Bandada
+Animales|3|¿Qué forma tienen las heces del wombat?|Cúbica|Esférica|Espiral|Triangular
+Animales|3|¿Qué animal puede sobrevivir un tiempo en el vacío del espacio?|Tardígrado|Cucaracha|Escorpión|Hormiga
+Animales|3|¿Cuál de estos ciervos es el más pequeño?|Pudú|Huemul|Corzo|Gamo
+Animales|3|¿Qué es el ajolote?|Un anfibio|Un pez|Un reptil|Un molusco
+Animales|3|¿Cuántas vértebras tiene normalmente el cuello de una jirafa?|7|14|21|28
+Animales|3|¿Qué animal tiene las huellas dactilares más parecidas a las humanas?|Koala|Mapache|Perezoso|Nutria
+Animales|3|¿Qué estudia un ornitólogo?|Las aves|Los insectos|Los peces|Los reptiles
