@@ -87,7 +87,9 @@
     entrenar() {
       if (!this.tarea) {
         if (!this.activo || this.buf.length < LOTE) return;
-        const d = this.buf; this.buf = []; let m = 0, s = 0;
+        // Con mucha gente llegan más experiencias de las que da tiempo a estudiar: se queda con las últimas,
+        // porque si no cada lección sería más larga que la anterior y aprendería de recuerdos viejos
+        const d = this.buf.slice(-LOTE); this.buf = []; let m = 0, s = 0;
         for (const t of d) m += t.ad; m /= d.length;
         for (const t of d) s += (t.ad - m) ** 2; s = Math.sqrt(s / d.length) + 1e-6;
         for (const t of d) t.ad = (t.ad - m) / s;

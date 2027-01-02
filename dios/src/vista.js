@@ -33,6 +33,7 @@ class Vista {
     this.cabeza = ins(Fig.cabeza(), T, { clearcoat: 0.15, roughness: 0.55 }); this.pelo = ins(Fig.flequillo(), T, { clearcoat: 0.2, roughness: 0.55 }); this.manga = ins(Fig.manga(), T * 2); this.mano = ins(Fig.mano(), T * 2, { clearcoat: 0.15, roughness: 0.55 }); this.pie = ins(Fig.pie(), T * 2);
     this.gestos = Object.fromEntries(['abierto', 'feliz', 'cerrado', 'enojo'].map(k => [k, ins(Fig.gesto(k), T, { ...mate })])); for (const k in this.gestos) this.gestos[k].castShadow = false;
     this.fruta = ins(new THREE.SphereGeometry(0.13, 12, 9).setAttribute('color', new THREE.BufferAttribute(new Float32Array(130 * 3).fill(1), 3)), T); this.corazon = ins(Fig.corazon(), T, { basico: true }); this.lobo = ins(Fig.lobo(), 60);
+    this.oficios = Object.fromEntries(Object.keys(G.OFICIOS).map(k => [k, ins(Fig.oficio(k), T, k === 'fe' ? { basico: true } : mate)]));
     // Aldea
     this.trigal = ins(Fig.trigal(), 400, mate); this.arbol = ins(Fig.arbol(), 90, mate); this.mineral = ins(Fig.mineral(), 90, mate); this.saco = ins(Fig.saco(), T + 90, mate);
     this.casas = G.TRIBUS.map((t, k) => [1, 2, 3].map(n => ins(Fig.casa(k, t.color, n), 70, { roughness: 0.55, clearcoat: 0.25 }))); this.ventanas = [1, 2, 3].map(n => ins(Fig.ventana(n), 140, { basico: true }));
@@ -134,7 +135,7 @@ class Vista {
   listo(o) { o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; }
   personas(al, T) {
     const m = this.m, piel = [0xffdcc2, 0xc98a5f, 0x8f5b3e, 0xf3c49c].map(c => C(c)), pel = [0x6b3d28, 0x2b1c1c, 0xe0a24f, 0xb5532e, 0x4b3a6a].map(c => C(c)), tr = G.TRIBUS.map(t => C(t.color)), mal = C(0xa9d48a), cana = C(0xeeeaf2), rosa = C(0xff6f91), oro = C(0xffc53d), k = 1 - Math.exp(-this.dt * 10), g = m.gente;
-    const nt = [0, 0], ng = { abierto: 0, feliz: 0, cerrado: 0, enojo: 0 }; let n = 0, nf = 0, nc = 0;
+    const no = {}; for (const o in this.oficios) no[o] = 0; const nt = [0, 0], ng = { abierto: 0, feliz: 0, cerrado: 0, enojo: 0 }; let n = 0, nf = 0, nc = 0;
     const pieza = (mesh, i, M0, x, y, z, rx, rz, c, e = 1) => { P.position.set(x, y, z); P.rotation.set(rx, 0, rz); P.scale.setScalar(e); P.updateMatrix(); Q.multiplyMatrices(M0, P.matrix); mesh.setMatrixAt(i, Q); mesh.setColorAt(i, c); };
     // Con cabezas tan grandes, los que están muy juntos se apartan un poco. Solo en la imagen.
     for (const a of g) { a.bx = a.px + (a.x - a.px) * al; a.by = a.py + (a.y - a.py) * al; a.sx = a.sx || 0; a.sy = a.sy || 0; a.ex = a.ey = 0; }
@@ -149,13 +150,14 @@ class Vista {
       const q = nt[a.t]++; pieza(this.cuerpo[a.t], q, R0, 0, 0, 0, 0, 0, luz);
       P.position.set(0, 1.06, 0.02 + inc * 0.25); P.rotation.set(inc, 0, mov ? -w * 0.05 : come ? Math.sin(T * 9 + a.id) * 0.04 : des ? 0.12 : 0); P.scale.setScalar(1); P.updateMatrix(); Cab.multiplyMatrices(R0, P.matrix);
       pieza(this.capucha[a.t], q, Cab, 0, 0, 0, 0, 0, luz); pieza(this.cabeza, n, Cab, 0, 0, 0, 0, 0, cara); pieza(this.pelo, n, Cab, 0, 0, 0, 0, 0, pelo);
+      if (a.oficio) pieza(this.oficios[a.oficio], no[a.oficio]++, Cab, 0, a.oficio === 'fe' ? Math.sin(T * 2 + a.id) * 0.03 : 0, 0, 0, 0, tinte.set(0xffffff));
       const ges = rez || des || a.mal ? 'cerrado' : ata ? 'enojo' : come || don || am || (a.edad < 250 && !(a.id % 3)) ? 'feliz' : 'abierto'; pieza(this.gestos[ges], ng[ges]++, Cab, 0, 0, 0, 0, 0, tinte.set(0xffffff));
       const b = rez ? [-1, -1, -0.34] : ata ? [-1.7 + Math.sin(T * 18 + a.id) * 0.9, 0.3, 0.3] : come ? [-1.45, -1.45, -0.45] : don || am ? [-1.4, -1.4, -0.06] : c === A.PLANTAR || c >= A.RECOLECTAR && c < A.INTERCAMBIAR ? [-0.9 + Math.sin(T * 10) * 0.3, -0.9 - Math.sin(T * 10) * 0.3, 0.1] : [-w * 0.8, w * 0.8, 0.42];
       for (let i = 0; i < 2; i++) { const s = i ? -1 : 1; pieza(this.manga, n * 2 + i, R0, s * 0.19, 0.56, 0.02, b[i], s * b[2], ropa); pieza(this.mano, n * 2 + i, R0, s * 0.19, 0.56, 0.02, b[i], s * b[2], cara); pieza(this.pie, n * 2 + i, R0, s * 0.13, 0.1 + a.sen * 0.07, a.sen * 0.24 + s * w * 0.15, a.sen * 1.4, 0, ropa); }
       const nb = m.sumaBolsa(a.bolsa); if (nb) pieza(this.saco, this.ns++, R0, 0, 0.32, -0.36, 0.1, 0, tinte.set(0xffffff), 0.85 + nb * 0.06);
       if (come || don) pieza(this.fruta, nf++, R0, 0, 0.64, 0.48 + (don ? 0.06 : 0), 0, 0, c === A.DORADO ? oro : rosa); if (am || c === A.COMPARTIR) pieza(this.corazon, nc++, R0, 0.1, 2 + Math.sin(T * 5 + a.id) * 0.08, 0, 0, Math.sin(T * 3) * 0.2, rosa, 1.5); n++;
     }
-    const pon = (o, c) => { o.count = c; this.listo(o); }; for (let t = 0; t < 2; t++) { pon(this.capucha[t], nt[t]); pon(this.cuerpo[t], nt[t]); } for (const o of [this.cabeza, this.pelo]) pon(o, n); for (const o of [this.manga, this.mano, this.pie]) pon(o, n * 2); for (const k in ng) pon(this.gestos[k], ng[k]); pon(this.fruta, nf); pon(this.saco, this.ns); pon(this.corazon, nc);
+    const pon = (o, c) => { o.count = c; this.listo(o); }; for (let t = 0; t < 2; t++) { pon(this.capucha[t], nt[t]); pon(this.cuerpo[t], nt[t]); } for (const o of [this.cabeza, this.pelo]) pon(o, n); for (const o of [this.manga, this.mano, this.pie]) pon(o, n * 2); for (const k in ng) pon(this.gestos[k], ng[k]); for (const o in no) pon(this.oficios[o], no[o]); pon(this.fruta, nf); pon(this.saco, this.ns); pon(this.corazon, nc);
   }
 }
 Vista.MOUSE = THREE.MOUSE; G.Vista = Vista;

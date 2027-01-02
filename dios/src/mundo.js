@@ -1,7 +1,7 @@
 // Simulación de la isla. No sabe nada de gráficos: también corre en Node.
 (function (G) {
   'use strict';
-  const N = 72, DIA = 300, OBS = 66, GLOB = 6, TOPE = 60, RT = 6;
+  const N = 72, DIA = 300, OBS = 74, GLOB = 6, TOPE = 60, RT = 6;
   const FE_MIN = 0.5; // nadie deja de creer: la fe puede crecer, pero nunca baja de aquí
   const A = { DESCANSAR: 8, COMER: 9, DORADO: 10, ATACAR: 11, TRAICION: 12, COMPARTIR: 13, PLANTAR: 14, REZAR: 15, AMAR: 16, RECOLECTAR: 17, COSECHAR: 18, CONSTRUIR: 19, INTERCAMBIAR: 20, ROBAR: 21 }, NACC = 22;
   const DIR = [...Array(8)].map((_, i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]);
@@ -79,7 +79,7 @@
         id: this.ids++, t, x, y, px: x, py: y, e: p ? 0.5 : 0.75, hp: 1, edad: inicial ? 250 + r() * 500 | 0 : 0, fe: 0.5, g,
         gen: p ? Math.max(p.gen, (q || p).gen) + 1 : 1, nom: '', cria: false, mal: 0, act: 8, espera: 0, rumbo: r() * 6.28, r: 0, tr: [], hijos: 0, mx: 0, my: 0, o: null, mask: 0, nAl: 0, nRi: 0, dT: 0, pr: null,
       };
-      this.alma(a); if (p) { a.cria = true; a.nom = 'Cría de ' + p.nom; if (p.casa) a.casa = p.casa; } else { a.edad = Math.max(a.edad, inicial ? 250 : 0); this.nombrar(a); }
+      this.alma(a); if (p) { a.cria = true; a.nom = 'Cría de ' + p.nom; this.heredar(a, p); if (p.casa) a.casa = p.casa; } else { a.edad = Math.max(a.edad, inicial ? 250 : 0); this.nombrar(a); }
       this.gente.push(a); if (this.pob) this.pob[t]++; this.cuenta[t].gen = Math.max(this.cuenta[t].gen, a.gen); return a;
     }
     morir(a, causa) {
@@ -109,9 +109,10 @@
       const al2 = al && da < 3.5;
       if (c && dc < 2.6) { o[11] = 1; if (a.e < 0.97) m |= 1 << A.COMER; }
       if (d && dd < 4) { o[15] = 1; m |= 1 << A.DORADO; }
-      if (al2) { o[19] = 1; if (!a.cria) m |= 1 << A.TRAICION; if (a.e > 0.3 && al.e < 0.85) m |= 1 << A.COMPARTIR; }
+      if (al2) { o[19] = 1; if (!a.cria && !al.cria) m |= 1 << A.TRAICION; if (a.e > 0.3 && al.e < 0.85) m |= 1 << A.COMPARTIR; }
       if (al) o[20] = al.e * 2 - 1;
-      a.objRival = false; const rv = ri && dr < 3.5, lb = lo && dl < 3.5;
+      a.objRival = false; const rv = ri && !ri.cria && dr < 3.5, // nadie ataca a las crías
+        lb = lo && dl < 3.5;
       if (rv || lb) { o[24] = 1; if (!a.cria) m |= 1 << A.ATACAR; a.objRival = rv && (!lb || dr < dl); }
       if (ri) o[25] = ri.hp;
       o[32] = +(dT < RT); o[33] = Math.min(1, nA / 6); o[34] = Math.min(1, nR / 6);
@@ -173,8 +174,8 @@
       if (k === A.COMER) { if ((!a.c || a.c.f < 0.1 || d(a.c, a) > 2.7) && this.comerBolsa(a)) return; return comer(a.c, 0.38); }
       if (k === A.DORADO) { comer(a.d, 2); a.r += 0.4; a.hp = 1; this.fx.push({ k: 'oro', x: a.x, y: a.y }); this.hito('oro' + a.t, `${a.nom} prueba el fruto dorado. ${TRIBUS[a.t].nombre} conoce la tentación.`, a.t); return; }
       if (k === A.ATACAR || k === A.TRAICION) {
-        const b = k === A.ATACAR ? a.obj : a.al; if (!b || b.muerto) { a.hizo = false; return; }
-        mira(b); a.e -= 0.015; const lobo = b.lobo, D = (lobo ? 0.3 : 0.1) * a.g.fuerza; b.hp -= D; this.fx.push({ k: 'golpe', x: b.x, y: b.y });
+        const b = k === A.ATACAR ? a.obj : a.al; if (!b || b.muerto || b.cria) { a.hizo = false; return; }
+        mira(b); a.e -= 0.015; const lobo = b.lobo, D = (lobo ? a.oficio === 'guardia' ? 0.6 : 0.3 : 0.1) * a.g.fuerza; b.hp -= D; this.fx.push({ k: 'golpe', x: b.x, y: b.y });
         if (!lobo) {
           b.r -= D * 1.5; this.obrar(a, 'pelear'); const rob = k === A.TRAICION ? 0 : Math.min(0.025, b.e, 1 - a.e); b.e -= rob; a.e += rob; a.r += rob * 2.5;
           if (k === A.TRAICION) this.hito('tr' + a.t, `Primera traición en ${TRIBUS[a.t].nombre}: ${a.nom} golpea a ${b.nom}.`, a.t); else this.hito('at' + a.t, `${a.nom} levanta la mano contra ${TRIBUS[b.t].nombre}.`, a.t);
@@ -182,9 +183,10 @@
         } else if (b.hp <= 0) { b.muerto = true; a.r += 1; this.escribir(`${a.nom} abate a un lobo.`, a.t); }
         return;
       }
-      if (k === A.COMPARTIR) { const b = a.al; if (!b || b.muerto) { a.hizo = false; return; } mira(b); const g = Math.min(0.12, 1 - b.e); a.e -= g; b.e += g; b.r += g * 2.5; this.obrar(a, 'compartir'); if (this.rnd() < (a.t === b.t ? 0.012 : 0.15)) this.contar('don', `{0} le dio de comer a {1}${a.t === b.t ? '' : ', que es de la otra tribu'}.`, [a, b]); this.fx.push({ k: 'don', x: a.x, y: a.y }); this.hito('co' + a.t, `${a.nom} comparte su comida con ${b.nom}.`, a.t); return; }
+      if (k === A.COMPARTIR) { const b = a.al; if (!b || b.muerto) { a.hizo = false; return; } mira(b); // Vale lo que alivia menos lo que cuesta: pasarse la misma comida de mano en mano suma cero
+        const g = Math.min(0.12, 1 - b.e), U = e => e * (2 - e), S = U(b.e + g) - U(b.e) - U(a.e) + U(a.e - g); a.e -= g; b.e += g; a.r += S * 2; b.r += S * 2; if (a.oficio === 'cuidados' && b.hp < 1) { b.hp = Math.min(1, b.hp + 0.12); a.r += 0.1; } this.obrar(a, 'compartir'); if (this.rnd() < (a.t === b.t ? 0.012 : 0.15)) this.contar('don', `{0} le dio de comer a {1}${a.t === b.t ? '' : ', que es de la otra tribu'}.`, [a, b]); this.fx.push({ k: 'don', x: a.x, y: a.y }); this.hito('co' + a.t, `${a.nom} comparte su comida con ${b.nom}.`, a.t); return; }
       if (k === A.PLANTAR) { if (this.planta(a.x, a.y, 1.3)) { a.hizo = false; return; } a.e -= 0.05; this.obrar(a, 'sembrar'); this.plantas.push({ x: a.x, y: a.y, f: 0, o: 0, v: 2500, t: a.t }); this.hito('pl' + a.t, `${a.nom} entierra una semilla. Empieza la agricultura de ${TRIBUS[a.t].nombre}.`, a.t); return; }
-      if (k === A.REZAR) { if (this.rnd() < 0.1) this.obrar(a, 'rezar'); a.fe = Math.min(1, a.fe + (a.dT < RT ? 0.04 : 0.02)); this.poder = Math.min(100, this.poder + (a.dT < RT ? 0.03 : 0.015)); mira(this.totem[a.t]); return; }
+      if (k === A.REZAR) { if (this.rnd() < 0.1) this.obrar(a, 'rezar'); a.fe = Math.min(1, a.fe + (a.dT < RT ? 0.04 : 0.02)); this.poder = Math.min(100, this.poder + (a.dT < RT ? 0.03 : 0.015) * (a.oficio === 'fe' ? 2 : 1)); if (a.oficio === 'fe' && a.al && d(a.al, a) < 16) a.al.fe = Math.min(1, a.al.fe + 0.02); mira(this.totem[a.t]); return; }
       if (k === A.AMAR) {
         const b = a.al; if (!b || b.muerto || b.e < 0.3) { a.hizo = false; return; } mira(b); a.e -= 0.25; b.e -= 0.12; a.espera = 220; a.r += 1.2; b.r += 0.6; a.hijos++; b.hijos++;
         const h = this.nacer(a.t, a, b); this.contar('hijo', '{0} y {1} tuvieron una cría.', [a, b]); this.cuenta[a.t].nac++; this.fx.push({ k: 'vida', x: h.x, y: h.y }); if (h.gen % 5 === 0) this.hito('g' + a.t + h.gen, `Nace la cría de ${a.nom}, generación ${h.gen} de ${TRIBUS[a.t].nombre}.`, a.t);
@@ -274,7 +276,7 @@
       } this.terr++;
     }
     guardar() {
-      const lim = a => ({ id: a.id, t: a.t, x: a.x, y: a.y, e: a.e, hp: a.hp, edad: a.edad, fe: a.fe, g: a.g, gen: a.gen, nom: a.nom, mal: a.mal, espera: a.espera, hijos: a.hijos, cria: a.cria, bolsa: a.bolsa, vida: a.vida, obra: a.obra, socios: a.socios, casa: a.casa, compra: a.compra, apodo: a.apodo });
+      const lim = a => ({ id: a.id, t: a.t, x: a.x, y: a.y, e: a.e, hp: a.hp, edad: a.edad, fe: a.fe, g: a.g, gen: a.gen, nom: a.nom, mal: a.mal, espera: a.espera, hijos: a.hijos, cria: a.cria, bolsa: a.bolsa, vida: a.vida, obra: a.obra, socios: a.socios, casa: a.casa, compra: a.compra, apodo: a.apodo, oficio: a.oficio, prac: a.prac, maestro: a.maestro });
       return { v: 2, nodos: this.nodos, casas: this.casas, suelto: this.suelto, historias: this.historias, difuntos: this.difuntos, epoca: this.epoca, lengua: this.lengua, sem: this.sem, tick: this.tick, ids: this.ids, h: Array.from(this.h, z => +z.toFixed(2)), gente: this.gente.map(lim), plantas: this.plantas, lobos: this.lobos, mand: this.mand, cronica: this.cronica, hist: this.hist, hitos: this.hitos, cuenta: this.cuenta, prev: this.prev, poder: this.poder, infinito: this.infinito, arca: this.arca, cer: this.cer.map(c => c.guardar()) };
     }
     static cargar(o) {

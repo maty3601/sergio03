@@ -63,6 +63,19 @@ export const hierba = () => une([-1, 0, 1].map(j => z(cono(0.04, 0.26, 5), 0xfff
 export const nube = () => une([[0, 0, 1], [1.1, -0.2, 0.75], [-1.1, -0.2, 0.8], [0.4, 0.5, 0.7]].map(a => z(bola(a[2], 12), 0xffffff, [a[0], a[1], 0])));
 export const corazon = () => une([lados(s => z(bola(0.1, 10), 0xffffff, [s * 0.075, 0.04, 0], [1, 1, 0.6])), z(cono(0.155, 0.24), 0xffffff, [0, -0.1, 0], [1, 1, 0.5], [PI, 0, 0])]);
 export const piedra = () => z(bola(0.5, 9), 0xffffff, [0, 0, 0], [1, 0.75, 0.9]);
+// ---- Oficios: van sobre la capucha (o la cara), en el sistema de la cabeza
+export function oficio(k) {
+  const a = [0, 0, 0], L = [];
+  if (k === 'cultivo') L.push(z(new THREE.CylinderGeometry(0.66, 0.74, 0.05, 24), 0xf3d68c), z(new THREE.SphereGeometry(0.4, 18, 8, 0, 2 * PI, 0, PI / 2), 0xf3d68c, [0, 0.01, 0], [1, 0.85, 1]), z(new THREE.TorusGeometry(0.4, 0.045, 6, 22).rotateX(PI / 2), 0xe5566f, [0, 0.06, 0]));
+  if (k === 'construccion') L.push(z(new THREE.SphereGeometry(0.5, 20, 9, 0, 2 * PI, 0, PI / 2), 0xffd23f, [0, -0.08, 0], [1, 0.84, 1]), z(new THREE.CylinderGeometry(0.54, 0.56, 0.05, 22), 0xffd23f, [0, -0.07, 0.05]), z(caps(0.07, 0.42).rotateX(PI / 2), 0xfff3c4, [0, 0.32, 0], [1.1, 0.7, 1]));
+  if (k === 'guardia') L.push(z(new THREE.SphereGeometry(0.5, 20, 9, 0, 2 * PI, 0, PI / 2), 0xc9cfdd, [0, -0.08, 0], [1, 0.82, 1]), z(new THREE.TorusGeometry(0.5, 0.05, 6, 24).rotateX(PI / 2), 0x8f97ad, [0, -0.07, 0]), [-0.28, -0.1, 0.1, 0.28].map(q => z(bola(0.13, 9), 0xe8415d, [0, 0.42 - q * q * 1.2, q], [0.6, 1.3, 1])));
+  if (k === 'comercio') L.push(z(new THREE.CylinderGeometry(0.3, 0.38, 0.42, 20), 0x7b4bc4, [0, 0.16, 0]), z(new THREE.CylinderGeometry(0.4, 0.4, 0.08, 20), 0x5d35a0, [0, -0.03, 0]), z(new THREE.CylinderGeometry(0.13, 0.13, 0.05, 16).rotateX(PI / 2), 0xffcf4a, [0, 0.16, 0.36]));
+  if (k === 'recoleccion') L.push(z(new THREE.CylinderGeometry(0.42, 0.53, 0.15, 24, 1, true), 0x3fae6a, [0, -0.06, 0]), lados(s => z(bola(0.13, 9), 0x66cf80, [0.1 + s * 0.09, 0.14, 0.42], [0.55, 1.35, 0.35], [-0.2, 0, -s * 0.55])));
+  if (k === 'cuidados') for (let i = 0; i < 9; i++) { const q = i * 2 * PI / 9; L.push(z(bola(0.115, 9), [0xffffff, 0xff9fc2, 0xffe07a][i % 3], [Math.sin(q) * 0.48, -0.03, Math.cos(q) * 0.48]), z(bola(0.05, 6), 0xffb52e, [Math.sin(q) * 0.58, 0, Math.cos(q) * 0.58])); }
+  if (k === 'fe') L.push(z(new THREE.TorusGeometry(0.36, 0.055, 8, 28).rotateX(PI / 2), 0xffd95a, [0, 0.52, 0.08]));
+  if (k === 'robo') return une([lados(s => cara(s * 0.4, -0.08, bola(0.155, 14), 0x5b4b80, [1.3, 0.95, 0.1], R * 1.0)), cara(0, -0.08, bola(0.1, 10), 0x5b4b80, [1.3, 0.6, 0.12], R * 1.005)]);
+  return une(L).rotateX(-0.12).translate(0, 0.44, -0.07);
+}
 // ---- Aldea
 const ojitos = (x, y, w, k = 1) => lados(s => [z(bola(0.05 * k, 7), NEGRO, [x + s * 0.14 * k, y, w], [1, 1.25, 0.5]), z(bola(0.055 * k, 7), RUBOR, [x + s * 0.27 * k, y - 0.09 * k, w - 0.04 * k], [1.1, 0.65, 0.4])]);
 export const trigal = () => une([[-0.22, -0.12, 0.1], [0.05, 0.14, 0], [0.25, -0.1, -0.12], [-0.05, -0.2, 0.05]].map(a => [z(new THREE.CylinderGeometry(0.022, 0.03, 0.7, 5), 0x9fd06a, [a[0], 0.35, a[1]], [1, 1, 1], [0, 0, a[2]]), z(bola(0.085, 7), 0xffffff, [a[0] - a[2] * 0.4, 0.78, a[1]], [0.9, 1.9, 0.9], [0, 0, a[2]]), z(cono(0.05, 0.34, 4), 0x8cc65c, [a[0] + 0.07, 0.22, a[1]], [1, 1, 0.4], [0, 0, -0.5])]));
