@@ -8,15 +8,15 @@ const LW = 32, LH = 32;
 
 const LEVEL = (() => {
   const S = {};
-  const bossOf = f => f < 1 ? null : f <= 10 ? BOSS[f] : f % 5 === 0 ? ['enterrador', 'abadesa', 'primero'][(f / 5) % 3] : null;
+  const bossOf = f => f < 1 ? null : f <= 10 ? (JEFES[f] ? pick(JEFES[f]) : null) : f % 5 === 0 ? pick([JEFES[3], JEFES[6], ['primero']][(f / 5) % 3]) : null;
   S.bossOf = bossOf;
-  S.themeOf = f => THEMES[f < 1 ? 0 : f <= 10 ? (f - 1) >> 1 : (f - 11) % 5];
+  S.themeOf = (f, set = THEMES) => set[f < 1 ? 0 : f <= 10 ? (f - 1) >> 1 : ((f - 11) >> 1) % 5];      // dos pisos seguidos comparten ambiente
 
-  S.make = floor => {
-    for (;;) { const L = build(floor); if (L) return L; }
+  S.make = (floor, o = {}) => {
+    for (;;) { const L = build(floor, o.themes, o.mod || {}); if (L) return L; }
   };
-  function build(floor) {
-    const L = { floor, th: S.themeOf(floor), t: new Uint8Array(LW * LH).fill(1), wet: new Uint8Array(LW * LH), rooms: [], props: [], items: [], foes: [], holes: [], cols: [], boss: bossOf(floor) }, prac = floor === 0, arena = L.boss || prac;   // piso 0 = sala de práctica
+  function build(floor, themes, mod) {
+    const L = { floor, th: S.themeOf(floor, themes), t: new Uint8Array(LW * LH).fill(1), wet: new Uint8Array(LW * LH), rooms: [], props: [], items: [], foes: [], holes: [], cols: [], boss: bossOf(floor) }, prac = floor === 0, arena = L.boss || prac;   // piso 0 = sala de práctica
     const carve = (x, y, w, h) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) L.t[j * LW + i] = 0; };
     if (arena) {
       L.rooms.push({ x: 13, y: 24, w: 5, h: 4 }, { x: 9, y: 7, w: 13, h: 11 }); carve(13, 24, 5, 4); carve(15, 17, 2, 8); carve(9, 7, 13, 11);
@@ -57,21 +57,33 @@ const LEVEL = (() => {
       for (let j = 0; j < n; j++) {
         const k = pick(L.th.props), sol = L.th.solid.includes(k);
         const p = spot(r, sol ? (x, y) => { for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) if (!inRoom.has(K(x + a, y + b)) || at(x + a, y + b)) return false; return true; } : (x, y) => byWall(x, y) && inRoom.has(K(x, y)));
-        if (!p) continue; const o = { k, ...p, solid: sol, f: Math.random() * 9 }; if (k === 'cirios' || k === 'corazon') o.glow = L.th.glow || [1, .6, .25]; L.props.push(o); if (sol) L.cols.push(o);
+        if (!p) continue; const o = { k, ...p, solid: sol, f: Math.random() * 9 }; if (BRILLO[k]) o.glow = L.th.glow || [1, .6, .25]; L.props.push(o); if (sol) L.cols.push(o);
       }
     });
     const others = L.rooms.filter(r => r !== r0), val = 1 + (floor - 1) * .28;
     if (prac) { finish(); return L; }
-    // altares y sepulcros
-    if (!L.boss) for (const [k, q] of [['altar', floor > 1 ? .45 : 0], ['sepulcro', .65]]) if (Math.random() < q) { const p = spot(pick(others), byWall); if (p) L.props.push({ k, ...p, use: k, f: 0 }); }
+    // altares, sepulcros y un encuentro
+    if (!L.boss) {
+      for (const [k, q] of [['altar', floor > 1 ? .38 : 0], ['sepulcro', .5]]) if (Math.random() < q) { const p = spot(pick(others), byWall); if (p) L.props.push({ k, ...p, use: k, f: 0 }); }
+      const e = mod.force || (Math.random() < (floor > 1 ? .75 : .4) ? pick(ENCUENTROS) : null), p = e && (spot(pick(others), (x, y) => at(x, y - 1) && !at(x - 1, y) && !at(x + 1, y)) || spot(pick(others), byWall)); if (p) L.props.push({ k: e, ...p, use: e, f: 0, lc: { pozo: [.3, .8, 1.1], atril: [.8, .45, 1.1], espejo: [.5, .75, 1.1], tahur: [.5, 1, .6] }[e] });
+    }
     // cabos de vela, mejor en rincones
-    for (let i = 0; i < (L.boss ? 2 : 3 + (floor > 4 ? 1 : 0)); i++) { const p = spot(L.boss ? L.rooms[i] : others[i % others.length], corner) || spot(pick(others)); if (p) L.items.push({ k: 'cabo', ...p }); }
+    for (let i = 0; i < (L.boss ? 2 : 3 + (floor > 4 ? 1 : 0) + (mod.cabos || 0)); i++) { const p = spot(L.boss ? L.rooms[i] : others[i % others.length], corner) || spot(pick(others)); if (p) L.items.push({ k: 'cabo', ...p }); }
     if (!L.boss) {
       for (let i = 0; i < 4; i++) { const p = spot(pick(L.rooms)); if (p) for (let j = 0; j < 3; j++) L.items.push({ k: 'moneda', x: p.x + (j - 1) * 5, y: p.y + (j & 1) * 3 - 2, v: Math.round(rnd(2, 4) * val), f: j }); }
-      for (let i = 0; i < 2; i++) { const p = spot(others[others.length - 1 - i], byWall) || spot(pick(others)); if (p) L.items.push({ k: 'cofre', ...p, v: Math.round(rnd(14, 22) * val) }); }
-      const pool = POOLS[floor <= 10 ? floor : 7 + floor % 3], n = Math.min(12, 3 + Math.round(floor * .75));
-      for (let i = 0; i < n; i++) { const k = pick(pool), r = pick(others), p = spot(r, k === 'mimico' ? byWall : null); if (!p) continue; if (k === 'craneo') { if (L.foes.some(f => f.k === k)) continue; for (let j = 0; j < 3; j++) L.foes.push({ k, x: p.x + (j - 1) * 8, y: p.y + (j & 1) * 5 - 2, grp: i }); } else L.foes.push({ k, ...p }); }
+      for (let i = 0; i < 2 + (mod.chests || 0); i++) { const p = spot(others[(others.length * 2 - 1 - i) % others.length], byWall) || spot(pick(others)); if (p) L.items.push({ k: 'cofre', ...p, v: Math.round(rnd(14, 22) * val) }); }
+      if (Math.random() < .32) { const p = spot(pick(others)); if (p) L.items.push({ k: 'pergamino', ...p }); }
+      if (floor > 4 && Math.random() < .28) { const p = spot(pick(others), corner) || spot(pick(others)); if (p) L.items.push({ k: 'reliquia', ...p, v: Math.round(38 * val) }); }
+      // pinchos en los pasos entre salas
+      L.traps = []; const nt = mod.traps || (floor > 3 && Math.random() < .35 ? 4 : 0); for (let i = 0, n = 0; i < 300 && n < nt; i++) { const x = rint(2, LW - 3), y = rint(3, LH - 3); if (at(x, y) || used.has(K(x, y)) || Math.hypot(ctr(x, y).x - L.start.x, ctr(x, y).y - L.start.y) < 50) continue; used.add(K(x, y)); L.traps.push({ ...ctr(x, y), t: rnd(0, 3) }); n++; }
+      // enemigos: un reparto de tres o cuatro tipos distinto en cada visita
+      const cand = REPARTO[floor <= 10 ? floor : 7 + floor % 3], pool = [...new Set([...cand].sort(() => Math.random() - .5))].slice(0, floor < 3 ? 3 : 4), n = Math.min(12, Math.round((3 + floor * .75) * (mod.foes || 1))), have = {};
+      const add = (k, p, o) => { if (k === 'craneo') for (let j = 0; j < 3; j++) L.foes.push({ k, x: p.x + (j - 1) * 8, y: p.y + (j & 1) * 5 - 2, grp: o.grp }); else if (k === 'rata') for (let j = 0; j < 3; j++) L.foes.push({ k, x: p.x + (j - 1) * 4, y: p.y + (j & 1) * 4 - 2, grp: o.grp }); else L.foes.push({ k, ...p, ...o }); };
+      for (let i = 0; i < n; i++) { const k = pick(pool.filter(k => (have[k] || 0) < (TOPE[k] || 99)).concat(pool.every(k => TOPE[k]) ? ['muerto'] : [])), p = spot(pick(others), k === 'mimico' || k === 'gargola' ? byWall : null); if (!p) continue; have[k] = (have[k] || 0) + 1; add(k, p, { grp: i }); }
+      for (let i = 0; i < (mod.rats || 0); i++) { const p = spot(pick(others)); if (p) add('rata', p, { grp: 50 + i }); }
       const s = spot(end); if (s) L.foes.push({ k: 'acechador', ...s });
+      // rarezas
+      const ok = L.foes.filter(f => !['acechador', 'rata', 'craneo', 'recaudador', 'sanguijuela', 'mimico', 'verdugo'].includes(f.k)).sort(() => Math.random() - .5); for (let i = 0, m = (mod.elite || 0) + (floor > 2 && Math.random() < .5 ? 1 : 0); i < m && ok[i]; i++) ok[i].el = pick(Object.keys(RAROS));
     } else { const p = ctr(15, 11); L.foes.push({ k: L.boss, x: p.x, y: p.y }); }
     finish(); return L;
     function finish() {
@@ -88,6 +100,7 @@ const LEVEL = (() => {
     return D;
   };
   function paint(L) {
+    if (GFX.px) { const q = SUELO(L); L.px = q.px; L.pw = q.w; L.ph = q.h; return; }
     const w = LW * TC, h = LH * TR, px = new Uint8Array(w * h * 4), th = L.th, fl = th.floor.map(hex), wall = hex(th.wall), top = hex(th.top), wc = th.wcol ? hex(th.wcol) : null;
     const put = (x, y, c, code, k = 1) => { const o = (y * w + x) * 4; px[o] = Math.min(255, c[0] * k); px[o + 1] = Math.min(255, c[1] * k); px[o + 2] = Math.min(255, c[2] * k); px[o + 3] = code; };
     const g = s => s.charCodeAt(0) - 31, T = (x, y) => x < 0 || y < 0 || x >= LW || y >= LH ? 1 : L.t[y * LW + x];
@@ -112,12 +125,12 @@ const LEVEL = (() => {
         }
       }
       if (!wallT && !L.wet[ty * LW + tx] && Math.random() < .3) {      // grietas, hierba, restos
-        const grass = th === THEMES[0], str = pick(grass ? ['\\|/', 'vVv', '\\|//', 'wvw', '*'] : ['_/\\_', '~-.', 'x', '-=o', '.:.', '\\_', '%']), sx = tx * TC + rint(1, 8), sy = ty * TR + rint(1, 6);
+        const grass = th === THEMES[0] || th.grass, str = pick(grass ? ['\\|/', 'vVv', '\\|//', 'wvw', '*'] : ['_/\\_', '~-.', 'x', '-=o', '.:.', '\\_', '%']), sx = tx * TC + rint(1, 8), sy = ty * TR + rint(1, 6);
         [...str].forEach((s, i) => put(sx + i, sy, grass ? [110, 170, 80] : th.floor.map(hex)[0], g(s), grass ? .9 : 1.45));
       }
     }
-    L.px = px;
+    L.px = px; L.pw = w; L.ph = h;
   }
-  S.load = L => { GFX.setLevel(LW * TC, LH * TR, L.px); GFX.setMap(LW, LH, L.map); };
+  S.load = L => { GFX.setLevel(L.pw, L.ph, L.px); GFX.setMap(LW, LH, L.map); };
   return S;
 })();

@@ -64,13 +64,6 @@ const THEMES = [
   { n: 'Osario inundado', mote: ['.', [.3, .8, .75], 4, 6], floor: ['#5f7a78', '#527070', '#6e8682'], wall: '#7fa29a', top: '#28423f', amb: [.03, .075, .085], fog: [[.6, 1, 1], .7], water: .5, wcol: '#2f7f8c', face: ['_(__)_(__)', '__|____|__', '(o)_(o)_(o', '|____|____', '__|____|__', '~-~~-~-~~-'], props: ['huesos', 'columna', 'columna', 'urna', 'estatua', 'huesos'], solid: ['columna', 'estatua'], glow: [.3, 1, .85], notes: [0, 2, 5, 7, 9], root: 46 },
   { n: 'Corazón de cera', mote: ['*', [1, .4, .15], 14, 9], floor: ['#a56a48', '#965c42', '#b57c52'], wall: '#e0b070', top: '#6a3428', amb: [.10, .035, .03], fog: [[1.2, .6, .45], .45], face: ['(  )  ( ) ', ' )( () )( ', '( |  | ) (', ' )| (| | )', '( ) | )( (', 'UuUUuUuUUu'], props: ['estalagmita', 'estalagmita', 'cirios', 'corazon', 'huesos', 'estalagmita'], solid: ['estalagmita'], glow: [1, .35, .2], notes: [0, 1, 4, 7, 8], root: 41, veins: 1 }
 ];
-const POOLS = [null,
-  ['polilla', 'muerto', 'muerto'], ['polilla', 'muerto', 'mimico', 'sanguijuela'], ['polilla', 'muerto'],
-  ['muerto', 'monja', 'mimico', 'craneo'], ['monja', 'craneo', 'sepulturero', 'polilla'], ['polilla', 'muerto'],
-  ['ladrona', 'sepulturero', 'sanguijuela', 'polilla'], ['recaudador', 'ladrona', 'monja', 'sepulturero'],
-  ['recaudador', 'craneo', 'monja', 'ladrona', 'mimico', 'sanguijuela'], ['polilla']];
-const BOSS = { 3: 'enterrador', 6: 'abadesa', 10: 'primero' };
-
 const INSULTS = ['Manos de Mantequilla', 'Excelencia', 'Futuro Cadáver', 'Don Tropiezos', 'Sacacorchos', 'Majestad del Polvo', 'Cerebro de Musgo', 'Campeón', 'Rey de las Ratas', 'Medio Plan', 'Suspiro de Topo', 'Genio Incomprendido', 'Pies de Plomo', 'Señor Mala Idea', 'Heredero de Nada', 'Bolsillos Tristes', 'Relleno de Ataúd', 'Lumbrera', 'Error Ambulante', 'Tesoro de tu Madre'];
 const SAY = {
   start: ['Otra vez abajo, {n}. Qué ilusión.', 'Bien, {n}. Tú cavas, yo juzgo.', 'Regla uno, {n}: no te mueras. Regla dos: ya veremos.', 'Vamos, {n}. Los muertos no se roban solos.'],
@@ -150,7 +143,7 @@ const FAVORES = [
   { id: 'estela', n: 'Voltereta ardiente', d: 'Al rodar quemas lo que atraviesas.', m: 1, f: P => { P.trail = 1; } },
   { id: 'rodillas', n: 'Rodillas de niño', d: 'Esquivar se recarga 30% antes.', m: 2, f: P => { P.rc *= .7; } },
   { id: 'reflejos', n: 'Reflejos de rata', d: 'Tienes más margen para el bloqueo perfecto.', m: 1, f: P => { P.pw += .15; } },
-  { id: 'mechero', n: 'Mecha tacaña', d: 'La llamarada gasta 30% menos cera.', m: 2, f: P => { P.Q.blaze = (P.Q.blaze || 1) * .7; } },
+  { id: 'mechero', n: 'Mecha tacaña', d: 'La llamarada gasta 30% menos cera.', m: 2, f: P => { P.Q.blaze = (P.Q.blaze ?? 1) * .7; } },
   { id: 'incendio', n: 'Boca de incendio', d: 'La llamarada llega 25% más lejos.', m: 2, f: P => { P.blr *= 1.25; } },
   { id: 'codicia', n: 'Codicia bendita', d: 'Encuentras 25% más tesoro.', m: 2, f: P => { P.Q.gold = (P.Q.gold || 1) * 1.25; } }];
 const LOGROS = [

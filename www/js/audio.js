@@ -60,6 +60,8 @@ const SND = (() => {
     boom: t => { tone(80, t, .6, 'sine', .6, [sfx], 26); hiss(t, .5, 600, 90, .7); }, dark: t => { tone(420, t, 1.1, 'sine', .14, [sfx, rev], 60); hiss(t, .8, 2200, 140, .3); },
     out: t => { hiss(t, 1.4, 1700, 110, .45); tone(220, t, 1.6, 'sine', .2, [sfx, rev], 30); }, sing: t => [392, 415, 587].forEach(f => tone(f, t, .7, 'triangle', .06, [sfx, rev])),
     ui: t => tone(330, t, .06, 'square', .05, [sfx]), buy: t => [392, 523, 784].forEach((f, i) => tone(f, t + i * .05, .2, 'square', .05, [sfx])), no: t => tone(110, t, .18, 'square', .09, [sfx], 80),
+    zap: t => { hiss(t, .22, 5200, 900, .35, .5); tone(1500, t, .18, 'sawtooth', .12, [sfx], 180); tone(90, t + .03, .25, 'square', .1, [sfx], 40); },
+    gong: t => { [1, 1.48, 2.36, 3.1].forEach((k, i) => tone(196 * k, t, 2.2 / (i + 1), 'sine', .28 / (i + 1), [sfx, rev])); hiss(t, .12, 2600, 900, .3); },
     win: t => [262, 311, 392, 523, 622].forEach((f, i) => tone(f, t + i * .13, .9, 'triangle', .13, [sfx, rev])), step: t => hiss(t, .035, 380, 240, .10), murmur: t => tone(300 + Math.random() * 190, t, .055, 'triangle', .075, [sfx], 250 + Math.random() * 120)
   };
   S.play = n => { if (ac && ac.state === 'running' && vs > 0) FX[n](ac.currentTime); };

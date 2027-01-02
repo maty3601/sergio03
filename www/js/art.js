@@ -2,11 +2,15 @@
 // eligiendo, para cada celda, la letra cuya forma más se parece (2x4 muestras).
 'use strict';
 const ART = (() => {
-  const A = {}, SP = {}, AW = 1024, AH = 2048, atlas = { width: AW, height: AH, data: new Uint8Array(AW * AH * 4) };
+  const A = {}, SP = {}; let AW = 1024, AH = 2048, atlas = { width: AW, height: AH, data: null };
   let shelfX = 0, shelfY = 1, shelfH = 0, vecs = null;
   const SS = 3, GWc = 12, GHc = 21;                // sobremuestreo y tamaño del glifo de referencia
   // 1ª fila: el alfabeto suelto, para partículas
-  for (let i = 0; i < GLYPHS; i++) atlas.data.set([255, 255, 255, i + 1], i * 4);
+  const setup = () => {
+    if (A.px) { AW = AH = 2048; } A.data = atlas.data = new Uint8Array(AW * AH * 4); atlas.width = AW; atlas.height = AH; A.data.w = AW;
+    if (!A.px) { for (let i = 0; i < GLYPHS; i++) atlas.data.set([255, 255, 255, i + 1], i * 4); return; }
+    shelfY = 9; for (let g = 0; g < GLYPHS; g++) for (let x = 0; x < 5; x++) { const b = LETRA[g][x]; for (let y = 0; y < 8; y++) if (b >> y & 1) atlas.data.fill(255, (y * AW + g * 6 + x) * 4, (y * AW + g * 6 + x) * 4 + 4); } atlas.data.fill(255, 1020 * 4, 1021 * 4);
+  };
 
   function shapes() {
     const im = GFX.drawGlyphs(GWc, GHc); vecs = []; const mx = new Float32Array(8);
@@ -23,10 +27,13 @@ const ART = (() => {
     for (let g = 1; g < GLYPHS; g++) { const q = vecs[g]; let d = 0; for (let i = 0; i < 8; i++) { const e = v[i] - q[i]; d += e * e; if (d > bd) break; } if (d < bd) { bd = d; b = g; } }
     return b;
   }
+  // filas de la lámina que cambiaron y aún no están en la tarjeta gráfica
+  let d0 = 1e9, d1 = 0; const touch = (a, b) => { d0 = Math.min(d0, a); d1 = Math.max(d1, b); };
+  A.flush = () => { if (A.ready && d1 > d0) GFX.patchSprites(atlas, d0, Math.min(AH, d1)); d0 = 1e9; d1 = 0; };
   function alloc(w, h) {
     if (shelfX + w > AW) { shelfX = 0; shelfY += shelfH; shelfH = 0; }
     if (shelfY + h > AH) throw Error('lámina llena');
-    const r = { u: shelfX, v: shelfY, w, h }; shelfX += w; shelfH = Math.max(shelfH, h); return r;
+    const r = { u: shelfX, v: shelfY, w, h }; touch(shelfY, shelfY + h); shelfX += w; shelfH = Math.max(shelfH, h); return r;
   }
   // Pincel con trazos cortos. Unidades: celda = 4 x 7
   function brush(c, m) {
@@ -43,6 +50,7 @@ const ART = (() => {
   const pads = [0, 1].map(() => document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
   // Muestrea el dibujo una vez; de ahí salen el sentido normal y el espejo
   function sample(w0, h0, draw) {
+    if (A.px) return samplePx(w0, h0, draw);
     const w = Math.ceil(w0 * DEN), h = Math.ceil(h0 * DEN), ox = (w * 4 / DEN - w0 * 4) / 2, oy = h * 7 / DEN - h0 * 7, cw = w * 2 * SS, chh = h * 4 * SS;
     for (const x of pads) { x.canvas.width = cw; x.canvas.height = chh; x.scale(SS / 2 * DEN, SS * 4 / 7 * DEN); x.translate(ox, oy); }
     const B = brush(...pads); draw(B);
@@ -62,9 +70,34 @@ const ART = (() => {
     }
     return { w, h, cells };
   }
+  // Estilo píxel: el mismo trazo muestreado a puntos limpios, con borde oscuro y un toque de luz arriba
+  function samplePx(w0, h0, draw) {
+    const w = Math.ceil(w0 * DEN), h = Math.ceil(h0 * DEN), W = w * 2, H = Math.ceil(h * 3.5), k = 3, ox = (W * 2 / DEN - w0 * 4) / 2, oy = H * 2 / DEN - h0 * 7;
+    for (const x of pads) { x.canvas.width = W * k; x.canvas.height = H * k; x.scale(k * DEN / 2, k * DEN / 2); x.translate(ox, oy); }
+    const B = brush(...pads); draw(B); const D = pads[0].getImageData(0, 0, W * k, H * k).data, M = B.lit ? pads[1].getImageData(0, 0, W * k, H * k).data : null, P = new Uint8ClampedArray(W * H * 4);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const at = (i, j) => ((y * k + j) * W * k + x * k + i) * 4; let c = at(1, 1), n = 0; for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) if (D[at(i, j) + 3] > 127) n++;
+      if (n < 5) continue; if (D[c + 3] < 250) for (const [i, j] of [[0, 1], [2, 1], [1, 0], [1, 2], [0, 0], [2, 2]]) if (D[at(i, j) + 3] > 249) { c = at(i, j); break; }
+      const o = (y * W + x) * 4; P[o] = D[c]; P[o + 1] = D[c + 1]; P[o + 2] = D[c + 2]; P[o + 3] = M && M[c + 3] > 127 ? 200 : 255;
+    }
+    const Q = P.slice(), a = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? 0 : P[(y * W + x) * 4 + 3]; let x0 = W, x1 = 0, y0 = H, y1 = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const o = (y * W + x) * 4; if (P[o + 3] === 255) { const q = !a(x, y - 1) ? 1.3 : !a(x, y + 1) ? .68 : !a(x - 1, y) ? .86 : 1; if (q !== 1) for (let i = 0; i < 3; i++) Q[o + i] = P[o + i] * q; }
+      else if (!P[o + 3]) { for (const [i, j] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) if (a(x + i, y + j) === 255) { const e = ((y + j) * W + x + i) * 4; Q[o] = P[e] * .14; Q[o + 1] = P[e + 1] * .12; Q[o + 2] = P[e + 2] * .18; Q[o + 3] = 255; break; } }
+      if (Q[o + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    }
+    if (x1 < x0) x0 = x1 = y0 = y1 = 0; return { w, h, W, H, P: Q, x0, y0, pw: x1 - x0 + 1, ph: y1 - y0 + 1 };
+  }
+  function putPx(q, flip, slot, keep) {
+    if (flip && !slot && q.r) return { ...q.r, fl: 1 }; const all = slot || keep, [x0, y0, pw, ph] = all ? [0, 0, q.W, q.H] : [q.x0, q.y0, q.pw, q.ph], r = slot || { ...alloc(pw, ph), w: q.w, h: q.h, pw, ph, tx: x0, ty: y0, fw: q.W, fh: q.H }; if (slot) touch(r.v, r.v + ph);
+    if (!(slot && slot.fl)) for (let y = 0; y < ph; y++) { const o = ((y + y0) * q.W + x0) * 4; atlas.data.set(q.P.subarray(o, o + pw * 4), ((r.v + y) * AW + r.u) * 4); } q.r = r; return flip && !slot ? { ...r, fl: 1 } : r;
+  }
+  const canvasOf = (q, k = 1) => { const c = document.createElement('canvas'); c.width = q.pw ?? q.W; c.height = q.ph ?? q.H; const x = c.getContext('2d'), d = x.createImageData(c.width, c.height); for (let y = 0; y < c.height; y++) for (let i = 0; i < c.width; i++) { const a = ((y + q.y0) * q.W + i + q.x0) * 4, b = (y * c.width + i) * 4; for (let j = 0; j < 3; j++) d.data[b + j] = q.P[a + j]; d.data[b + 3] = q.P[a + 3] ? 255 : 0; } x.putImageData(d, 0, 0); return c; };
+  A.pix = (w, h, draw) => { const c = canvasOf(samplePx(w, h, draw)); return { url: c.toDataURL(), w: c.width, h: c.height }; };
   const mv = new Float32Array(8);
-  function put(q, flip, slot) {
-    const { w, h, cells } = q, r = slot || alloc(w, h);
+  function put(q, flip, slot, keep) {
+    if (A.px) return putPx(q, flip, slot, keep);
+    const { w, h, cells } = q, r = slot || alloc(w, h); if (slot) touch(r.v, r.v + h);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const o = ((r.v + y) * AW + r.u + x) * 4, c = cells[y * w + (flip ? w - 1 - x : x)]; if (!c) { atlas.data.fill(0, o, o + 4); continue; }
       let v = c[4]; if (flip) { for (let i = 0; i < 8; i++) mv[i] = v[i ^ 1]; v = mv; }
@@ -72,19 +105,27 @@ const ART = (() => {
     }
     return r;
   }
-  const raster = (w, h, draw, flip, slot) => put(sample(w, h, draw), flip, slot);
+  const raster = (w, h, draw, flip, slot, keep) => put(sample(w, h, draw), flip, slot, keep);
   // bake: figura con cuadros y dos sentidos. Devuelve [derecha[], izquierda[]]
-  function bake(name, w, h, frames, fn, old) {
+  function bake(name, w, h, frames, fn, old, keep) {
     const q = Array.from({ length: frames }, (_, f) => sample(w, h, B => fn(B, f)));
-    return SP[name] = [0, 1].map(d => q.map((c, f) => put(c, d, old && old[d][f])));
+    return SP[name] = [0, 1].map(d => q.map((c, f) => put(c, d, old && old[d][f], keep)));
   }
+  // Lo que no sale en la portada se dibuja por ratos; si hace falta antes, need() lo termina en el acto
+  const jobs = new Map();
+  const job = (name, n, one, done) => jobs.set(name, { n, i: 0, one, done, got: [] });
+  const turn = (name, j) => { j.got.push(j.one(j.i++)); if (j.i >= j.n) { SP[name] = j.done ? j.done(j.got) : j.got; jobs.delete(name); } };
+  const later = (name, w, h, frames, fn) => job(name, frames, f => { const q = sample(w, h, B => fn(B, f)); return [put(q, 0), put(q, 1)]; }, g => [0, 1].map(d => g.map(p => p[d])));
+  A.need = (...names) => { for (const n of names) for (const k of [n, n + 'Ojos']) { const j = jobs.get(k); while (j && jobs.has(k)) turn(k, j); } A.flush(); };
+  A.work = ms => { const t = performance.now(); for (const [k, j] of jobs) { while (jobs.has(k)) { turn(k, j); if (performance.now() - t > ms) { A.flush(); return true; } } } A.flush(); A.used = shelfY + shelfH; return false; };
+  A.all = () => { while (A.work(1e9)); };
   // F: respirar (4), caminar (8), prepararse, golpear, recibir. Todo se inclina sobre los pies
   A.F = { idle: 0, walk: 4, wind: 12, hit: 13, hurt: 14 };
   const MOVES = [...[0, 1, 2, 1].map(i => ({ f: 0, sy: 1 + i * .014, sx: 1 - i * .008 })), ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ f: i / 2, r: Math.sin(i * Math.PI / 4) * .045 + .03, sy: 1 + Math.abs(Math.sin(i * Math.PI / 4)) * .035 })),
     { f: 1, r: -.17, sy: .93, sx: 1.05, x: -3 }, { f: 4, g: 1, r: .16, sy: 1.02, x: 5 }, { f: 3, r: -.24, sy: .9, sx: 1.07, x: -4 }];
   function creature(name, w, h, fn, o = {}) {
     const paint = (g, eye) => (B, i) => { const m = MOVES[i]; for (const q of [B.c, B.m]) { q.translate(16 + w * 2 + (m.x || 0), 14 + h * 7); q.rotate(m.r || 0); q.scale(m.sx || 1, m.sy || 1); q.translate(-w * 2, -h * 7); if (eye && o.shift && m.f === 4) q.translate(...o.shift); } g(B, m.f === 4 && !o.atk ? m.g : m.f); };
-    bake(name, w + 8, h + 2, MOVES.length, paint(fn)); if (o.eyes) bake(name + 'Ojos', w + 8, h + 2, MOVES.length, paint(eyes(w, h, o.eyes), true));
+    later(name, w + 8, h + 2, MOVES.length, paint(fn)); if (o.eyes) later(name + 'Ojos', w + 8, h + 2, MOVES.length, paint(eyes(w, h, o.eyes), true));
   }
   function one(name, w, h, fn, old) { return SP[name] = raster(w, h, fn, false, old); }
 
@@ -128,7 +169,7 @@ const ART = (() => {
     };
   }
   const made = {}, same = (n, k) => made[n] === k || (made[n] = k, false);
-  A.thief = (cloak, o, name = 'thief') => { if (same(name, cloak)) return; const old = SP[name], fn = thief(cloak, o); bake(name, 26, 16, POSES.length, (B, f) => fn(B, POSES[f]), old); if (A.ready) GFX.setSprites(atlas); };
+  A.thief = (cloak, o, name = 'thief') => { if (same(name, cloak)) return; const old = SP[name], fn = thief(cloak, o); bake(name, 26, 16, POSES.length, (B, f) => fn(B, POSES[f]), old, true); A.flush(); };
   // vela en la mano: 3 largos, 3 inclinaciones de la llama, 4 parpadeos
   function candle(col, wax, L, n, f) {
     return B => {
@@ -137,9 +178,9 @@ const ART = (() => {
       B.E(() => { B.p(col, `M4 ${y - 3}Q3 ${y - 9} ${10 + k} ${y - 18 - g}Q17 ${y - 9} 16 ${y - 3}Q10 ${y + 3} 4 ${y - 3}Z`); B.p('#fffbe0', `M7 ${y - 2}Q7 ${y - 7} ${10 + k * .6} ${y - 11 - g * .4}Q14 ${y - 6} 13 ${y - 2}Q10 ${y + 1} 7 ${y - 2}Z`); });
     };
   }
-  A.candle = (col, wax, name = 'candle') => { if (same(name, col + wax)) return; const old = SP[name]; SP[name] = [0, 1, 2].map(L => [0, 1, 2].map(n => [0, 1, 2, 3].map(f => raster(6, 7, B => { B.c.translate(2, 0); candle(col, wax, L, n, f)(B); }, false, old && old[L][n][f])))); if (A.ready) GFX.setSprites(atlas); };
+  A.candle = (col, wax, name = 'candle') => { if (same(name, col + wax)) return; const old = SP[name]; SP[name] = [0, 1, 2].map(L => [0, 1, 2].map(n => [0, 1, 2, 3].map(f => raster(6, 7, B => { B.c.translate(2, 0); candle(col, wax, L, n, f)(B); }, false, old && old[L][n][f], true)))); A.flush(); };
   // Armas: se dibujan apuntando a la derecha, con la mano en (0,0), y se giran en 16 direcciones
-  const ARMS = {
+  const ARMS = A.ARMS = {
     pala: B => { B.l('#a5682f', 4, 'M-8 0L26 0'); B.p('#c8d0dc', 'M23 -8L37 -8L46 0L37 8L23 8Z'); B.l('#7e8796', 2, 'M26 0L40 0'); },
     atizador: B => { B.l('#8a8f9c', 3.6, 'M-8 0L40 0'); B.l('#8a8f9c', 3, 'M32 0Q38 9 30 11'); B.E(() => B.l('#ff8a3c', 4.5, 'M34 0L45 0')); B.e(-8, 0, 4, 4, '#5a3a24'); },
     hueso: B => { B.l('#efe6cc', 6, 'M-6 0L36 0'); for (const [x, y] of [[-8, -4], [-8, 4], [39, -5], [39, 5]]) B.e(x, y, 5, 5, '#fff8e2'); B.l('#a89a72', 1.8, 'M0 2L32 2'); },
@@ -149,7 +190,7 @@ const ART = (() => {
     hoz: B => { B.l('#7a4e2c', 5, 'M-8 0L16 0'); B.p('#cfe8d0', 'M14 -4Q46 -14 44 18Q36 -2 14 4Z'); B.l('#f4fff4', 2, 'M20 -5Q42 -10 43 12'); },
     guadana: B => { B.l('#5d4030', 4.5, 'M-16 2L38 -2'); B.p('#d8c8f4', 'M34 -7Q52 0 46 34Q40 10 30 4Z'); B.l('#ffffff', 2, 'M38 -4Q48 6 46 24'); }
   };
-  A.weapon = (id, name = 'arma') => { if (same(name, id)) return; const old = SP[name]; SP[name] = Array.from({ length: 16 }, (_, k) => raster(26, 15, B => { B.c.translate(52, 52.5); B.m.translate(52, 52.5); B.c.rotate(k * Math.PI / 8); B.m.rotate(k * Math.PI / 8); if (k > 4 && k < 12) { B.c.scale(1, -1); B.m.scale(1, -1); } ARMS[id](B); }, false, old && old[k])); if (A.ready) GFX.setSprites(atlas); };
+  A.weapon = (id, name = 'arma') => { if (same(name, id)) return; const old = SP[name]; SP[name] = Array.from({ length: 16 }, (_, k) => raster(26, 15, B => { B.c.translate(52, 52.5); B.m.translate(52, 52.5); B.c.rotate(k * Math.PI / 8); B.m.rotate(k * Math.PI / 8); if (k > 4 && k < 12) { B.c.scale(1, -1); B.m.scale(1, -1); } ARMS[id](B); }, false, old && old[k], true)); A.flush(); };
 
   const hair = (B, col, n, x0, x1, y, len) => { for (let i = 0; i < n; i++) { const x = x0 + (x1 - x0) * i / (n - 1); B.l(col, 2, `M${x} ${y}L${x + (i % 2 ? 3 : -3)} ${y + len * (.6 + (i * 7 % 5) / 8)}`); } };
   function stalker(B, f) {
@@ -274,26 +315,28 @@ const ART = (() => {
       B.E(() => { B.p('#ff8a28', `M62 88Q50 56 ${84 + k} ${6 - g}Q92 34 104 38Q128 66 114 90Q90 110 62 88Z`); B.p('#ffc94a', `M71 90Q64 64 ${86 + k * .7} ${32 - g}Q112 64 106 90Q90 102 71 90Z`); B.p('#fffbe0', `M79 92Q77 74 ${90 + k * .4} 58Q102 76 99 92Q90 99 79 92Z`); });
     };
   }
+  const extra = []; A.more = f => extra.push(f);
   A.build = () => {
-    shapes();
+    setup(); if (!A.px) shapes();
     A.thief('#c2473c'); A.candle('#ffb03a', '#fff0cc');
-    A.thief('#3f3560', { skin: '#5d4f88', sack: '#4b4070', eye: '#c9b8ff' }, 'sombra');
-    A.thief('#5aa0c8', { skin: '#cfe8f4', sack: '#7fb4cc', eye: '#e8fbff' }, 'primer'); A.candle('#6fd0ff', '#d8f0ff', 'velaAzul');
-    A.weapon('pala'); A.weapon('pala', 'armaAzul');
+    { const a = thief('#3f3560', { skin: '#5d4f88', sack: '#4b4070', eye: '#c9b8ff' }), b = thief('#5aa0c8', { skin: '#cfe8f4', sack: '#7fb4cc', eye: '#e8fbff' }); later('sombra', 26, 16, POSES.length, (B, f) => a(B, POSES[f])); later('primer', 26, 16, POSES.length, (B, f) => b(B, POSES[f])); }
+    job('velaAzul', 1, () => { A.candle('#6fd0ff', '#d8f0ff', 'velaAzul'); return SP.velaAzul; }, g => g[0]); job('armaAzul', 1, () => { A.weapon('pala', 'armaAzul'); return SP.armaAzul; }, g => g[0]); A.weapon('pala');
     creature('acechador', 20, 17, stalker, { atk: 1, shift: [6, 6], eyes: [[31, 22, 3.6, 4.2], [46, 22, 3.6, 4.2]] });
     creature('muerto', 17, 13, bones, { eyes: [[28, 18, 2, 2.4], [39, 18, 2, 2.4]] });
     creature('monja', 18, 17, nun(false)); creature('sepulturero', 21, 15, digger, { atk: 1, eyes: [[33, 28, 2, 2.4], [42, 28, 2, 2.4]] });
     creature('recaudador', 21, 16, taxman, { eyes: [[31, 27, 2, 2.6], [42, 27, 2, 2.6]] });
     creature('enterrador', 33, 24, gravedigger, { atk: 1, eyes: [[54, 38, 3, 3], [72, 37, 3, 3]] }); creature('abadesa', 26, 24, abbess);
-    bake('polilla', 17, 7, 5, (B, f) => moth(B, f)); bake('cofre', 15, 8, 4, chest);
-    bake('craneo', 11, 8, 3, (B, f) => skull(B, f / 2)); bake('craneoOjos', 11, 8, 1, eyes(11, 8, [[15, 20, 2.6, 3], [30, 20, 2.6, 3]])); bake('sanguijuela', 13, 5, 4, (B, f) => leech(B, [0, .5, 1, .5][f]));
+    later('polilla', 17, 7, 5, (B, f) => moth(B, f)); later('cofre', 15, 8, 4, chest);
+    later('craneo', 11, 8, 3, (B, f) => skull(B, f / 2)); later('craneoOjos', 11, 8, 1, eyes(11, 8, [[15, 20, 2.6, 3], [30, 20, 2.6, 3]])); later('sanguijuela', 13, 5, 4, (B, f) => leech(B, [0, .5, 1, .5][f]));
     SP.pie = [[9, 3], [13, 4], [25, 6]].map(([w, h]) => raster(w, h, B => B.e(w * 2, h * 3.5, w * 2 - 1, h * 3.5 - 1, '#000000')));      // sombra bajo los pies
-    for (const n in P) { const [w, h, fn, fr = 1] = P[n]; SP[n] = Array.from({ length: fr }, (_, f) => raster(w, h, B => fn(B, f))); }
+    const prop = (n, w, h, fn, fr = 1) => job(n, fr, f => raster(w, h, B => fn(B, f)));
+    for (const n in P) prop(n, P[n][0], P[n][1], P[n][2], P[n][3]);
+    for (const f of extra) f({ creature, prop, bake: later, sw, mix });
     SP.velon = [0, 1, 2].map(look => [0, 1, 2, 3].map(f => raster(44, 39, bigCandle(f, look))));
     one('titulo', 72, 24, B => { B.t('La última', 144, 62, 62, '#f0e2c0'); B.t('vela', 144, 146, 104, '#ffb85a'); });
     GFX.setSprites(atlas); A.ready = true; A.used = shelfY + shelfH;
   };
   A.icon = () => one('icono', 24, 24, B => { B.c.translate(3, 18); B.c.scale(.51, .55); bigCandle(0)(B); });   // solo para generar el icono de la app
-  A.S = SP; A.mix = mix; A.data = atlas.data;
+  A.S = SP; A.mix = mix;
   return A;
 })();

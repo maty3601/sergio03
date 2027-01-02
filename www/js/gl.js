@@ -11,8 +11,8 @@ const C_FLOOR = 97, C_WATER = 98, C_TOP = 99, EMIT = 128;
 
 const GFX = (() => {
   const S = {};
-  let gl, cv, cw, ch, W, H, gw, gh, progs = {}, tex = {}, fb = {}, vbo, vao, vaoFS;
-  const MAXQ = 6000, F = 11, data = new Float32Array(MAXQ * 4 * F);
+  let gl, cv, cw, ch, W, H, gw, gh, progs = {}, tex = {}, fb = {}, vbo, vao, vaoFS, OW, OH;
+  const MAXQ = 14000, F = 11, data = new Float32Array(MAXQ * 4 * F);
   let nq = 0;
 
   const VS_FS = `#version 300 es
@@ -28,28 +28,29 @@ const GFX = (() => {
   uniform sampler2D map;uniform ivec2 org;uniform vec2 msz;uniform int nl,soft;
   uniform vec4 lp[${MAXL}];uniform vec4 lc[${MAXL}];uniform vec3 amb;uniform float time;
   const vec2 T=vec2(${TW.toFixed(5)},${TH.toFixed(5)});
-  float ray(vec2 a,vec2 b,ivec2 own,int n){
-    vec2 d=b-a;float s=1.;
+  float ray(vec2 a,vec2 b,ivec2 own,int n,bool top){
+    vec2 d=b-a;float s=1.;bool deep=top;
     for(int i=1;i<n;i++){vec2 p=a+d*(float(i)/float(n));ivec2 t=ivec2(floor(p/T));
-      if(t==own)continue;float m=texelFetch(map,t,0).r;
-      if(m>.9)return 0.;
+      float m=texelFetch(map,t,0).r;
+      if(deep){if(m>.9){s=1.-smoothstep(2.,10.,length(p-a));if(s<=0.)return 0.;continue;}deep=false;}
+      if(t==own)continue;if(m>.9)return 0.;
       if(m>.3){vec2 q=p-(vec2(t)+vec2(.5,.62))*T;s=min(s,smoothstep(2.2,4.2,length(q)));}}
     return s;}
   void main(){
     vec2 c=floor(gl_FragCoord.xy)+vec2(org);vec2 p=(c+.5)*vec2(1.,${ASP})/${DEN};
     ivec2 t=ivec2(floor(p/T));vec4 m=texelFetch(map,t,0);
-    float wall=step(.9,m.r),k=1.;
+    float wall=step(.9,m.r),k=1.;bool top=false;
     if(wall>.5){float below=texelFetch(map,t+ivec2(0,1),0).r;
-      if(below<.9){p.y=(float(t.y)+1.)*T.y+1.;k=.85;t.y+=1;}else k=.5;}
+      if(below<.9){p.y=(float(t.y)+1.)*T.y+1.;k=.85;t.y+=1;}else{k=.55;top=true;}}
     vec3 L=amb*(.25+.75*texture(map,p/T/msz).g);
     float j=h2(c)*6.283;
     for(int i=0;i<nl;i++){
       vec2 q=lp[i].xy;float r=lp[i].z,d=distance(p,q);if(d>=r)continue;
       float a=pow(1.-d/r,1.2),s=0.;
       if(lp[i].w>.5){
-        if(soft>0){for(int n=0;n<4;n++){float w=j+float(n)*1.571;s+=ray(p,q+vec2(cos(w),sin(w))*2.6,t,18);}s*=.25;}
-        else s=ray(p,q,t,16);
-      }else s=ray(p,q,t,9);
+        if(soft>0){for(int n=0;n<4;n++){float w=j+float(n)*1.571;s+=ray(p,q+vec2(cos(w),sin(w))*2.6,t,18,top);}s*=.25;}
+        else s=ray(p,q,t,16,top);
+      }else s=ray(p,q,t,9,top);
       L+=lc[i].rgb*a*s*k;}
     o=vec4(L*.4,1);}`;
   const COMMON = HEAD + `
@@ -110,6 +111,54 @@ const GFX = (() => {
   void main(){vec2 s=vec2(gl_FragCoord.x,H-gl_FragCoord.y);vec3 c=texture(src,((s+cam)/cell-lorg)/lsz).rgb;
     o=vec4(c*amt*bright,0);}`;
 
+  // ---------- Estilo píxel: todo se pinta en una pantalla pequeña y luego pasa por el filtro de tubo ----------
+  const PX = COMMON + `
+  float bay(vec2 p){ivec2 i=ivec2(mod(p,4.));int k=i.x+i.y*4;const int B[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);return (float(B[k])+.5)/16.;}
+  vec3 step4(vec3 L,vec2 w){float l=max(max(L.r,L.g),max(L.b,.0001)),q=max(floor(l*7.+bay(floor(w)))/7.,l*.35);return L*q/l;}`;
+  const PX_WORLD = PX + `
+  uniform sampler2D level;uniform int emis;uniform vec2 lvsz;
+  void main(){
+    vec2 w=emis==1?(floor(gl_FragCoord.xy)+.5+lorg)*cell:vec2(gl_FragCoord.x,H-gl_FragCoord.y)+cam;w=floor(w);
+    if(w.x<0.||w.y<0.||w.x>=lvsz.x||w.y>=lvsz.y){o=vec4(0,0,0,1);return;}
+    vec4 d=texelFetch(level,ivec2(w),0);int k=int(d.a*255.+.5);bool em=k==240;
+    if(emis==1){o=vec4(em?d.rgb*(.5+.4*sin(time*1.7+w.x*.1+w.y*.17)):vec3(0),1);return;}
+    vec3 a=d.rgb,L=em?vec3(.8+.3*sin(time*1.7+w.x*.1+w.y*.17)):step4(lit(w+.5),w);
+    if(k==250){vec2 p=floor(w/vec2(2,1));float v=ns(vec2(p.x*.11+time*.4,p.y*.3-time*.25))+.5*ns(vec2(p.x*.24-time*.55,p.y*.6));
+      a*=v>1.06?1.9:v>.9?1.35:v>.68?1.:.72;if(v>1.2)a+=.28;}
+    o=vec4(tone(a*L*1.12)*bright,1);}`;
+  const PX_SPR = PX + `
+  in vec2 vu;in vec2 vw;in vec4 vt;flat in vec3 ve;uniform sampler2D spr,level;uniform int emis;
+  void main(){
+    int md=int(ve.y+.5);vec2 u=vu;
+    if(md==2){int k=int(texelFetch(level,ivec2(floor(vw)),0).a*255.+.5);if(k!=250)discard;u.x+=floor(sin(floor(vw.y)*.7+time*3.)*1.3+.5);}
+    vec4 d=texelFetch(spr,ivec2(floor(u)),0);if(d.a<.1)discard;bool em=md==3||d.a<.9;
+    if(ve.z>0.&&h2(floor(u/2.)+3.)<ve.z)discard;
+    if(emis==1){if(!em)discard;o=vec4(d.rgb*vt.rgb*vt.a*(md==3?.75:.8)*(md==2?.3:1.),0);return;}
+    vec3 L=em?vec3(1.05):step4(lit(vec2(vw.x,ve.x))*1.12+.035,vw);
+    float a=vt.a*(md==2?.38:1.);o=vec4(tone(d.rgb*vt.rgb*L*(em?1.12:1.15))*bright*a,a);}`;
+  const PX_FOG = PX + `
+  uniform vec4 mv[${MAXM}];uniform int nm;uniform vec3 fcol;uniform float dens;
+  void main(){vec2 w=floor(vec2(gl_FragCoord.x,H-gl_FragCoord.y)+cam),u=w/${(2 * DEN).toFixed(2)};
+    float v=ns(u*.045+vec2(time*.13,time*.04))*.65+ns(u*.11-vec2(time*.2,0))*.35;
+    for(int i=0;i<nm;i++)v-=mv[i].z*smoothstep(mv[i].w,0.,distance(u,mv[i].xy));
+    v=smoothstep(.44,.95,v)*dens;v=floor(v*5.+bay(w))/5.;if(v<.05)discard;
+    float a=v*.34;o=vec4(tone(fcol*lit(w+.5))*a*bright,a*.8);}`;
+  // Tubo: curvatura, líneas de barrido, rejilla de fósforo, halo y un poco de color corrido
+  const FS_CRT = HEAD + `
+  uniform sampler2D src,glow;uniform vec2 out_,vres,cam,lorg,lsz,cell;uniform float crt,amt,time,bright,live;
+  vec3 px(vec2 p){p-=.5;vec2 i=floor(p),f=clamp((fract(p)-.5)*out_.x/vres.x+.5,0.,1.);return texture(src,(i+f+.5)/vres).rgb;}
+  vec3 halo(vec2 p){return texture(glow,((vec2(p.x,vres.y-p.y)+cam)/cell-lorg)/lsz).rgb;}
+  void main(){
+    vec2 uv=gl_FragCoord.xy/out_,c=uv*2.-1.;c*=1.+crt*vec2(.018,.011)*c.yx*c.yx*vec2(1.,1.2);uv=c*.5+.5;
+    vec2 q=uv*vres;if(crt<.01){o=vec4(texelFetch(src,ivec2(q),0).rgb+halo(q)*amt*bright,1);return;}
+    vec2 e=smoothstep(vec2(0),vec2(.006,.003),uv)*smoothstep(vec2(0),vec2(.006,.003),1.-uv);
+    float ca=.45*crt*(.35+dot(c,c)*.6);vec3 a=vec3(px(q+vec2(ca,0)).r,px(q).g,px(q-vec2(ca,0)).b);
+    a+=halo(q)*amt*bright*(1.+.25*crt);
+    float l=dot(a,vec3(.35,.5,.15)),y=fract(q.y)-.5,bw=mix(7.5,2.2,clamp(l,0.,1.)),sl=exp(-y*y*bw);a*=mix(1.,sl*1.16,.75*crt);
+    float m=mod(floor(gl_FragCoord.x),3.);vec3 g=m<1.?vec3(1.12,.94,.94):m<2.?vec3(.94,1.12,.94):vec3(.94,.94,1.12);a*=mix(vec3(1),g,crt*.8);
+    a*=1.-crt*.3*pow(dot(c*.72,c*.72),1.6);a*=1.+live*crt*(.022*sin(uv.y*9.-time*2.4)+.012*sin(time*47.));
+    a+=(h2(gl_FragCoord.xy+fract(time)*91.)-.5)*.022*crt*live;a*=1.+.14*crt;o=vec4(a*e.x*e.y,1);}`;
+
   function prog(name, vs, fs) {
     const p = gl.createProgram();
     for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
@@ -133,8 +182,8 @@ const GFX = (() => {
   function upload(name, w, h, px, lin) {
     mkTex(name, lin); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, px);
   }
-  function target(name) {
-    upload(name, gw, gh, null, true);
+  function target(name, w = gw, h = gh) {
+    upload(name, w, h, null, true);
     if (!fb[name]) fb[name] = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb[name]);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex[name], 0);
@@ -154,12 +203,12 @@ const GFX = (() => {
     return x.getImageData(0, 0, c.width, c.height);
   };
 
-  S.init = canvas => {
-    cv = canvas;
+  S.init = (canvas, pixel) => {
+    cv = canvas; S.px = !!pixel;
     gl = cv.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
     if (!gl) return false;
-    prog('light', VS_FS, FS_LIGHT); prog('world', VS_FS, FS_WORLD); prog('spr', VS_SPR, FS_SPR);
-    prog('fog', VS_FS, FS_FOG); prog('blur', VS_FS, FS_BLUR); prog('bloom', VS_FS, FS_BLOOM);
+    prog('light', VS_FS, FS_LIGHT); prog('world', VS_FS, S.px ? PX_WORLD : FS_WORLD); prog('spr', VS_SPR, S.px ? PX_SPR : FS_SPR);
+    prog('fog', VS_FS, S.px ? PX_FOG : FS_FOG); if (S.px) prog('crt', VS_FS, FS_CRT); prog('blur', VS_FS, FS_BLUR); prog('bloom', VS_FS, FS_BLOOM);
     vaoFS = gl.createVertexArray(); vao = gl.createVertexArray(); gl.bindVertexArray(vao);
     vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
     [[2, 0], [2, 2], [4, 4], [3, 8]].forEach(([n, off], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, F * 4, off * 4); });
@@ -171,9 +220,12 @@ const GFX = (() => {
   };
   S.resize = () => {
     const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 3);
-    W = cv.width = Math.round(w * dpr); H = cv.height = Math.round(h * dpr);
+    OW = W = cv.width = Math.round(w * dpr); OH = H = cv.height = Math.round(h * dpr);
     // unas 98 columnas en un móvil en vertical; en pantallas grandes, letras mayores
-    const css = Math.max(3.6, Math.min(w / 98, h / (116 * ASP)), dpr < 1.5 ? 5 : 0);
+    const css = S.px ? Math.max(3, Math.min(w / 110, h / (130 * ASP))) : Math.max(3.6, Math.min(w / 98, h / (116 * ASP)), dpr < 1.5 ? 5 : 0);
+    if (S.px) {                                     // un punto del dibujo mide media letra de ancho
+      const p = css / 2; W = Math.ceil(w / p); H = Math.ceil(h / p); cw = 2; ch = 3.5; gw = Math.ceil(W / cw) + 2; gh = Math.ceil(H / ch) + 2; target('light'); target('em'); target('b1'); target('scr', W, H); S.vw = W / cw / DEN; S.vh = H / ch * ASP / DEN; return;
+    }
     cw = Math.max(4, Math.round(css * dpr)); ch = Math.round(cw * ASP);
     gw = Math.ceil(W / cw) + 2; gh = Math.ceil(H / ch) + 2;
     const im = S.drawGlyphs(cw, ch); upload('atlas', im.width, im.height, im);
@@ -181,13 +233,38 @@ const GFX = (() => {
     S.vw = W / cw / DEN; S.vh = H / ch * ASP / DEN; S.cw = cw; S.ch = ch; S.k = dpr / cw;
   };
   S.setSprites = im => upload('spr', im.width, im.height, im.data);
+  // actualiza solo unas filas de la lámina: lo recién dibujado
+  S.patchSprites = (im, y0, y1) => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex.spr); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y0, im.width, y1 - y0, gl.RGBA, gl.UNSIGNED_BYTE, im.data.subarray(y0 * im.width * 4, y1 * im.width * 4)); };
   S.setLevel = (w, h, px) => { upload('level', w, h, px); S.lw = w; S.lh = h; };
   S.setMap = (w, h, px) => { upload('map', w, h, px, true); S.mw = w; S.mh = h; };
 
   S.begin = () => { nq = 0; };
+  // un rectángulo en puntos de pantalla, con su trozo de lámina
+  const quad = (px, py, w, h, u0, v0, u1, v1, t, a, foot, md, dis) => {
+    if (nq >= MAXQ || px > W || px + w < 0 || py > H + h || py + h < -h) return; let i = nq++ * 4 * F;
+    for (let k = 0; k < 4; k++) { data[i++] = px + (k & 1 ? w : 0); data[i++] = py + (k & 2 ? h : 0); data[i++] = k & 1 ? u1 : u0; data[i++] = k & 2 ? v1 : v0; data[i++] = t[0]; data[i++] = t[1]; data[i++] = t[2]; data[i++] = a; data[i++] = foot; data[i++] = md; data[i++] = dis; }
+  };
+  const U = 2 * DEN;                              // puntos por unidad del mundo
+  function spritePx(s, x, y, o) {
+    const sc = o.scale || 1, md = o.mode || 0, w = s.pw * sc, h = s.ph * sc, X = Math.round(x * U - s.fw * sc * (o.ax ?? .5) - S.cx + (s.fl ? s.fw - s.tx - s.pw : s.tx) * sc), Y = md === 2 ? Math.round(y * U - S.cy + (s.fh - s.ty - s.ph) * sc) : Math.round((y - (o.z || 0)) * U - s.fh * sc * (o.ay ?? 1) - S.cy + s.ty * sc);
+    let u0 = s.u, u1 = s.u + s.pw, v0 = s.v, v1 = s.v + s.ph; if (s.fl) [u0, u1] = [u1 - .001, u0 - .001]; if (md === 2) [v0, v1] = [v1 - .001, v0 - .001]; quad(X, Y, w, h, u0, v0, u1, v1, o.tint || WHITE, o.a ?? 1, (o.fy ?? y) * U, md, o.dis || 0);
+  }
+  // Chispas y trazos: cada signo es un motivo de uno a cinco puntos
+  const DOTS = { '.': 0, ',': 0, "'": 0, '`': 0, ':': 0, '-': 1, '=': 1, '~': 1, '_': 1, '|': 2, '/': 3, '\\': 4, '*': 5, '+': 5, 'x': 5, 'X': 5 };
+  function dotPx(c, x, y, t, a, em, z, k) {
+    if (c === '!' && k > 1.3) return S.text('!', x, y, t, a, z, k > 3 ? 2 : 1);
+    const X = Math.round(x * U - S.cx), Y = Math.round((y - z) * U - S.cy), f = y * U, md = em ? 3 : 1, d = DOTS[c] ?? 6, n = k <= 1 ? (d ? 2 : 1) : Math.round(k * 1.1), q = (i, j, w, h) => quad(X + i, Y + j, w, h, 1020.2, .2, 1020.8, .8, t, a, f, md, 0);
+    if (d === 0) q(0, 0, Math.max(1, n - 1), Math.max(1, n - 1)); else if (d === 1) q(-n, 0, n * 2 + 1, Math.max(1, n >> 1)); else if (d === 2) q(0, -n, Math.max(1, n >> 1), n * 2 + 1); else if (d === 3) { q(0, -n, n, n); q(-n, 0, n, n); } else if (d === 4) { q(-n, -n, n, n); q(0, 0, n, n); } else if (d === 5 && k > 1.1) { const m = Math.max(1, n >> 1); q(-m, 0, m * 3, m); q(0, -m, m, m); q(0, m, m, m); } else q(-(n >> 1), -(n >> 1), n, n);
+  }
+  // Letrero dentro del mundo
+  S.text = (s, x, y, c, a, z = 0, k = 1) => {
+    if (!S.px) { for (let i = 0; i < s.length; i++) S.glyph(s[i], x + (i + .5 - s.length / 2) * 1.7 * k, y, c, a, true, z, 2 * k); return; }
+    const X = Math.round(x * U - S.cx - s.length * 3 * k), Y = Math.round((y - z) * U - S.cy - 4 * k); for (const [dx, dy, t] of [[k, 0, INK], [-k, 0, INK], [0, k, INK], [0, -k, INK], [0, 0, c]]) for (let i = 0; i < s.length; i++) { const g = s.charCodeAt(i) - 32; if (g > 0) quad(X + i * 6 * k + dx, Y + dy, 5 * k, 8 * k, g * 6, 0, g * 6 + 5, 8, t, a, y * U, 3, 0); }
+  };
+  const INK = [.03, .02, .05];
   // Figura: s = {u,v,w,h} en la lámina; (x,y) = centro del pie en unidades
   S.sprite = (s, x, y, o = {}) => {
-    if (nq >= MAXQ || !s) return;
+    if (nq >= MAXQ || !s) return; if (S.px) return spritePx(s, x, y, o);
     const sc = o.scale || 1, wpx = s.w * cw * sc, hpx = s.h * ch * sc, kY = ch / ASP * DEN;
     let px = Math.round(x * cw * DEN - wpx * (o.ax ?? .5) - S.cx), py = Math.round((y - (o.z || 0)) * kY - hpx * (o.ay ?? 1) - S.cy);
     if (px > W || px + wpx < 0 || py > H + hpx || py + hpx < -hpx) return;
@@ -204,6 +281,7 @@ const GFX = (() => {
   };
   const WHITE = [1, 1, 1], G1 = { u: 0, v: 0, w: 1, h: 1 };
   S.glyph = (c, x, y, tint, a, emissive, z = 0, scale = 1) => {
+    if (S.px) return dotPx(c, x, y, tint, a ?? 1, emissive, z, scale);
     G1.u = c.charCodeAt(0) - 32;
     S.sprite(G1, x, y, { tint, a, mode: emissive ? 3 : 1, z, ay: .5, scale });
   };
@@ -246,7 +324,7 @@ const GFX = (() => {
       gl.bindFramebuffer(gl.FRAMEBUFFER, fb[dst]); const b = use('blur'); b.T('src', src); gl.uniform2f(b.u.dir, dx, dy); full();
     }
     // pantalla
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, S.px ? fb.scr : null); gl.viewport(0, 0, W, H);
     ({ u } = use('world')); gl.uniform1i(u.emis, 0); gl.uniform2f(u.lvsz, S.lw, S.lh); full();
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     ({ u } = use('spr')); gl.uniform1i(u.emis, 0); gl.uniform4f(u.xf, 2 / W, -2 / H, -1, 1); quads();
@@ -254,6 +332,10 @@ const GFX = (() => {
       ({ u } = use('fog')); const n = Math.min(MAXM, e.movers.length);
       for (let i = 0; i < n; i++) mvA.set(e.movers[i], i * 4);
       gl.uniform4fv(u.mv, mvA); gl.uniform1i(u.nm, n); gl.uniform3fv(u.fcol, e.fog.c); gl.uniform1f(u.dens, e.fog.d); full();
+    }
+    if (S.px) {
+      gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, OW, OH); const { u, T } = use('crt'); T('src', 'scr'); T('glow', 'em');
+      gl.uniform2f(u.out_, OW, OH); gl.uniform2f(u.vres, W, H); gl.uniform1f(u.crt, S.crt ?? 1); gl.uniform1f(u.amt, e.bloom * .9); gl.uniform1f(u.live, S.live ?? 1); full(); return;
     }
     gl.blendFunc(gl.ONE, gl.ONE);
     const b = use('bloom'); b.T('src', 'em'); gl.uniform1f(b.u.amt, e.bloom); full();
