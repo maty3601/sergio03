@@ -48,7 +48,7 @@ const SUELO = (() => {
     for (let ty = 0; ty < LH; ty++) for (let tx = 0; tx < LW; tx++) {
       const isW = T(tx, ty), dn = T(tx, ty + 1), up = T(tx, ty - 1), lf = T(tx - 1, ty), rt = T(tx + 1, ty), x0 = tx * PW, y0 = ty * PH, t = hs(tx + 400, ty); let near = !isW; if (isW) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (!T(tx + i, ty + j)) near = true;
       if (!near) { for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) put(x0 + x, y0 + y, top, 0); continue; }
-      const cap = isW && dn && !T(tx, ty + 2) && ty + 2 < LH, wet = L.wet[ty * LW + tx], c0 = fl[Math.floor(hs(tx >> 1, ty >> 1) * fl.length)];
+      const cap = isW && dn && !T(tx, ty + 2) && ty + 2 < LH, wet = L.wet[ty * LW + tx], c1 = fl[Math.floor(hs(tx, ty) * fl.length)], c0 = fl[0].map((v, i) => v * .65 + c1[i] * .35), soft = [0, 1, 3, 4, 5, 8].includes(id);
       for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
         const X = x0 + x, Y = y0 + y; col = null; em = 0;
         if (isW && !dn) { const k = face(X, y, x, t, Y) * (y > 24 && !em ? .7 : 1) * (y === 0 ? 1.25 : 1); put(X, Y, col || wall, k, em ? 240 : 255); }
@@ -56,7 +56,7 @@ const SUELO = (() => {
           const e = Math.min(lf ? 99 : x, rt ? 99 : PW - 1 - x, up ? 99 : y); if (cap && y > PH - 5) put(X, Y, wall, y === PH - 1 ? .5 : y === PH - 4 ? 1.3 : 1.05); else if (e < 4) put(X, Y, wall, e === 3 ? .42 : e === 0 ? .7 : .98); else put(X, Y, top, hs(X, Y) > .94 ? 1.35 : hs(X >> 2, Y >> 2) > .7 ? .86 : 1);
         } else {
           const ao = (up && y < 6 ? [.42, .5, .6, .72, .84, .93][y] : 1) * (lf && x < 3 ? .72 + x * .1 : 1) * (rt && x > PW - 4 ? .8 : 1);
-          if (wet) put(X, Y, wc, ao * (T(tx, ty - 1) || L.wet[(ty - 1) * LW + tx] ? 1 : y < 2 ? .4 : 1), 250); else { const k = floor(X, Y) * (em ? 1 : ao); put(X, Y, col || c0, k, em ? 240 : 255); }
+          if (wet) put(X, Y, wc, ao * (T(tx, ty - 1) || L.wet[(ty - 1) * LW + tx] ? 1 : y < 2 ? .4 : 1), 250); else { const k = floor(X, Y) * (em ? 1 : ao); put(X, Y, col || (soft ? fl[Math.min(2, Math.max(0, (vn(X * .035 + 50, Y * .035) + (hs(X, Y) - .5) * .22) * 3.6 - .3 | 0))] : c0), k, em ? 240 : 255); }
         }
       }
       if (!isW && !wet && Math.random() < .42) { const s = SC[pick(SCATTER[id])], g = pick(s.l), sx = x0 + rint(3, PW - 13), sy = y0 + rint(7, PH - 8); g.forEach((r, j) => [...r].forEach((q, i) => { if (q !== ' ') put(sx + i, sy + j, s.c || c0, (s.k || 1) * (q === '#' ? 1 : q === '+' ? .72 : .5)); })); }

@@ -37,3 +37,19 @@ const ICONO = (() => {
   const made = {}; const I = (n, px = 2) => { const k = made[n] || (made[n] = D[n] ? ART.pix(8, 32 / 7, D[n]) : ART.pix(8, 38 / 7, B => { B.c.translate(0, 6); cara(n.slice(5))(B); })); return `<img class="ico" alt="" src="${k.url}" style="width:${k.w * px}px;height:${k.h * px}px">`; };
   I.has = n => !!D[n]; return I;
 })();
+// Figuras de los efectos, solo para el estilo píxel
+ART.more(({ prop }) => {
+  if (!ART.px) return; const lit = f => (B, q) => B.E(() => f(B, q)), turn = f => (B, q) => B.E(() => { for (const c of [B.c, B.m]) { c.translate(24, 24.5); c.rotate(q * Math.PI / 8); } f(B); });
+  prop('fxPua', 5, 11, (B, f) => { B.c.scale(.84, .73); const y = [78, 42, 6][f]; B.p('#fff2c0', `M3 105L12 ${y}L21 105Z`); B.p('#c4a878', `M12 ${y}L21 105H13Z`); B.p('#e2d2a4', `M5 105L0 ${y + 42}L10 105ZM20 105L25 ${y + 50}L15 105Z`); }, 3);
+  prop('fxCuchillo', 12, 7, turn(B => { B.p('#e4f8ff', 'M-20 0L-12 -5H8V5H-12Z'); B.p('#8ab4cc', 'M-20 0L-12 5H8V0Z'); B.r(7, -8, 4, 16, '#ffd64a'); B.r(11, -3, 10, 6, '#8a5a34'); }), 16);
+  prop('fxVirote', 12, 7, turn(B => { B.r(-16, -1.6, 28, 3.2, '#a8743c'); B.p('#e8f2ff', 'M22 0L10 -6V6Z'); B.p('#e2553f', 'M-20 -6H-10L-7 0L-10 6H-20L-16 0Z'); }), 16);
+  prop('fxCraneo', 7, 4, lit(B => { B.e(14, 12, 11, 10, '#fff2d0'); B.r(7, 18, 14, 8, '#fff2d0'); B.e(9, 13, 3.4, 4, '#2a1420'); B.e(19, 13, 3.4, 4, '#2a1420'); B.p('#2a1420', 'M14 17L12 20H16Z'); B.l('#b89c70', 1.8, 'M11 22V26M14 22V26M17 22V26'); }));
+  prop('fxPolilla', 6, 3, lit((B, f) => { const w = f ? 4 : 11; B.e(12 - w * .62, 9, w * .62, 7, '#ffd0f4'); B.e(12 + w * .62, 9, w * .62, 7, '#ffd0f4'); B.e(12, 11, 2, 7, '#8a4a84'); }), 2);
+  prop('fxTela', 6, 3.4, lit((B, f) => { B.e(12, 12, 9, 9, '#f4f4ff'); B.l('#a8a8c8', 2, f ? 'M4 8L20 16M6 19L17 4M12 3V21' : 'M3 13H21M7 5L18 19M18 5L6 19'); }), 2);
+  prop('fxNota', 6, 4, lit((B, f) => { B.e(8, 21, 6, 4.6, '#ffffff'); B.r(11, 3, 3.4, 19, '#ffffff'); if (f) { B.p('#ffffff', 'M11 3L23 6V12L11 9Z'); } else B.p('#ffffff', 'M12 3Q16 9 22 11Q22 16 18 18Q19 12 12 11Z'); }), 2);
+  prop('fxBola', 6, 3.4, lit((B, f) => { B.e(12, 12, 10 - f, 10 - f, '#b0b0b0'); B.e(12, 12, 7, 7, '#ffffff'); B.p('#d8d8d8', f ? 'M12 0L15 6H9Z' : 'M3 3L9 6L6 9Z'); }), 2);
+  prop('fxGarra', 9, 5, lit(B => { B.p('#8dffcf', 'M4 34Q2 20 6 8L11 18L13 3L17 17L21 2L23 18L30 8Q34 20 30 34Q18 24 4 34Z'); B.p('#e0fff2', 'M6 8L11 18H7ZM13 3L17 17H13ZM21 2L23 18H20Z'); }));
+  prop('fxGota', 4, 4, lit(B => { B.p('#ffb45a', 'M8 0Q16 16 8 26Q0 16 8 0Z'); B.e(7, 18, 2.4, 4, '#fff0c0'); }));
+  prop('fxFrasco', 8, 5, (B, f) => { if (f) { B.c.translate(32, 34); B.c.rotate(Math.PI); } B.p('#9ac0d8', 'M12 7H20V13Q28 17 27 24Q26 32 16 32Q6 32 5 24Q4 17 12 13Z'); B.p('#ff7a20', 'M6 20H26Q28 30 16 30Q4 30 6 20Z'); B.r(11, 2, 10, 6, '#8a5a34'); }, 2);
+  prop('fxBoca', 12, 3.4, lit((B, f) => { if (!f) { B.p('#ff5a62', 'M2 14Q24 -12 46 14Z'); B.p('#ffffff', 'M4 12L9 24L14 12ZM15 12L19 20L23 12ZM25 12L29 20L33 12ZM34 12L39 24L44 12Z'); } else { B.p('#ff5a62', 'M2 10Q24 34 46 10Z'); B.p('#ffffff', 'M9 12L13 2L18 12ZM20 12L24 4L28 12ZM30 12L35 2L39 12Z'); } }), 2);
+});

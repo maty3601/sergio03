@@ -130,6 +130,17 @@ const GFX = (() => {
   in vec2 vu;in vec2 vw;in vec4 vt;flat in vec3 ve;uniform sampler2D spr,level;uniform int emis;
   void main(){
     int md=int(ve.y+.5);vec2 u=vu;
+    if(md>=4){                                       // formas vivas: ve.x = radio en puntos, ve.z = avance de 0 a 1
+      vec2 q=(floor(vu)+.5)*vec2(1,1.14);float R=ve.x,k=ve.z,d=length(q),e=d/R,b=bay(vw),v=0.,al=1.;if(e>1.02)discard;
+      if(md==4){float w=.1+.3*(1.-k);if(e<1.-w)discard;v=(e-1.+w)/w;if(v<b*.9)discard;v=v>.82?1.:v*.7;}                    // onda
+      else if(md==5){v=ns(q*vec2(.15,.11)+vec2(R,time*2.6))*.95+(1.-e)*1.15-.62;if(v<.1)discard;v=min(1.,v*1.12);al=.9;}      // charco de fuego
+      else if(md==6){float a=atan(q.y,q.x)*R/7.+time*3.,o=step(R-d,1.7)*step(.38,fract(a*.16*6.283/6.283));if(o>.5)v=.75;else if(d<R*k&&mod(floor(vw.x)+floor(vw.y),2.)<1.)v=.45;else if(b<.1)v=.4;else discard;al=o>.5?1.:.55;} // aviso
+      else if(md==7){float a=atan(q.y,q.x),s=sin(a*3.+d*.34+time*7.);if(e<.22){v=-1.;}else{v=s*.5+.5-e*.55;if(v<b*.55)discard;v=.25+v*.7;}al=e<.22?1.:.9-e*.6;}   // remolino
+      else if(md==8){float w=.16;if(e<1.-w&&b>.16)discard;v=e>1.-w?.6+.4*step(.75,sin(atan(q.y,q.x)*2.+time*2.)):.3;al=e>1.-w?.95:.5;}  // burbuja
+      else if(md==9){float n=ns(q*.17+R)*.8+ns(q*.34-R)*.35;v=n+(1.-e)*1.1-k*1.55;if(v<.12)discard;v=min(1.,v*1.15);if(k>.55&&v<.5){o=emis==1?vec4(0):vec4(vec3(.16,.14,.17)*.9,.9);return;}}          // explosión
+      else {float w=.5;if(e<1.-w)discard;float n=ns(q*.2+vec2(0,time*4.));v=(1.-abs(e-.78)/.24)*1.1+n*.55-.5-k*.5;if(v<.1)discard;v=min(1.,v*1.3);}   // llamarada
+      vec3 t=vt.rgb,c=v<0.?vec3(.03,.0,.06):v>.84?mix(t,vec3(1),.78):v>.56?mix(t,vec3(1.,.95,.7),.34):v>.32?t:t*vec3(.62,.42,.5);
+      if(emis==1){o=vec4(c*vt.a*al*.55,0);return;}al*=vt.a;o=vec4(c*bright*al,al);return;}
     if(md==2){int k=int(texelFetch(level,ivec2(floor(vw)),0).a*255.+.5);if(k!=250)discard;u.x+=floor(sin(floor(vw.y)*.7+time*3.)*1.3+.5);}
     vec4 d=texelFetch(spr,ivec2(floor(u)),0);if(d.a<.1)discard;bool em=md==3||d.a<.9;
     if(ve.z>0.&&h2(floor(u/2.)+3.)<ve.z)discard;
@@ -256,6 +267,9 @@ const GFX = (() => {
     const X = Math.round(x * U - S.cx), Y = Math.round((y - z) * U - S.cy), f = y * U, md = em ? 3 : 1, d = DOTS[c] ?? 6, n = k <= 1 ? (d ? 2 : 1) : Math.round(k * 1.1), q = (i, j, w, h) => quad(X + i, Y + j, w, h, 1020.2, .2, 1020.8, .8, t, a, f, md, 0);
     if (d === 0) q(0, 0, Math.max(1, n - 1), Math.max(1, n - 1)); else if (d === 1) q(-n, 0, n * 2 + 1, Math.max(1, n >> 1)); else if (d === 2) q(0, -n, Math.max(1, n >> 1), n * 2 + 1); else if (d === 3) { q(0, -n, n, n); q(-n, 0, n, n); } else if (d === 4) { q(-n, -n, n, n); q(0, 0, n, n); } else if (d === 5 && k > 1.1) { const m = Math.max(1, n >> 1); q(-m, 0, m * 3, m); q(0, -m, m, m); q(0, m, m, m); } else q(-(n >> 1), -(n >> 1), n, n);
   }
+  // Forma circular animada: kind = onda 4, fuego 5, aviso 6, remolino 7, burbuja 8, explosión 9, llamarada 10
+  S.disc = (kind, x, y, r, c, a = 1, k = 0, z = 0) => { const R = Math.max(2, Math.round(r * U)), X = Math.round(x * U - S.cx), Y = Math.round((y - z) * U - S.cy); quad(X - R, Y - R, R * 2, R * 2, -R, -R, R, R, c, a, R, kind, k); };
+  S.box = (x, y, w, h, c, a = 1, z = 0) => quad(Math.round(x * U - S.cx - w / 2), Math.round((y - z) * U - S.cy - h / 2), w, h, 1020.2, .2, 1020.8, .8, c, a, y * U, 3, 0);
   // Letrero dentro del mundo
   S.text = (s, x, y, c, a, z = 0, k = 1) => {
     if (!S.px) { for (let i = 0; i < s.length; i++) S.glyph(s[i], x + (i + .5 - s.length / 2) * 1.7 * k, y, c, a, true, z, 2 * k); return; }

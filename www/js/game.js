@@ -55,7 +55,7 @@ const GAME = (() => {
   };
   function foe(k, x, y, o = {}) {
     let T = FOES[k]; const q = RAROS[o.el], m = G.mod; if (q || m.spd && !T.boss) T = { ...T, spd: T.spd * (q && q.spd || 1) * (m.spd || 1), dmg: T.dmg * (q && q.dmg || 1), gold: T.gold * (q ? 2.2 * (q.gold || 1) : 1), n: q ? `${T.n} ${q.n}` : T.n };
-    const hp = Math.round(T.hp * (q && q.hp || 1) * (T.boss ? (G.floor > 10 ? 1 + (G.floor - 10) * .12 : 1) : 1 + (G.floor - 1) * .17) * G.dif.hp);
+    const hp = Math.round(T.hp * (q && q.hp || 1) * (T.boss ? (G.floor > 10 ? 1.2 + (G.floor - 10) * .12 : G.floor > 9 ? 1.2 : 1.4) : 1 + (G.floor - 1) * .17) * G.dif.hp);
     return { k, T, x, y, hp, max: hp, st: 'idle', t: rnd(1, 4), face: 1, fr: rnd(4), vis: 0, hurt: 0, stun: 0, burn: 0, kx: 0, ky: 0, cd: 0, grp: o.grp, el: o.el, sc: q && q.sc || 1, side: Math.random() < .5 ? 1 : -1, z: 0, dis: 0 };
   }
   // ---------- Logros y favores ----------
@@ -113,7 +113,7 @@ const GAME = (() => {
   const go = (e, s, dt, away) => { const [x, y] = toward(e, away); if (Math.abs(x) > .2) e.face = x > 0 ? 1 : -1; e.fr += dt * s * .18; return move(e, x * s * dt, y * s * dt); };
 
   // ---------- Partículas ----------
-  const part = (x, y, z, vx, vy, vz, life, ch, c, em) => { if (G.parts.length < (ql > 1 ? 560 : 220)) G.parts.push({ x, y, z, vx, vy, vz, life, max: life, ch, c, em }); };
+  const part = (x, y, z, vx, vy, vz, life, ch, c, em, sz) => { if (G.parts.length < (ql > 1 ? 560 : 220)) G.parts.push({ x, y, z, vx, vy, vz, life, max: life, ch, c, em, k: sz || (em && life < 1.4 ? rnd(.9, 2.9) : rnd(.9, 1.9)) }); };
   const burst = (e, n, c, em, h = 14, chars = '#@%&*+=/\\|()oxVW') => { for (let i = 0; i < n; i++) { const a = rnd(6.28), s = rnd(4, 26); part(e.x + rnd(-6, 6), e.y, rnd(1, h), Math.cos(a) * s, Math.sin(a) * s * .7, rnd(0, 34), rnd(.5, 1.3), pick(chars), c, em); } };
   // La figura se rompe en las letras de las que está hecha
   const shatter = (e, n, pow = 1, a) => {
@@ -450,7 +450,7 @@ const GAME = (() => {
     list.push([P.y, drawPlayer]); G.sys.list(list, t, on);
     for (const s of G.shots) list.push([s.y, () => s.k === 'tierra' ? GFX.sprite(S.tierra[0], s.x, s.y, { z: 6 }) : s.k === 'fuego' ? GFX.glyph('@', s.x, s.y, [.5, .85, 1], 1, true, 6, 2) : G.sys.shot(s, t)]);
     list.sort((a, b) => a[0] - b[0]).forEach(l => l[1]());
-    for (const p of G.parts) GFX.glyph(p.ch, p.x, p.y, p.c, Math.min(1, p.life / p.max * 1.6), p.em, p.z);
+    for (const p of G.parts) if (GFX.px) { const q = p.life / p.max; GFX.glyph(p.ch, p.x, p.y, p.c, Math.min(1, q * 2.4), p.em, p.z, Math.max(1, p.k * Math.min(1, q * 1.5))); } else GFX.glyph(p.ch, p.x, p.y, p.c, Math.min(1, p.life / p.max * 1.6), p.em, p.z);
     for (const x of G.fx) {
       const q = x.t / x.d;
       if (x.k === 'txt') GFX.text(x.s, x.x, x.y - q * 9, x.c, 1 - q * q);
@@ -459,7 +459,8 @@ const GAME = (() => {
       else if (x.k === 'slash') {                      // estela en media luna: brilla en el filo y se afina hacia atrás
         const w = x.w || (x.all ? 6.28 : 2.5), h = 1 - (1 - Math.min(1, q * 1.5)) ** 3, n = Math.ceil(w * 13), fade = q < .6 ? 1 : (1 - q) / .4;
         for (let i = 0; i <= n; i++) { const k = i / n; if (k > h) break; const tail = Math.max(0, 1 - (h - k) * (x.all ? 1.5 : 1.15)); if (tail < .05) continue; const a = x.a + (k - .5) * w * x.s, th = tail * 5;
-          for (let j = 0; j < th; j++) { const r = x.r + 2 - j * 1.35, c = Math.cos(a), v = Math.sin(a); GFX.glyph(GFX.px ? '#' : j ? '=+:.'[Math.min(3, j - 1)] : Math.abs(c) > .8 ? '|' : Math.abs(v) > .8 ? '-' : v * c > 0 ? '/' : '\\', P.x + c * r, P.y - 6 + v * r * .85, j ? x.c : [1, 1, .95], tail * fade * (1 - j * .15), true, 0, GFX.px ? 3.6 - j * .4 : 1.5 - j * .12); } } }
+          for (let j = 0; j < th; j++) { const r = x.r + 2 - j * 1.35, c = Math.cos(a), v = Math.sin(a); GFX.glyph(GFX.px ? '#' : j ? '=+:.'[Math.min(3, j - 1)] : Math.abs(c) > .8 ? '|' : Math.abs(v) > .8 ? '-' : v * c > 0 ? '/' : '\\', P.x + c * r, P.y - 6 + v * r * .85, j ? x.c : [1, 1, .95], GFX.px ? (tail * fade > .3 ? 1 - j * .12 : .55) * Math.min(1, fade * 1.5) : tail * fade * (1 - j * .15), true, 0, GFX.px ? 3.8 - j * .3 : 1.5 - j * .12); } } }
+      else if (GFX.px) { if (x.foe) { GFX.disc(4, x.x, x.y, x.r + 1, x.c, 1, .35); GFX.disc(4, x.x, x.y, x.r - 2.5, [1, 1, 1], .5, .9); } else if (x.c[0] > x.c[2] * 1.9 && !x.soft) GFX.disc(10, x.x, x.y - 2, x.r + 4, x.c, 1, q); else GFX.disc(4, x.x, x.y - 2, x.r, x.c, 1 - q * .4, q); }
       else { const n = Math.min(54, 6 + x.r * 1.5 | 0); for (let i = 0; i < n; i++) { const a = i / n * 6.28 + t; for (let j = 0; j < 5; j++) { const r = x.r - j * 2.6 + Math.sin(i * 2.4 + t * 30) * 1.3; if (r > 0) GFX.glyph('@#%*^'[j], x.x + Math.cos(a) * r, x.y - 3 + Math.sin(a) * r * .9, j > 1 ? x.c : j ? x.c.map(c => (c + 1) / 2) : [1, .97, .82], (1 - q * q * .8) * (1 - j * .16), true, 0, (2 - j * .2) * (GFX.px ? 1.5 : 1)); } } }
     }
     if (G.out) { const q = 1 - G.out / 2.8; for (let i = 0; i < 9; i++) { const a = i * .7 + 2.1 * (i % 3), r = 62 * (1 - q) + 9, ex = P.x + Math.cos(a) * r, ey = P.y - 8 + Math.sin(a) * r; if (q * 9 > i * .8) for (const o of [-1.6, 1.6]) GFX.glyph(q > .8 ? '@' : 'o', ex + o, ey, [1, .2, .12], 1, true, 0, 1.5 + q); } }
