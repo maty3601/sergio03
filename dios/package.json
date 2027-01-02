@@ -1,0 +1,6 @@
+{
+  "name": "mandamientos",
+  "private": true,
+  "scripts": { "construir": "node construir.js" },
+  "devDependencies": { "three": "0.188.0", "esbuild": "^0.25.0 || ^0.27.0 || ^0.28.0", "@fontsource/alegreya-sans": "^5", "@fontsource/alegreya-sans-sc": "^5" }
+}
