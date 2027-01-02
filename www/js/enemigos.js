@@ -86,7 +86,7 @@ GAME.more(A => {
   };
   MIND.verdugo = (e, d, dt, { T, wake0 }) => {
     if (e.st === 'idle') { if (wake0) { e.st = 'chase'; SND.play('roar'); } return; }
-    if (e.st === 'swing') { if (e.t < .3 && d > 15) { const a = aimAt(e); move(e, Math.cos(a) * 40 * dt, Math.sin(a) * 40 * dt); } if (e.t < 0) { blow(e, 23); G.shake = Math.max(G.shake, .4); if (e.n-- > 0) { e.t = .7; face(e); } else { e.st = 'tired'; e.t = 1.9; } } return; }
+    if (e.st === 'swing') { if (e.t < .3 && d > 15) { const a = aimAt(e); move(e, Math.cos(a) * 40 * dt, Math.sin(a) * 40 * dt); } if (e.t < 0) { blow(e, 23); G.shake = Math.max(G.shake, .4); if (e.n-- > 0) { e.t = .75; face(e); } else { e.st = 'tired'; e.t = 2.4; } } return; }
     if (e.st === 'tired') { if (e.t < 0) { e.st = 'chase'; e.cd = .5; } return; } if (d < 21 && e.cd < 0) { e.st = 'swing'; e.t = .85; e.n = 1; face(e); return; } if (d > 15) go(e, T.spd, dt); else face(e);
   };
   MIND.reflejo = (e, d, dt, { T }) => {

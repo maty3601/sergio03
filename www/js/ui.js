@@ -34,10 +34,14 @@ const UI = (() => {
   U.powers = P => P.pows.forEach((q, i) => paint($('p' + i), q, q ? q.id + q.lv : ''));
   U.hush = () => { cur = null; queue = []; U.talking = 0; $('talk').hidden = true; $('say').classList.remove('on', 'hold'); };
   let tq = [];                                        // avisos en fila, para que uno no tape a otro
-  const nextToast = () => { const s = tq[0]; if (!s) { toastTm = 0; return; } $('toast').textContent = s; $('toast').classList.add('on'); toastTm = setTimeout(() => { $('toast').classList.remove('on'); tq.shift(); toastTm = setTimeout(nextToast, 350); }, tq.length > 1 ? 1700 : 2600); };
+  const nextToast = () => { const s = tq[0]; if (!s) { toastTm = 0; return; } $('toast').textContent = s.sign || s; $('toast').classList.add('on'); toastTm = setTimeout(() => { $('toast').classList.remove('on'); tq.shift(); toastTm = setTimeout(nextToast, 350); }, tq.length > 1 ? 1700 : 2600); };
   U.toast = s => { if (tq.includes(s)) return; tq.push(s); if (!toastTm) nextToast(); };
+  // el nombre del piso espera a que se cierre el menú: ahí taparía botones
+  let wait = [];
+  const keepSign = () => { const on = tq[0]; wait.push(...tq.filter(s => s.sign)); tq = tq.filter(s => !s.sign); if (on && on.sign) { clearTimeout(toastTm); toastTm = 0; $('toast').classList.remove('on'); if (tq.length) nextToast(); } };
+  const putSign = () => { if (!$('scr').hidden) return; const q = wait; wait = []; q.forEach(s => { tq.push(s); }); if (tq.length && !toastTm) nextToast(); };
   U.goal = s => { $('goal').hidden = !s; if (s) $('gtxt').textContent = s; };
-  U.floor = (f, n, m = {}) => { U.toast(f ? `Piso ${f}: ${n}` : 'Sala de práctica'); if (m.id) U.toast(`${m.n}. ${m.d}`); };
+  U.floor = (f, n, m = {}) => { wait = [{ sign: f ? `Piso ${f}: ${n}` : 'Sala de práctica' }]; if (m.id) wait.push({ sign: `${m.n}. ${m.d}` }); tq = tq.filter((s, i) => !i && toastTm || !s.sign); putSign(); };
   U.boss = (n, f) => { $('boss').hidden = !n; if (n) { $('bn').textContent = n; const k = Math.ceil(f * 26); if (GFX.px) $('bb').style.setProperty('--q', Math.max(0, f)); else $('bb').textContent = '='.repeat(Math.max(0, k)) + ' '.repeat(26 - k); } };
   let actTxt = null; U.act = a => { const s = a ? a[0] : null; if (s === actTxt) return; actTxt = s; $('tax').hidden = !s; if (s) { $('tax').textContent = s; $('tax').disabled = !!a[1]; } };
 
@@ -87,11 +91,11 @@ const UI = (() => {
   };
   const fin = () => `<p class="small">Se abrió el descenso infinito. Salvaste todo tu tesoro.</p>${btn('casa', 'Volver a la portada', 'big')}`;
   U.show = (n, d) => {
-    const s = $('scr'); s.innerHTML = V[n](d); s.dataset.v = n; s.hidden = false; s.scrollTop = 0; s.classList.toggle('in', !U.re); U.open = n === 'inicio' ? null : n; $('hud').hidden = $('ctl').hidden = true; if (n !== 'pausa') U.hush(); $('say').classList.remove('on'); layout();
+    keepSign(); if (['inicio', 'fin', 'final'].includes(n)) wait = []; const s = $('scr'); s.innerHTML = V[n](d); s.dataset.v = n; s.hidden = false; s.scrollTop = 0; s.classList.toggle('in', !U.re); U.open = n === 'inicio' ? null : n; $('hud').hidden = $('ctl').hidden = true; if (n !== 'pausa') U.hush(); $('say').classList.remove('on'); layout();
     const g = s.querySelector('dd.g'); if (g && !calm) { const m = g.firstChild, t0 = performance.now(), up = () => { const q = Math.min(1, (performance.now() - t0) / 800); m.nodeValue = '$' + Math.round(d.keep * (1 - (1 - q) ** 3)); if (q < 1 && s.contains(g)) requestAnimationFrame(up); }; up(); }
     s.querySelectorAll('canvas[data-k]').forEach(c => portrait(c, c.dataset.k));
   };
-  U.hide = () => {  $('scr').hidden = true; U.open = null; $('hud').hidden = false; if (cur) $('say').classList.add('on'); layout(); };
+  U.hide = () => {  $('scr').hidden = true; U.open = null; $('hud').hidden = false; if (cur) $('say').classList.add('on'); layout(); putSign(); };
   const redraw = () => { const y = $('scr').scrollTop, n = $('scr').dataset.v; const q = document.activeElement && document.activeElement.dataset.a; U.re = true; U.show(n); U.re = false; $('scr').scrollTop = y; if (q) { const b = [...$('scr').querySelectorAll('button')].find(b => b.dataset.a === q); if (b) b.focus({ preventScroll: true }); } };
   // retrato en letras para el bestiario
   function portrait(c, k) {
@@ -134,7 +138,7 @@ const UI = (() => {
   const held = {};
   const nearest = (x, y) => {
     let best = null, bd = 1e9; for (const id of ['block', 'dodge', 'fire', 'p0', 'p1']) { if ($(id).hidden) continue; const r = $(id).getBoundingClientRect(), d = Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2) - r.width / 2; if (d < bd) { bd = d; best = id; } }
-    return bd < 26 ? best : null;
+    return bd < (best && best[0] === 'p' && stick === null ? 8 : 26) ? best : null;      // sin caminar aún, junto al poder se empieza a caminar
   };
   const press = id => { $(id).classList.add('hit'); if (id === 'block') { IN.block = true; IN.pulse = true; } else if (id === 'dodge') IN.dodge = { x: 0, y: 0 }; else if (id === 'p0' || id === 'p1') IN.pow = +id[1]; else IN.blaze = true; };
   const release = pid => { const id = held[pid]; if (!id) return; delete held[pid]; $(id).classList.remove('hit'); if (id === 'block' && !Object.values(held).includes('block')) IN.block = false; };

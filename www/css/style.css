@@ -40,6 +40,7 @@ button em{font-style:normal;color:var(--fire)}button:active em{color:inherit}
 #face{flex:none;color:var(--fire);font-weight:700;font-size:17px;white-space:nowrap}
 #toast{position:fixed;left:12px;right:12px;top:calc(190px + var(--t));text-align:center;font-size:20px;font-weight:700;opacity:0;transition:opacity .35s;pointer-events:none;text-shadow:0 0 6px #000,0 0 14px #000;z-index:5}#toast.on{opacity:1}
 body:has(#boss:not([hidden])) #toast{top:calc(236px + var(--t))}
+@media(max-height:640px){#toast,.px #toast{top:calc(140px + var(--t));font-size:22px}body:has(#scr:not([hidden])) #toast{font-size:16px}}
 body:has(#scr:not([hidden])) #toast{top:auto;bottom:calc(14px + var(--b));width:fit-content;margin:auto;max-width:calc(100% - 24px);padding:10px 16px;background:#0d0911;border:1px solid var(--fire);font-size:16px}
 #ring{position:fixed;left:0;top:0;width:104px;height:104px;border:2px solid #f0e2c055;border-radius:50%;opacity:0;pointer-events:none;display:grid;place-items:center}#ring.on{opacity:1}
 #knob{width:42px;height:42px;border-radius:50%;background:#f0e2c066}
@@ -81,7 +82,7 @@ body:has(#scr:not([hidden])) #toast{top:auto;bottom:calc(14px + var(--b));width:
 .stp{display:flex;align-items:center;gap:8px}.stp b{color:var(--fire);letter-spacing:-1px}.stp u{text-decoration:none;color:#4a3d44}
 .set>.small{padding:12px 0}
 .mid{display:grid;gap:14px;align-self:center;background:#0d0911ee;border:1px solid var(--line);padding:22px 18px;margin-block:auto}
-#scr:has(.mid){align-content:center}
+#scr:has(.mid){align-content:safe center}
 .story p{color:#e2d5b6}
 dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}dt{font-size:14px;color:var(--dim)}dd{font-size:24px;font-weight:700}dd.g{color:#ffd64a}dd small{font-size:14px;color:var(--dim)}
 @media(max-width:350px){#lvl{display:none}.stp b{font-size:13px}}

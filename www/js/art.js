@@ -336,7 +336,7 @@ const ART = (() => {
     one('titulo', 72, 24, B => { B.t('La última', 144, 62, 62, '#f0e2c0'); B.t('vela', 144, 146, 104, '#ffb85a'); });
     GFX.setSprites(atlas); A.ready = true; A.used = shelfY + shelfH;
   };
-  A.icon = () => one('icono', 24, 24, B => { B.c.translate(3, 18); B.c.scale(.51, .55); bigCandle(0)(B); });   // solo para generar el icono de la app
+  A.bigCandle = bigCandle;      // la usa tests/icono.js para dibujar el icono de la app
   A.S = SP; A.mix = mix;
   return A;
 })();
