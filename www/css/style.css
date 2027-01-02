@@ -143,3 +143,9 @@ button.big.otro{background:var(--pan);color:var(--fire);border-color:var(--fire)
 body:not(.px) .home .tri{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}body:not(.px) .home .tri button{font-size:15px;padding:4px 2px}body:not(.px) .home .tri em{display:block;font-size:13px}
 body:not(.px) .dice{display:grid!important;position:fixed;left:16px;right:16px;top:calc(6px + var(--t));max-width:none;min-height:0;font-size:14px;line-height:1.3}
 @media(max-height:740px){.home .tri{grid-template-columns:repeat(4,minmax(0,1fr))}.home .tri button,.px .home .tri button{font-size:18px;padding:4px 2px}.px .home{gap:12px}.px .tri{gap:10px}.px .seg{gap:10px}.home .tri em{display:none}.dice:not(.on){display:none}.toca{height:24vh;top:calc(110px + var(--t))}}
+
+/* copia de la partida (2.7) */
+header button{flex:none}
+.row>span small{display:block;font-size:13px;color:var(--dim)}.copia section{gap:12px}.copia label{font-size:15px}.px .copia label{font-size:20px}.px .row>span small{font-size:18px;line-height:1.05}
+textarea{width:100%;font:15px/1.35 ui-monospace,Menlo,Consolas,"DejaVu Sans Mono",monospace;color:var(--bone);background:#08060b;border:1px solid var(--line);border-radius:0;padding:10px;resize:none;user-select:text;-webkit-user-select:text;word-break:break-all}textarea:focus-visible{outline:2px solid var(--fire);outline-offset:0}
+.compara{width:100%;border-collapse:collapse}.compara th,.compara td{padding:5px 0;text-align:right;border-bottom:1px solid #2c2233;font-weight:400}.compara th:first-child{text-align:left;color:var(--dim)}.compara thead th{color:var(--dim);font-size:.85em}.compara .dif{color:var(--fire);font-weight:700}
