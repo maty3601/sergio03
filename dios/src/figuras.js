@@ -76,6 +76,8 @@ export function oficio(k) {
   if (k === 'robo') return une([lados(s => cara(s * 0.4, -0.08, bola(0.155, 14), 0x5b4b80, [1.3, 0.95, 0.1], R * 1.0)), cara(0, -0.08, bola(0.1, 10), 0x5b4b80, [1.3, 0.6, 0.12], R * 1.005)]);
   return une(L).rotateX(-0.12).translate(0, 0.44, -0.07);
 }
+// Nube de la duda, sobre la cabeza de quien dejó de creer
+export const duda = () => une([[0, 0, 0.17], [0.19, -0.03, 0.13], [-0.19, -0.03, 0.13], [0.07, 0.1, 0.13]].map(a => z(bola(a[2], 10), 0x7a7396, [a[0], a[1], 0], [1, 0.85, 0.85])).concat(lados(s => [z(bola(0.026, 7), NEGRO, [s * 0.07, 0.01, 0.145], [1, 1.2, 0.5]), z(caps(0.01, 0.05).rotateZ(PI / 2), NEGRO, [s * 0.075, 0.065, 0.14], [1, 1, 1], [0, 0, s * 0.5])])));
 // ---- Aldea
 const ojitos = (x, y, w, k = 1) => lados(s => [z(bola(0.05 * k, 7), NEGRO, [x + s * 0.14 * k, y, w], [1, 1.25, 0.5]), z(bola(0.055 * k, 7), RUBOR, [x + s * 0.27 * k, y - 0.09 * k, w - 0.04 * k], [1.1, 0.65, 0.4])]);
 export const trigal = () => une([[-0.22, -0.12, 0.1], [0.05, 0.14, 0], [0.25, -0.1, -0.12], [-0.05, -0.2, 0.05]].map(a => [z(new THREE.CylinderGeometry(0.022, 0.03, 0.7, 5), 0x9fd06a, [a[0], 0.35, a[1]], [1, 1, 1], [0, 0, a[2]]), z(bola(0.085, 7), 0xffffff, [a[0] - a[2] * 0.4, 0.78, a[1]], [0.9, 1.9, 0.9], [0, 0, a[2]]), z(cono(0.05, 0.34, 4), 0x8cc65c, [a[0] + 0.07, 0.22, a[1]], [1, 1, 0.4], [0, 0, -0.5])]));

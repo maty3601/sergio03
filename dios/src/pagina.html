@@ -7,7 +7,7 @@
     <div id="vel" role="group" aria-label="Velocidad"></div>
     <button id="bMenu" aria-expanded="false">Menú</button>
     <div id="menu" hidden>
-      <label><input type="checkbox" id="infinito"> Poder infinito</label><label><input type="checkbox" id="arca"> Arca: evita la extinción</label><label><input type="checkbox" id="aprende" checked> Las tribus aprenden</label><label><input type="checkbox" id="nombres" checked> Nombres y globos de historia</label><label><input type="checkbox" id="sonido" checked> Sonido</label><label><input type="checkbox" id="ligero"> Gráficos ligeros, si va lento</label>
+      <label><input type="checkbox" id="infinito"> Poder infinito</label><label><input type="checkbox" id="arca"> Arca: evita la extinción</label><label><input type="checkbox" id="dudas"> Pueden perder la fe: habrá herejes</label><label><input type="checkbox" id="aprende" checked> Las tribus aprenden</label><label><input type="checkbox" id="nombres" checked> Nombres y globos de historia</label><label><input type="checkbox" id="sonido" checked> Sonido</label><label><input type="checkbox" id="ligero"> Gráficos ligeros, si va lento</label>
       <button id="bGuardar">Guardar mundo en un archivo</button><button id="bCargar">Abrir un mundo guardado</button><button id="bNuevo">Empezar otro mundo</button><input type="file" id="archivo" accept=".json" hidden>
     </div></header>
   <section id="tabla" aria-label="Mandamientos">
@@ -19,7 +19,7 @@
   <aside id="der">
     <section id="alma" hidden><div class="nom"><h2 id="almaNom"></h2><button id="cerrarAlma" aria-label="Cerrar">×</button></div><div id="almaDatos"></div><h3>Su historia</h3><ul id="almaVida" class="hist"></ul><label><input type="checkbox" id="seguir"> Seguir con la cámara</label></section>
     <div id="pest" role="tablist"><button role="tab" data-t="sHist" aria-selected="true">Historias</button><button role="tab" data-t="evo" aria-selected="false">Evolución</button></div>
-    <section id="sHist"><select id="filtro" aria-label="Qué historias ver"><option value="">Todas las historias</option><option value="trueque,hogar,perdida,hallazgo,comida,amistad">Trueques y viajes</option><option value="hijo,nombre,oficio,casa,don,amistad">Familia y aldea</option><option value="robo,muerte">Robos y muertes</option></select><ul id="historias" class="hist"></ul></section>
+    <section id="sHist"><select id="filtro" aria-label="Qué historias ver"><option value="">Todas las historias</option><option value="trueque,hogar,perdida,hallazgo,comida,amistad">Trueques y viajes</option><option value="hijo,nombre,oficio,casa,don,amistad">Familia y aldea</option><option value="fe">Fe y herejes</option><option value="robo,muerte">Robos y muertes</option></select><ul id="historias" class="hist"></ul></section>
     <section id="evo" hidden><div id="tribus"></div><div id="oficios"></div><figure><figcaption>Población</figcaption><canvas id="g1"></canvas></figure><figure><figcaption>Edad al morir, en días</figcaption><canvas id="g2"></canvas></figure><div id="genes"></div></section>
   </aside>
   <ul id="cronica" aria-live="polite"></ul>

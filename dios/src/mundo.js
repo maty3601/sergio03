@@ -2,7 +2,7 @@
 (function (G) {
   'use strict';
   const N = 72, DIA = 300, OBS = 74, GLOB = 6, TOPE = 60, RT = 6;
-  const FE_MIN = 0.5; // nadie deja de creer: la fe puede crecer, pero nunca baja de aquí
+  const FE_MIN = 0.5; // nadie deja de creer: la fe puede crecer, pero nunca baja de aquí (salvo con «Pueden perder la fe»)
   const A = { DESCANSAR: 8, COMER: 9, DORADO: 10, ATACAR: 11, TRAICION: 12, COMPARTIR: 13, PLANTAR: 14, REZAR: 15, AMAR: 16, RECOLECTAR: 17, COSECHAR: 18, CONSTRUIR: 19, INTERCAMBIAR: 20, ROBAR: 21 }, NACC = 22;
   const DIR = [...Array(8)].map((_, i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]);
   const TRIBUS = [{ nombre: 'Brasa', gent: 'los Brasa', color: '#ff8230' }, { nombre: 'Marea', gent: 'los Marea', color: '#3f97f0' }];
@@ -32,7 +32,7 @@
     constructor(sem) {
       this.sem = sem = sem === undefined ? Math.random() * 1e9 | 0 : sem; this.rnd = G.azar(sem);
       this.tick = 0; this.ids = 1; this.gente = []; this.plantas = []; this.lobos = []; this.lluvias = []; this.mand = [];
-      this.fx = []; this.cronica = []; this.terr = 1; this.poder = 60; this.infinito = false; this.arca = true; this.hist = []; this.hitos = {};
+      this.fx = []; this.cronica = []; this.terr = 1; this.poder = 60; this.infinito = false; this.arca = true; this.dudas = false; this.hist = []; this.hitos = {};
       this.cuenta = [0, 1].map(() => ({ nac: 0, muertes: 0, asesin: 0, edad: 0, comida: 0, gen: 1, cosechas: 0, materiales: 0, trueques: 0, robos: 0 }));
       this.cer = [0, 1].map(() => new G.Cerebro(OBS, GLOB, NACC, this.rnd)); this.glob = [new Float32Array(GLOB), new Float32Array(GLOB)];
       this.crearTierra(); this.fundar();
@@ -186,7 +186,7 @@
       if (k === A.COMPARTIR) { const b = a.al; if (!b || b.muerto) { a.hizo = false; return; } mira(b); // Vale lo que alivia menos lo que cuesta: pasarse la misma comida de mano en mano suma cero
         const g = Math.min(0.12, 1 - b.e), U = e => e * (2 - e), S = U(b.e + g) - U(b.e) - U(a.e) + U(a.e - g); a.e -= g; b.e += g; a.r += S * 2; b.r += S * 2; if (a.oficio === 'cuidados' && b.hp < 1) { b.hp = Math.min(1, b.hp + 0.12); a.r += 0.1; } this.obrar(a, 'compartir'); if (this.rnd() < (a.t === b.t ? 0.012 : 0.15)) this.contar('don', `{0} le dio de comer a {1}${a.t === b.t ? '' : ', que es de la otra tribu'}.`, [a, b]); this.fx.push({ k: 'don', x: a.x, y: a.y }); this.hito('co' + a.t, `${a.nom} comparte su comida con ${b.nom}.`, a.t); return; }
       if (k === A.PLANTAR) { if (this.planta(a.x, a.y, 1.3)) { a.hizo = false; return; } a.e -= 0.05; this.obrar(a, 'sembrar'); this.plantas.push({ x: a.x, y: a.y, f: 0, o: 0, v: 2500, t: a.t }); this.hito('pl' + a.t, `${a.nom} entierra una semilla. Empieza la agricultura de ${TRIBUS[a.t].nombre}.`, a.t); return; }
-      if (k === A.REZAR) { if (this.rnd() < 0.1) this.obrar(a, 'rezar'); a.fe = Math.min(1, a.fe + (a.dT < RT ? 0.04 : 0.02)); this.poder = Math.min(100, this.poder + (a.dT < RT ? 0.03 : 0.015) * (a.oficio === 'fe' ? 2 : 1)); if (a.oficio === 'fe' && a.al && d(a.al, a) < 16) a.al.fe = Math.min(1, a.al.fe + 0.02); mira(this.totem[a.t]); return; }
+      if (k === A.REZAR) { if (this.rnd() < 0.1) this.obrar(a, 'rezar'); a.fe = Math.min(1, a.fe + (a.dT < RT ? 0.04 : 0.02) * (this.dudas ? 0.5 : 1)); this.poder = Math.min(100, this.poder + (a.dT < RT ? 0.03 : 0.015) * (a.oficio === 'fe' ? 2 : 1)); if (a.oficio === 'fe' && a.al && d(a.al, a) < 16) a.al.fe = Math.min(1, a.al.fe + 0.02); mira(this.totem[a.t]); return; }
       if (k === A.AMAR) {
         const b = a.al; if (!b || b.muerto || b.e < 0.3) { a.hizo = false; return; } mira(b); a.e -= 0.25; b.e -= 0.12; a.espera = 220; a.r += 1.2; b.r += 0.6; a.hijos++; b.hijos++;
         const h = this.nacer(a.t, a, b); this.contar('hijo', '{0} y {1} tuvieron una cría.', [a, b]); this.cuenta[a.t].nac++; this.fx.push({ k: 'vida', x: h.x, y: h.y }); if (h.gen % 5 === 0) this.hito('g' + a.t + h.gen, `Nace la cría de ${a.nom}, generación ${h.gen} de ${TRIBUS[a.t].nombre}.`, a.t);
@@ -199,13 +199,14 @@
         const q = QUE[c.que]; let puede, hace;
         if (q.es) { puede = true; hace = q.es(a); } else { puede = q.ac.some(k => a.mask >> k & 1) && (!q.f || q.f(a)); hace = puede && a.hizo && q.ac.includes(a.act); }
         if (!puede) continue;
-        const s = c.est[a.t]; s.n++; if (hace) { s.k++; a.r += (c.orden ? 1 : -1.6) * RIGOR[c.rigor].k * (q.es || c.que === 'caminar' || c.que === 'descansar' ? 0.35 : 1) * (0.25 + a.fe); }
+        const s = c.est[a.t]; s.n++; if (hace) s.k++; if (a.hereje) continue; // a un hereje tus leyes no le dicen nada
+        if (hace) { if (!c.orden) this.dudar(a, RIGOR[c.rigor].k * 0.012, 'ley'); a.r += (c.orden ? 1 : -1.6) * RIGOR[c.rigor].k * (q.es || c.que === 'caminar' || c.que === 'descansar' ? 0.35 : 1) * (0.25 + a.fe); }
       }
     }
     cuerpo(a) {
       const jun = a.dT < RT || a.enCasa; a.edad++; if (a.espera > 0) a.espera--;
       a.e -= 0.0006 + 0.0002 * a.g.fuerza + 0.0001 * a.g.vista + 0.0001 * a.g.vida + (this.noche && !jun ? 0.0009 : 0) - (a.act === A.DESCANSAR ? 0.0003 : 0);
-      a.fe = Math.max(FE_MIN, a.fe - 0.0003 - (a.e < 0.15 ? 0.001 : 0));
+      a.fe = Math.max(this.piso(), a.fe - 0.0003 - (a.e < 0.15 ? 0.001 : 0)); this.vivirFe(a);
       if (a.e < 0.25) a.r -= 0.012;
       if (a.e <= 0) { a.e = 0; a.hp -= 0.012; }
       if (a.mal > 0) { a.mal--; a.hp -= 0.0035; for (const b of this.gente) if (!b.mal && !b.inmune && (b.x - a.x) ** 2 + (b.y - a.y) ** 2 < 2 && this.rnd() < 0.03) b.mal = 200; if (!a.mal) a.inmune = true; }
@@ -253,7 +254,7 @@
     // Poderes. Devuelve false si no alcanza el poder o no se puede ahí.
     milagro(k, x, y) {
       const P = G.PODERES[k], r = this.rnd; if (!P || this.poder < P.c && !this.infinito) return false;
-      const S = this.tierra(x, y), pre = (R, v, fe) => { const L = this.cercanos(x, y, R); for (const a of L) { a.r += v; a.fe = clamp(a.fe + fe, FE_MIN, 1); } return L; };
+      const S = this.tierra(x, y), pre = (R, v, fe) => { const L = this.cercanos(x, y, R); for (const a of L) { a.r += v; a.fe = clamp(a.fe + fe, this.piso(), 1); } return L; };
       if (k === 'premiar') { const L = pre(2.5, 1.5, 0.15); if (!L.length) return false; for (const a of L) { a.hp = 1; a.e = Math.min(1, a.e + 0.15); } }
       else if (k === 'castigar') { if (!pre(2.5, -1.5, 0.05).length) return false; }
       else if (k === 'rayo') { for (const a of pre(8, 0, 0.1)) if (Math.hypot(a.x - x, a.y - y) < 1.8) { a.hp -= 0.7; a.r -= 2; if (a.hp <= 0) this.morir(a, 'rayo divino'); } for (const l of this.lobos) if (Math.hypot(l.x - x, l.y - y) < 2) l.muerto = true; }
@@ -265,6 +266,7 @@
       else if (k === 'alma') { if (!S) return false; const t = Math.hypot(x - this.totem[0].x, y - this.totem[0].y) < Math.hypot(x - this.totem[1].x, y - this.totem[1].y) ? 0 : 1, L = this.gente.filter(a => a.t === t), b = this.nacer(t, null, null, true, x, y); if (L.length) for (const g in GENES) b.g[g] = L[r() * L.length | 0].g[g]; }
       else if (k === 'meteoro') { for (const a of this.cercanos(x, y, 5)) { a.r -= 2; this.morir(a, 'meteoro'); } for (const l of this.lobos) if (Math.hypot(l.x - x, l.y - y) < 5) l.muerto = true; this.plantas = this.plantas.filter(p => Math.hypot(p.x - x, p.y - y) > 4.5); this.derribar(c => Math.hypot(c.x - x, c.y - y) < 5, 'le cayó un meteoro'); this.nodos = this.nodos.filter(c => Math.hypot(c.x - x, c.y - y) > 4.5); this.modelar(x, y, -1.6, 4.5); this.escribir('Un meteoro golpea la isla.', 'dios'); }
       else if (k === 'alzar' || k === 'hundir') this.modelar(x, y, k === 'alzar' ? 0.3 : -0.3, 3);
+      this.asombro(k, x, y);
       // Quien muere por un milagro cierra aquí su historia, para que el resto aprenda de ella
       for (const a of this.gente) if (a.muerto && a.tr.length) { a.tr[a.tr.length - 1].r += a.r; this.cer[a.t].cerrar(a.tr, 0); a.tr = []; }
       this.gente = this.gente.filter(a => !a.muerto); this.lobos = this.lobos.filter(l => !l.muerto);
@@ -276,8 +278,8 @@
       } this.terr++;
     }
     guardar() {
-      const lim = a => ({ id: a.id, t: a.t, x: a.x, y: a.y, e: a.e, hp: a.hp, edad: a.edad, fe: a.fe, g: a.g, gen: a.gen, nom: a.nom, mal: a.mal, espera: a.espera, hijos: a.hijos, cria: a.cria, bolsa: a.bolsa, vida: a.vida, obra: a.obra, socios: a.socios, casa: a.casa, compra: a.compra, apodo: a.apodo, oficio: a.oficio, prac: a.prac, maestro: a.maestro });
-      return { v: 2, nodos: this.nodos, casas: this.casas, suelto: this.suelto, historias: this.historias, difuntos: this.difuntos, epoca: this.epoca, lengua: this.lengua, sem: this.sem, tick: this.tick, ids: this.ids, h: Array.from(this.h, z => +z.toFixed(2)), gente: this.gente.map(lim), plantas: this.plantas, lobos: this.lobos, mand: this.mand, cronica: this.cronica, hist: this.hist, hitos: this.hitos, cuenta: this.cuenta, prev: this.prev, poder: this.poder, infinito: this.infinito, arca: this.arca, cer: this.cer.map(c => c.guardar()) };
+      const lim = a => ({ id: a.id, t: a.t, x: a.x, y: a.y, e: a.e, hp: a.hp, edad: a.edad, fe: a.fe, g: a.g, gen: a.gen, nom: a.nom, mal: a.mal, espera: a.espera, hijos: a.hijos, cria: a.cria, bolsa: a.bolsa, vida: a.vida, obra: a.obra, socios: a.socios, casa: a.casa, compra: a.compra, apodo: a.apodo, oficio: a.oficio, prac: a.prac, maestro: a.maestro, hereje: a.hereje, vio: a.vio });
+      return { v: 2, nodos: this.nodos, casas: this.casas, suelto: this.suelto, historias: this.historias, difuntos: this.difuntos, epoca: this.epoca, lengua: this.lengua, sem: this.sem, tick: this.tick, ids: this.ids, h: Array.from(this.h, z => +z.toFixed(2)), gente: this.gente.map(lim), plantas: this.plantas, lobos: this.lobos, mand: this.mand, cronica: this.cronica, hist: this.hist, hitos: this.hitos, cuenta: this.cuenta, prev: this.prev, poder: this.poder, infinito: this.infinito, arca: this.arca, dudas: this.dudas, cer: this.cer.map(c => c.guardar()) };
     }
     static cargar(o) {
       if (!o || o.v !== 1 && o.v !== 2) throw Error('archivo no reconocido');
@@ -286,7 +288,7 @@
       for (const k of ['tick', 'ids', 'plantas', 'lobos', 'mand', 'cronica', 'hist', 'hitos', 'cuenta', 'prev', 'poder', 'infinito', 'arca'].concat(o.v === 2 ? ['nodos', 'casas', 'suelto', 'historias', 'difuntos', 'epoca', 'lengua'] : [])) m[k] = o[k];
       // Los mundos de antes de las aldeas siguen sirviendo: se les añaden bosques, lengua y contadores
       for (const c of m.cuenta) for (const k of ['cosechas', 'materiales', 'trueques', 'robos']) c[k] = c[k] || 0; if (o.v === 1) m.historias = [], m.difuntos = [];
-      m.h = Float32Array.from(o.h); m.gente = o.gente.map(a => Object.assign({ px: a.x, py: a.y, act: 8, rumbo: 0, r: 0, tr: [], mx: 0, my: 0, o: null, mask: 0, nAl: 0, nRi: 0, dT: 0, pr: null }, a, { fe: Math.max(FE_MIN, a.fe) })); m.gente.forEach(a => m.alma(a)); m.nodos = m.nodos.filter(q => m.alt(q.x, q.y) > 0.1); m.habitar(); return m;
+      m.h = Float32Array.from(o.h); m.gente = o.gente.map(a => Object.assign({ px: a.x, py: a.y, act: 8, rumbo: 0, r: 0, tr: [], mx: 0, my: 0, o: null, mask: 0, nAl: 0, nRi: 0, dT: 0, pr: null }, a, { fe: Math.max(o.dudas ? 0 : FE_MIN, a.fe) })); m.dudas = !!o.dudas; m.gente.forEach(a => m.alma(a)); m.nodos = m.nodos.filter(q => m.alt(q.x, q.y) > 0.1); m.habitar(); return m;
     }
   }
   G.PODERES = {

@@ -50,7 +50,7 @@
     alma(a) { if (!a.bolsa) Object.assign(a, { bolsa: vacio(), vida: [], obra: {}, socios: {}, casa: null, compra: null, apodo: '' }); if (!a.prac) Object.assign(a, { prac: {}, oficio: a.oficio || '', maestro: a.maestro || null, cambio: 0 }); return a; },
     obrar(a, k) { a.obra[k] = (a.obra[k] || 0) + 1; const o = DEQUE[k]; a.prac[o] = (a.prac[o] || 0) + 1; if (o === a.oficio) a.r += GUSTO[o]; },
     // Las crías aprenden algo mirando a su familia, así que los oficios suelen pasar de una generación a otra
-    heredar(h, p) { for (const o in p.prac) h.prac[o] = p.prac[o] * 0.4; h.maestro = { id: p.id, nom: p.nom, t: p.t, of: p.oficio }; },
+    heredar(h, p) { for (const o in p.prac) h.prac[o] = p.prac[o] * 0.4; h.maestro = { id: p.id, nom: p.nom, t: p.t, of: p.oficio }; if (p.hereje) h.fe = 0.25; },
     // Media y desviación de cada práctica en la tribu
     medirCostumbre() { this.costumbre = [0, 1].map(t => { const L = this.gente.filter(a => a.t === t && !a.cria), n = L.length || 1, R = {}; for (const o of OFS) { let s = 0, q = 0; for (const a of L) { const v = a.prac[o] || 0; s += v; q += v * v; } s /= n; R[o] = [s, Math.sqrt(Math.max(0, q / n - s * s))]; } return R; }); },
     ejercer(a) {
@@ -140,6 +140,7 @@
       const n = suma(a.bolsa), cabe = n < this.cupo(a); BIENES.forEach((b, i) => { o[55 + i] = Math.min(1, a.bolsa[b] / 3); }); o[59] = n / this.cupo(a);
       a.nodo = cabe ? (dm < 3.2 && (dm < dp || a.bolsa.madera <= a.bolsa.piedra || dp >= 3.2) ? md : dp < 3.2 ? pd : null) : null; if (a.nodo) { o[61] = 1; m |= 1 << A.RECOLECTAR; }
       a.socio = this.trato(a, a.al && d2(a.al, a) < 9 ? a.al : null) ? a.al : this.trato(a, a.ri && d2(a.ri, a) < 9 ? a.ri : null) ? a.ri : null; if (a.socio) { o[62] = 1; m |= 1 << A.INTERCAMBIAR; }
+      if (a.hereje) m &= ~(1 << A.REZAR);
       if (a.oficio) o[66 + OFS.indexOf(a.oficio)] = 1; // sabe su oficio: así el cerebro puede aprender a especializarse
       a.presa = null; if (cabe && !a.cria && (a.manos || 0) <= this.tick) for (const b of [a.ri, a.al]) if (b && !b.muerto && !b.cria && d2(b, a) < 6 && suma(b.bolsa)) { a.presa = b; o[65] = 1; m |= 1 << A.ROBAR; break; }
       if (this.obraPosible(a)) { o[63] = 1; m |= 1 << A.CONSTRUIR; }
@@ -167,9 +168,10 @@
       if (!a.apodo && a.edad > 450 && a.edad % 50 === 0) { const [k, n] = Object.entries(a.obra).sort((x, y) => y[1] - x[1])[0] || []; if (n >= 6) { a.apodo = APODOS[k]; this.contar('nombre', `{0} ahora se hace llamar ${a.nom} ${a.apodo}.`, [a]); } }
     },
     enterrar(a, causa) {
+      this.duelo(a, causa);
       for (const b of BIENES) for (let i = 0; i < a.bolsa[b]; i++) this.dejar(a, b, a.x + (this.rnd() - 0.5), a.y + (this.rnd() - 0.5));
       this.contar('muerte', `{0} murió${a.compra ? ` antes de llegar a casa con ${EL[a.compra.b]}` : ''}. Causa: ${causa}.`, [a]);
-      this.difuntos.push({ id: a.id, t: a.t, nom: a.nom, apodo: a.apodo, oficio: a.oficio, gen: a.gen, edad: a.edad, hijos: a.hijos, e: a.e, hp: 0, fe: a.fe, g: a.g, mal: 0, muerto: causa, vida: a.vida, bolsa: vacio(), x: a.x, y: a.y }); if (this.difuntos.length > 80) this.difuntos.shift();
+      this.difuntos.push({ id: a.id, t: a.t, nom: a.nom, apodo: a.apodo, oficio: a.oficio, hereje: a.hereje, gen: a.gen, edad: a.edad, hijos: a.hijos, e: a.e, hp: 0, fe: a.fe, g: a.g, mal: 0, muerto: causa, vida: a.vida, bolsa: vacio(), x: a.x, y: a.y }); if (this.difuntos.length > 80) this.difuntos.shift();
     },
     naturalezaAldea() {
       for (const q of this.nodos) q.n = Math.min(4, q.n + 0.005); if (this.nodos.some(q => this.alt(q.x, q.y) < 0.03)) this.nodos = this.nodos.filter(q => this.alt(q.x, q.y) >= 0.03);
