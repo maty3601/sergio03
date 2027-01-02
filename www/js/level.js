@@ -100,7 +100,7 @@ const LEVEL = (() => {
     return D;
   };
   function paint(L) {
-    if (GFX.px) { const q = SUELO(L); L.px = q.px; L.pw = q.w; L.ph = q.h; return; }
+    if (GFX.px) { const q = ESCENA(L); L.px = q.px; L.pw = q.w; L.ph = q.h; return; }
     const w = LW * TC, h = LH * TR, px = new Uint8Array(w * h * 4), th = L.th, fl = th.floor.map(hex), wall = hex(th.wall), top = hex(th.top), wc = th.wcol ? hex(th.wcol) : null;
     const put = (x, y, c, code, k = 1) => { const o = (y * w + x) * 4; px[o] = Math.min(255, c[0] * k); px[o + 1] = Math.min(255, c[1] * k); px[o + 2] = Math.min(255, c[2] * k); px[o + 3] = code; };
     const g = s => s.charCodeAt(0) - 31, T = (x, y) => x < 0 || y < 0 || x >= LW || y >= LH ? 1 : L.t[y * LW + x];

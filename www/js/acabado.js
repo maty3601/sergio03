@@ -64,7 +64,7 @@ const ACABADO = (() => {
     void main(){
       ivec2 p=ivec2(gl_FragCoord.xy);vec2 w=vec2(p)+.5;vec4 c=texelFetch(level,p,0);int k=int(c.a*255.+.5);
       bool wall=solid(w)>.5;vec4 m=wall?wl:fl;
-      if(k==250){o=vec4(.5,.5,.9,1);return;}
+      if(k==250||k==249){o=vec4(.5,.5,.9,1);return;}
       // relieve: lo claro sobresale y las juntas se hunden
       float l=lu(p+ivec2(-1,0))*2.+lu(p+ivec2(-1,-1))+lu(p+ivec2(-1,1)),r=lu(p+ivec2(1,0))*2.+lu(p+ivec2(1,-1))+lu(p+ivec2(1,1));
       float u=lu(p+ivec2(0,-1))*2.+lu(p+ivec2(-1,-1))+lu(p+ivec2(1,-1)),d=lu(p+ivec2(0,1))*2.+lu(p+ivec2(-1,1))+lu(p+ivec2(1,1));
@@ -128,6 +128,7 @@ const ACABADO = (() => {
       vec2 w=floor(vec2(gl_FragCoord.x,H-gl_FragCoord.y)+cam);
       if(w.x<0.||w.y<0.||w.x>=lvsz.x||w.y>=lvsz.y){o=vec4(0,0,0,1);return;}
       vec4 d=texelFetch(level,ivec2(w),0);int k=int(d.a*255.+.5);
+      if(k==248){float s=sin(time*1.5+w.x*.05+w.y*.024)+.55*sin(time*2.6+w.x*.13);vec4 e=texelFetch(level,ivec2(w)+ivec2(int(floor(s*.8+.5)),0),0);if(int(e.a*255.+.5)==248)d=e;}      // el viento mueve las plantas
       if(k==240){o=vec4(d.rgb*(.8+.3*sin(time*1.7+w.x*.1+w.y*.17))*1.12*.5*1.15,1);return;}
       ivec2 t=ivec2(floor(w/vec2(26,28)));vec4 m=texelFetch(map,t,0),below=texelFetch(map,t+ivec2(0,1),0);bool wall=m.r>.9,top=wall&&below.r>.9;
       vec4 r=texelFetch(rel,ivec2(w),0),D=dir(w+.5),M=texture(mask,(w-cam+.5)*vec2(1,1)/vec2(textureSize(mask,0)*2));
@@ -136,6 +137,7 @@ const ACABADO = (() => {
       // sombra de las figuras: cada una quita solo la luz que de verdad tapa
       float sh=top?0.:(M.r*sqrt(D.z)+M.g*(1.-D.z)*.85)*(wall?.55:1.);L*=1.-fx0.x*min(sh*1.15,.9);if(!wall)L*=1.-fx0.x*min(M.b*1.15,.6);
       if(k!=250)L*=mix(1.,ao,fx0.y*.75);
+      if(k==249){float v=ns(vec2(w.x*.55,w.y*.16-time*5.))+.5*ns(vec2(w.x*1.1,w.y*.3-time*8.));o=vec4(toG(toL(d.rgb*(v>1.02?1.5:v>.8?1.14:v>.55?.88:.64)*step4(L,w)*1.12))*.5,1);return;}      // cascada
       vec3 l3=vec3(D.xy,sqrt(max(0.,1.-dot(D.xy,D.xy))));
       if(k==250){                                       // ---- agua ----
         vec2 p=floor(w/vec2(2,1));float h0=ns(vec2(p.x*.11+time*.4,p.y*.3-time*.25)),v=h0+.5*ns(vec2(p.x*.24-time*.55,p.y*.6));

@@ -220,7 +220,7 @@ const ART = (() => {
     hoz: B => { B.l('#7a4e2c', 5, 'M-8 0L16 0'); B.p('#cfe8d0', 'M14 -4Q46 -14 44 18Q36 -2 14 4Z'); B.l('#f4fff4', 2, 'M20 -5Q42 -10 43 12'); },
     guadana: B => { B.l('#5d4030', 4.5, 'M-16 2L38 -2'); B.p('#d8c8f4', 'M34 -7Q52 0 46 34Q40 10 30 4Z'); B.l('#ffffff', 2, 'M38 -4Q48 6 46 24'); }
   };
-  A.weapon = (id, name = 'arma') => { if (same(name, id)) return; const old = SP[name]; SP[name] = Array.from({ length: 16 }, (_, k) => raster(26, 15, B => { B.c.translate(52, 52.5); B.m.translate(52, 52.5); B.c.rotate(k * Math.PI / 8); B.m.rotate(k * Math.PI / 8); if (k > 4 && k < 12) { B.c.scale(1, -1); B.m.scale(1, -1); } ARMS[id](B); }, false, old && old[k], true)); A.flush(); };
+  A.weapon = (id, name = 'arma') => { if (same(name, id)) return; const V = A.px && A.armas, w = V ? V.w : 26, h = V ? V.h : 15, old = SP[name]; SP[name] = Array.from({ length: 16 }, (_, k) => raster(w, h, B => { if (V) B.grit = 2; B.c.translate(w * 2, h * 3.5); B.m.translate(w * 2, h * 3.5); B.c.rotate(k * Math.PI / 8); B.m.rotate(k * Math.PI / 8); if (k > 4 && k < 12) { B.c.scale(1, -1); B.m.scale(1, -1); } (V ? V.D : ARMS)[id](B); }, false, old && old[k], true)); A.flush(); };
 
   const hair = (B, col, n, x0, x1, y, len) => { for (let i = 0; i < n; i++) { const x = x0 + (x1 - x0) * i / (n - 1); B.l(col, 2, `M${x} ${y}L${x + (i % 2 ? 3 : -3)} ${y + len * (.6 + (i * 7 % 5) / 8)}`); } };
   function stalker(B, f) {
@@ -359,9 +359,10 @@ const ART = (() => {
     later('polilla', 17, 7, 5, (B, f) => moth(B, f)); later('cofre', 15, 8, 4, chest);
     later('craneo', 11, 8, 3, (B, f) => skull(B, f / 2)); later('craneoOjos', 11, 8, 1, eyes(11, 8, [[15, 20, 2.6, 3], [30, 20, 2.6, 3]])); later('sanguijuela', 13, 5, 4, (B, f) => leech(B, [0, .5, 1, .5][f]));
     SP.pie = [[9, 3], [13, 4], [25, 6]].map(([w, h]) => raster(w, h, B => B.e(w * 2, h * 3.5, w * 2 - 1, h * 3.5 - 1, '#000000')));      // sombra bajo los pies
-    const prop = (n, w, h, fn, fr = 1) => job(n, fr, f => raster(w, h, B => fn(B, f)));
+    const deco = A.px ? A.deco : {}, prop = (n, w, h, fn, fr = 1) => { const d = deco[n]; if (d) { [w, h] = d; fn = (B, f) => { B.grit = 2; d[2](B, f); }; } job(n, fr, f => raster(w, h, B => fn(B, f))); };
     for (const n in P) prop(n, P[n][0], P[n][1], P[n][2], P[n][3]);
     for (const f of extra) f({ creature, beast, prop, bake: later, sw, mix, px: A.px, poses: POSES });
+    for (const n in deco) if (!jobs.has(n)) prop(n, 0, 0, 0, deco[n][3]);
     SP.velon = [0, 1, 2].map(look => [0, 1, 2, 3].map(f => raster(44, 39, bigCandle(f, look))));
     one('titulo', 72, 24, B => { B.t('La última', 144, 62, 62, '#f0e2c0'); B.t('vela', 144, 146, 104, '#ffb85a'); });
     GFX.setSprites(atlas); A.ready = true; A.used = shelfY + shelfH;

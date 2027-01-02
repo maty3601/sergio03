@@ -1,8 +1,7 @@
-// Estilo píxel: letra de 5 x 8 puntos y los suelos y muros de cada zona, punto por punto.
+// Estilo píxel: letra de 5 x 8 puntos y los motivos de suelo y muro de cada zona, punto por punto.
 'use strict';
 const LETRA = '0000000000 00005f0000 0007000700 147f147f14 242a7f2a12 2313086462 3649562050 0008070300 001c224100 0041221c00 2a1c7f1c2a 08083e0808 0080703000 0808080808 0000606000 2010080402 3e5149453e 00427f4000 7249494946 2141494d33 1814127f10 2745454539 3c4a494931 4121110907 3649494936 464949291e 0000140000 0040340000 0008142241 1414141414 0041221408 0201590906 3e415d594e 7c1211127c 7f49494936 3e41414122 7f4141413e 7f49494941 7f09090901 3e41415173 7f0808087f 00417f4100 2040413f01 7f08142241 7f40404040 7f021c027f 7f0408107f 3e4141413e 7f09090906 3e4151215e 7f09192946 2649494932 03017f0103 3f4040403f 1f2040201f 3f4038403f 6314081463 0304780403 6159494d43 007f414141 0204081020 004141417f 0402010204 4040404040 0003070800 2054547840 7f28444438 3844444428 384444287f 3854545418 00087e0902 18a4a49c78 7f08040478 00447d4000 2040403d00 7f10284400 00417f4000 7c04780478 7c08040478 3844444438 fc18242418 18242418fc 7c08040408 4854545424 04043f4424 3c4040207c 1c2040201c 3c4030403c 4428102844 4c9090907c 4464544c44 0008364100 0000770000 0041360800 0201020402'.split(' ').map(s => s.match(/../g).map(b => parseInt(b, 16)));
 const SUELO = (() => {
-  const PW = 26, PH = 28, H = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16));
   let sd = 1; const hs = (x, y) => { let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + sd | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
   const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b); return (hs(i, j) * (1 - u) + hs(i + 1, j) * u) * (1 - v) + (hs(i, j + 1) * (1 - u) + hs(i + 1, j + 1) * u) * v; };
   const m = (a, b) => (a % b + b) % b;
@@ -35,32 +34,6 @@ const SUELO = (() => {
     (X, Y) => { if (vn(X * .09, Y * .11) > .68) { col = [74, 96, 40]; return hs(X, Y) > .9 ? 1.5 : .8; } return blocks(X, Y, 13, 7, 6, .14); },
     (X, Y) => { const a = m(X, 26), b = m(Y, 28); if (a === 25 || b === 27) return .45; if (a === 0 || b === 0) return 1.25; if ((a === 3 || a === 22) && (b === 3 || b === 24)) return 1.55; if (a < 6 || a > 19 || b < 6 || b > 21) return .94; const c = (a >> 2) + (b >> 2) & 1; return m(c ? a + b : a - b, 4) === 0 ? 1.22 : .84; }
   ];
-  // Restos en el suelo: # claro, + medio, . oscuro
-  const SC = {
-    mata: { c: [112, 178, 78], l: [['#..+..#', '.#.#.#.'.replace(/\./g, ' '), ' ##+#  ', '  +#   '], ['  #   ', '# + # ', '+#+#+ ', ' ++#  ']] }, flor: { c: [230, 190, 210], l: [[' # ', '#+#', ' # ']] }, grieta: { k: .5, l: [['#      ', ' ##    ', '   #   ', '   ##  ', '     ##'], ['   #', '  # ', ' #  ', ' ## ', '   #']] },
-    hueso: { c: [224, 212, 178], l: [['##     ##', ' #######+', '##     +#'], [' ### ', '#####', '# # #', ' ### ']] }, piedra: { k: 1.3, l: [[' ## ', '####', '.++.'], ['## ', '++.']] }, hoja: { c: [206, 128, 54], l: [[' # ', '##+', ' + ']] }, papel: { c: [226, 214, 180], l: [['#####', '#+++#', '##+##', '#####']] }, copo: { c: [226, 244, 255], l: [['# #', ' # ', '# #'], [' ####  ', '######+', ' +++++ ']] }, perno: { k: 1.6, l: [['##', '#+']] }, cera: { c: [255, 214, 150], l: [[' ### ', '#####', '+###+']] }
-  };
-  const SCATTER = [['mata', 'mata', 'mata', 'flor', 'piedra'], ['grieta', 'grieta', 'hueso', 'piedra'], ['grieta', 'cera', 'grieta'], ['grieta', 'piedra', 'hueso'], ['cera', 'hueso', 'cera'], ['mata', 'hoja', 'hoja', 'piedra'], ['papel', 'papel', 'grieta'], ['copo', 'grieta', 'copo'], ['grieta', 'piedra', 'hueso'], ['perno', 'grieta', 'perno']];
-
-  return L => {
-    const w = LW * PW, h = LH * PH, px = new Uint8Array(w * h * 4), th = L.th, id = Math.max(0, THEMES.indexOf(th)), fl = th.floor.map(H), wall = H(th.wall), top = H(th.top), wc = th.wcol ? H(th.wcol) : null, T = (x, y) => x < 0 || y < 0 || x >= LW || y >= LH ? 1 : L.t[y * LW + x]; sd = Math.random() * 1e9 | 0;
-    const N = th.n === 'Cripta helada' ? [.78, 1, 1.3] : [1, 1, 1], put = (x, y, c, k, a = 255) => { const o = (y * w + x) * 4; px[o] = Math.min(255, c[0] * k * N[0]); px[o + 1] = Math.min(255, c[1] * k * N[1]); px[o + 2] = Math.min(255, c[2] * k * N[2]); px[o + 3] = a; }, face = FACE[id], floor = FLOOR[id];
-    for (let ty = 0; ty < LH; ty++) for (let tx = 0; tx < LW; tx++) {
-      const isW = T(tx, ty), dn = T(tx, ty + 1), up = T(tx, ty - 1), lf = T(tx - 1, ty), rt = T(tx + 1, ty), x0 = tx * PW, y0 = ty * PH, t = hs(tx + 400, ty); let near = !isW; if (isW) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (!T(tx + i, ty + j)) near = true;
-      if (!near) { for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) put(x0 + x, y0 + y, top, 0); continue; }
-      const cap = isW && dn && !T(tx, ty + 2) && ty + 2 < LH, wet = L.wet[ty * LW + tx], c1 = fl[Math.floor(hs(tx, ty) * fl.length)], c0 = fl[0].map((v, i) => v * .65 + c1[i] * .35), soft = [0, 1, 3, 4, 5, 8].includes(id);
-      for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
-        const X = x0 + x, Y = y0 + y; col = null; em = 0;
-        if (isW && !dn) { const k = face(X, y, x, t, Y) * (y > 24 && !em ? .7 : 1) * (y === 0 ? 1.25 : 1); put(X, Y, col || wall, k, em ? 240 : 255); }
-        else if (isW) {
-          const e = Math.min(lf ? 99 : x, rt ? 99 : PW - 1 - x, up ? 99 : y); if (cap && y > PH - 5) put(X, Y, wall, y === PH - 1 ? .5 : y === PH - 4 ? 1.3 : 1.05); else if (e < 4) put(X, Y, wall, e === 3 ? .42 : e === 0 ? .7 : .98); else put(X, Y, top, hs(X, Y) > .94 ? 1.35 : hs(X >> 2, Y >> 2) > .7 ? .86 : 1);
-        } else {
-          const ao = (up && y < 6 ? [.42, .5, .6, .72, .84, .93][y] : 1) * (lf && x < 3 ? .72 + x * .1 : 1) * (rt && x > PW - 4 ? .8 : 1);
-          if (wet) put(X, Y, wc, ao * (T(tx, ty - 1) || L.wet[(ty - 1) * LW + tx] ? 1 : y < 2 ? .4 : 1), 250); else { const k = floor(X, Y) * (em ? 1 : ao); put(X, Y, col || (soft ? fl[Math.min(2, Math.max(0, (vn(X * .035 + 50, Y * .035) + (hs(X, Y) - .5) * .22) * 3.6 - .3 | 0))] : c0), k, em ? 240 : 255); }
-        }
-      }
-      if (!isW && !wet && Math.random() < .42) { const s = SC[pick(SCATTER[id])], g = pick(s.l), sx = x0 + rint(3, PW - 13), sy = y0 + rint(7, PH - 8); g.forEach((r, j) => [...r].forEach((q, i) => { if (q !== ' ') put(sx + i, sy + j, s.c || c0, (s.k || 1) * (q === '#' ? 1 : q === '+' ? .72 : .5)); })); }
-    }
-    return { w, h, px };
-  };
+  // Los pinta escena.js. Tras llamar a un motivo, tinte() dice si pidió color propio y si brilla
+  return { FACE, FLOOR, hs, vn, m, blocks, seed: v => { sd = v; }, limpia: () => { col = null; em = 0; }, tinte: () => col, brilla: () => em, brillo: () => { em = 1; } };
 })();
