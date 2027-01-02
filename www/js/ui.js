@@ -59,6 +59,8 @@ const UI = (() => {
   const card = (f, a) => { const n = GAME.favs[f.id]; return btn(a, `<i>${f.tag || RAR[f.r]}</i><b>${f.pow ? sign(f) + ' ' : ''}${f.n}${n ? ` (ya tienes ${n})` : ''}</b><span>${f.d}</span>`, 'fav r' + f.r); };
   const sign = p => GFX.px ? ICONO(p.id, 1.2) : `<u style="color:${rgb(p.c)}">${esc(p.i)}</u>`;
   const mine = P => { const l = GAME.build(); return l.length ? `<p class="small">Llevas: ${l.join(', ')}</p>` : ''; };
+  // el ladrón con esa armadura puesta, de medio cuerpo, para la tienda
+  const fotos = {}, retrato = i => { const k = fotos[i.id] || (fotos[i.id] = ART.pix(ART.ladron.w, ART.ladron.h, B => ART.ladron.make(i.c, i.id)(B, {}))); return `<i class="foto" style="background-image:url(${k.url});background-size:${k.w * 2}px;background-position:${i.id === 'bufon' ? '-6px 2px' : '0 2px'}"></i>`; };
   const V = {
     inicio: () => {
       const sc = SAVE.atajos.length > 1 ? `<div class="seg">${SAVE.atajos.map(f => btn('desde:' + f, f === 11 ? 'Infinito' : 'Piso ' + f, 'sm' + (SAVE.inicio === f ? ' on' : ''))).join('')}</div>` : '';
@@ -66,7 +68,7 @@ const UI = (() => {
     },
     tienda: () => `${head('Tienda')}<p class="purse">Tienes <b>$${SAVE.oro}</b></p><div class="seg tabs">${Object.entries(KINDS).map(([k, n]) => btn('tab:' + k, n, 'sm' + (tab === k ? ' on' : ''))).join('')}</div><ul class="list">${ITEMS[tab].map(i => {
       const own = SAVE.tengo.includes(i.id), on = SAVE.usa[tab] === i.id;
-      return `<li class="${on ? 'sel' : ''}"><div><h3>${i.n}</h3><p>${i.d}</p></div>${on ? '<span class="tag">Puesto</span>' : own ? btn('usar:' + i.id, 'Usar', 'sm') : btn('comprar:' + i.id, '$' + i.p, 'sm buy' + (SAVE.oro < i.p ? ' poor' : ''))}</li>`;
+      return `<li class="${on ? 'sel' : ''}">${tab === 'armadura' && GFX.px ? retrato(i) : ''}<div><h3>${i.n}</h3><p>${i.d}</p></div>${on ? '<span class="tag">Puesto</span>' : own ? btn('usar:' + i.id, 'Usar', 'sm') : btn('comprar:' + i.id, '$' + i.p, 'sm buy' + (SAVE.oro < i.p ? ' poor' : ''))}</li>`;
     }).join('')}</ul>`,
     bestiario: () => {
       const t = [['bichos', 'Enemigos'], ['poderes', 'Poderes'], ['favores', 'Favores']], top = `${head('Archivo')}<div class="seg tabs">${t.map(([k, n]) => btn('hoja:' + k, n, 'sm' + (page === k ? ' on' : ''))).join('')}</div>`, K = Object.keys(FOES);

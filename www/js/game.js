@@ -37,7 +37,7 @@ const GAME = (() => {
   G.start = floor => {
     E = { ...eq('arma'), id: 0, uid: SAVE.usa.arma }; const A = { ...eq('armadura') }, Q = { ...eq('equipable') }, V = eq('vela');
     G.nick = pick(INSULTS); G.dif = DIF[SAVE.aj.dif]; ART.all();
-    ART.thief(A.c); ART.candle(V.c, V.w); ART.weapon(E.uid);
+    ART.thief(A.c, A.id); ART.candle(V.c, V.w); ART.weapon(E.uid);
     G.prac = floor ? null : { i: -1, t: .4 }; G.out = 0; G.cause = null; G.causeT = -99; G.favs = {}; G.offer = null; G.n = {}; G.bolt = 0; SAVE.curso = 0;
     IN.dodge = null; IN.block = IN.blaze = IN.act = IN.pulse = false; IN.pow = -1; G.late = []; G.pend = []; G.swap2 = null; G.shop = null; G.pals = []; G.mod = {}; G.rolls = 0; G.multi = []; G.themes = [0, 1, 2, 3, 4].map(i => THEMES[i + (Math.random() < .5 ? 5 : 0)]); P = G.P = { on: {}, dm: [], pows: [null, null], pdm: V.pdm || 1, pcd: (A.pcd || 1) * (Q.pcd || 1), crit: Q.crit || 0, drain: Q.drain || 1, shield: 0, fury: 0, haste: 0, slowT: 0, root: 0, next: 0, calm: 0, lk: 1, heal: (Q.heal || 0) + (V.heal || 0), thorn: A.thorn || 0, trail: 0, rc: .85 * (Q.rc || 1) * (A.rc || 1), pw: .35 + (Q.pw || 0), blk: Q.blk ?? .25, blr: 1, roll: 0, rcd: 0, guard: 0, gcd: 0, x: 0, y: 0, vx: 0, vy: 0, face: 1, walk: 0, max: V.t, wax: V.t, inv: 0, cd: 0, bcd: 0, kx: 0, ky: 0, still: 0, W: E, A, Q, V, spd: 43 * (A.spd || 1) * (Q.spd || 1), hurt: 0, rev: Q.rev };
     G.gold = 0; G.kills = 0; G.elapsed = 0; G.from = floor; G.tut = SAVE.tutor2 || SAVE.practica || G.prac ? 99 : 0; deck = {};
@@ -422,18 +422,21 @@ const GAME = (() => {
     if (e.k === 'primero' && !e.dead) { const k = hit ? (e.face > 0 ? 0 : 8) : (e.face > 0 ? 10 : 14); GFX.sprite(S.armaAzul[k], e.x + e.face * (hit ? 7 : 0), e.y, { z: 9, ay: .5, a: e.vis, tint: [.7, 1, 1.4] }); GFX.sprite(S.velaAzul[Math.max(0, e.hp / e.max * 2.99) | 0][walk ? 1 - e.face : 1][t * 10 % 4 | 0], e.x + e.face * 4.8, e.y + .01, { z: 9.5, a: e.vis, dis: e.dis }); }
   }
   const arm = (a, d, z) => GFX.sprite(S.arma[Math.round(a / 6.2832 * 16) & 15], P.x + Math.cos(a) * d, P.y + .01, { z: z - Math.sin(a) * d * .8, ay: .5 });
+  const HOLD = [[[4.8, 9], [2, 9], [3.5, 9], [4.8, 9]], ART.ladron.HOLD];      // dónde va la vela: en ASCII y en píxel (ver ladron.js)
   function drawPlayer() {
     const t = G.time, T = ART.T, d = +(P.face < 0), F = P.face, blink = P.inv > 0 && P.inv < .9 && !G.leave && (t * 14 | 0) % 2, roll = P.roll > 0, atk = P.atk > 0, q = atk ? 1 - P.atk / P.atkD : 0;
     let f; if (G.out) f = T.fall[Math.min(2, (2.8 - G.out) * 5 | 0)]; else if (roll) f = T.roll[Math.min(5, (1 - P.roll / .42) * 6 | 0)]; else if (P.hurt > .08) f = T.hurt; else if (P.guard > 0) f = T.guard; else if (atk) f = T.atk[q < .15 ? 0 : q < .6 ? 1 : 2]; else if (P.walk) f = T.run[(P.walk * 2 | 0) % 8]; else f = (t * .31) % 1 > .965 ? T.blink : T.idle[t * 3 % 4 | 0];
     P.spr = S.thief[d][f]; if (blink && SAVE.aj.parpadeo && !roll) return; const go = G.leave ? G.leave / .55 : 1, bx = P.bump > 0 ? -F * P.bump * 14 : 0, bob = P.walk && !atk ? Math.abs(Math.sin((P.walk * 2 | 0) * Math.PI / 4)) * .9 : f < 4 ? [0, .2, .4, .2][f] : 0;
-    const o = { a: go, scale: .55 + .45 * go, tint: P.hurt > 0 ? [2.2, .9, .8] : null, sh: !roll || P.roll < .3, me: 1 }, held = !roll && !G.out && !G.leave;
+    const o = { a: go, scale: .55 + .45 * go, tint: P.hurt > 0 ? [2.2, .9, .8] : null, sh: !roll || P.roll < .3, me: 1 }, held0 = !G.out && !G.leave, held = !roll && held0;
     // el arma: al hombro, barriendo o cruzada para bloquear
     const e = 1 - (1 - Math.min(1, q * 1.5)) ** 3, wa = atk ? P.atkA + (e - .5) * P.atkW * P.sw : 0, front = atk && Math.sin(wa) > -.2;
     if (held && !atk && !(P.guard > 0)) arm(F > 0 ? -2.2 : -.94, 1, 8.5 + bob); if (held && atk && !front) arm(wa, 6, 9);
+    const flame = lv => GFX.sprite(S.candle[lv][F > 0 ? 0 : 2][t * 14 % 4 | 0], P.x, P.y + .01, { z: GFX.px ? 2 + lv * 1.5 : 9, wax: 1 });      // al rodar; en píxel va abrazada, detrás del ovillo
+    if (roll && GFX.px && held0) flame(Math.min(2, P.wax / P.max * 3 | 0));
     GFX.sprite(P.spr, P.x + bx, P.y, o); if (ql > 1 && L.th.water) GFX.sprite(P.spr, P.x, P.y, { mode: 2 });
     if (held && front) arm(wa, 6, 9);
     if (P.guard > 0) { arm(F > 0 ? -1.2 : -1.95, 0, 6); const pf = P.guard < P.pw, w = pf ? 1 : .8 + Math.sin(t * 8) * .15; for (let i = -5; i <= 5; i++) for (const k of [0, 1, 2]) GFX.glyph('#+'[k] || (F > 0 ? ')' : '('), P.x + bx + F * (12.5 - i * i * .2 - k * 1.5), P.y - 9 + i * 1.8, pf ? [1, .95, .55] : [.5, .7, 1], w * (1 - k * .28), true, 0, 1.5); }
-    if (!G.out && !G.leave) { const lv = Math.min(2, P.wax / P.max * 3 | 0), ln = P.vx > 14 ? 0 : P.vx < -14 ? 2 : 1; if (roll) GFX.sprite(S.candle[lv][F > 0 ? 0 : 2][t * 14 % 4 | 0], P.x, P.y + .01, { z: 9, wax: 1 }); else { const h = f === T.guard ? 2 : f === T.hurt ? 3.5 : 4.8; GFX.sprite(S.candle[lv][ln][t * 11 % 4 | 0], P.x + bx + F * h, P.y + .01, { z: 9 + bob, wax: 1 }); } }
+    if (!G.out && !G.leave) { const lv = Math.min(2, P.wax / P.max * 3 | 0), ln = P.vx > 14 ? 0 : P.vx < -14 ? 2 : 1; if (roll) { if (!GFX.px) flame(lv); } else { const [h, z] = HOLD[+GFX.px][f === T.guard ? 1 : f === T.hurt ? 2 : f > T.blink ? 3 : 0]; GFX.sprite(S.candle[lv][ln][t * 11 % 4 | 0], P.x + bx + F * h, P.y + .01, { z: z + bob, wax: 1 }); } }
   }
   function draw() {
     const sh = G.shake * (SAVE.aj.parpadeo ? 1 : .35), F = SAVE.aj.parpadeo ? 1 : .15, t = G.time, V = P.V, fl = 1 + (Math.sin(t * 11) * .025 + Math.sin(t * 27.3) * .02 + Math.sin(t * 5.1) * .025) * F;
@@ -478,7 +481,7 @@ const GAME = (() => {
     lights.push(...ex.filter(on).sort((a, b) => dist(a, P) - dist(b, P)).slice(0, MAXL - 1));
     const dk = 1 - G.fade, b = G.bolt || 0, amb = L.th.amb.map((c, i) => c * (G.out ? .3 : 1.5) + b * [.5, .6, .9][i]);
     const mov = [[P.x, P.y, .75, 20], ...L.foes.filter(e => !e.dead && e.st !== 'hang' && on(e)).slice(0, 7).map(e => [e.x, e.y, .4, 11])];
-    GFX.render({ time: t, bright: (.6 + SAVE.aj.brillo * .08) * dk, lights, amb, soft: ql > 1, fog: ql > 2 || ql > 1 && GFX.fine() ? { c: L.th.fog[0], d: L.th.fog[1] } : null, movers: mov, bloom: ql > 0 ? .8 : .5, hand: [P.x + P.face * 4.8, P.y + 2.5] });
+    GFX.render({ time: t, bright: (.6 + SAVE.aj.brillo * .08) * dk, lights, amb, soft: ql > 1, fog: ql > 2 || ql > 1 && GFX.fine() ? { c: L.th.fog[0], d: L.th.fog[1] } : null, movers: mov, bloom: ql > 0 ? .8 : .5, hand: [P.x + P.face * HOLD[+GFX.px][0][0], P.y + 2.5] });
   }
   // Portada: la vela gigante y lo que mira desde lo oscuro
   function drawTitle() {

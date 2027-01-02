@@ -95,7 +95,7 @@ const ART = (() => {
     }
     if (x1 < x0) return { w, h, W, H, P, x0: 0, y0: 0, pw: 1, ph: 1 }; const X0 = Math.max(0, x0 - 1), Y0 = Math.max(0, y0 - 1), X1 = Math.min(W - 1, x1 + 1), Y1 = Math.min(H - 1, y1 + 1);
     if (B.grit) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {      // mugre: más oscuro hacia los pies y motas sueltas
-      const o = (y * W + x) * 4; if (P[o + 3] !== 255) continue; let n = Math.imul(x * 73 + 11, 374761393) + Math.imul(y * 31 + 7, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); n = ((n ^ n >>> 16) >>> 0) / 4294967296; const q = (1.12 - .34 * y / H) * (n < .09 ? .87 : n > .94 ? 1.1 : 1); for (let i = 0; i < 3; i++) P[o + i] = LIFT[P[o + i]] * q;      // los tonos hondos suben para que la silueta se lea a la luz de la vela
+      const o = (y * W + x) * 4; if (P[o + 3] !== 255) continue; let n = Math.imul(x * 73 + 11, 374761393) + Math.imul(y * 31 + 7, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); n = ((n ^ n >>> 16) >>> 0) / 4294967296; const q = (1.12 - .34 * y / H) * (n < .09 ? .87 : n > .94 ? 1.1 : 1); for (let i = 0; i < 3; i++) P[o + i] = (B.grit === 2 ? P[o + i] : LIFT[P[o + i]]) * q;      // los tonos hondos suben para que la silueta se lea a la luz de la vela
     }
     const Q = P.slice(), a = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? 0 : P[(y * W + x) * 4 + 3]; x0 = W; x1 = 0; y0 = H; y1 = 0;
     for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) {
@@ -199,7 +199,7 @@ const ART = (() => {
     };
   }
   const made = {}, same = (n, k) => made[n] === k || (made[n] = k, false);
-  A.thief = (cloak, o, name = 'thief') => { if (same(name, cloak)) return; const old = SP[name], fn = thief(cloak, o); bake(name, 26, 16, POSES.length, (B, f) => fn(B, POSES[f]), old, true); A.flush(); };
+  A.thief = (cloak, o, name = 'thief') => { if (same(name, cloak)) return; const V = A.px && A.ladron, old = SP[name], fn = V ? V.make(cloak, o) : thief(cloak); bake(name, V ? V.w : 26, V ? V.h : 16, POSES.length, (B, f) => fn(B, POSES[f]), old, true); A.flush(); };
   // vela en la mano: 3 largos, 3 inclinaciones de la llama, 4 parpadeos
   function candle(col, wax, L, n, f) {
     return B => {
@@ -348,7 +348,7 @@ const ART = (() => {
   const extra = []; A.more = f => extra.push(f);
   A.build = () => {
     setup(); if (!A.px) shapes();
-    A.thief('#c2473c'); A.candle('#ffb03a', '#fff0cc');
+    A.thief('#c2473c', 'harapos'); A.candle('#ffb03a', '#fff0cc');
     { const a = thief('#3f3560', { skin: '#5d4f88', sack: '#4b4070', eye: '#c9b8ff' }), b = thief('#5aa0c8', { skin: '#cfe8f4', sack: '#7fb4cc', eye: '#e8fbff' }); later('sombra', 26, 16, POSES.length, (B, f) => a(B, POSES[f])); later('primer', 26, 16, POSES.length, (B, f) => b(B, POSES[f])); }
     job('velaAzul', 1, () => { A.candle('#6fd0ff', '#d8f0ff', 'velaAzul'); return SP.velaAzul; }, g => g[0]); job('armaAzul', 1, () => { A.weapon('pala', 'armaAzul'); return SP.armaAzul; }, g => g[0]); A.weapon('pala');
     creature('acechador', 20, 17, stalker, { atk: 1, shift: [6, 6], eyes: [[31, 22, 3.6, 4.2], [46, 22, 3.6, 4.2]] });
