@@ -272,7 +272,7 @@ const GFX = (() => {
   // Chispas y trazos: cada signo es un motivo de uno a cinco puntos
   const DOTS = { '.': 0, ',': 0, "'": 0, '`': 0, ':': 0, '-': 1, '=': 1, '~': 1, '_': 1, '|': 2, '/': 3, '\\': 4, '*': 5, '+': 5, 'x': 5, 'X': 5 };
   function dotPx(c, x, y, t, a, em, z, k) {
-    if (c === '!' && k > 1.3) return S.text('!', x, y, t, a, z, k > 3 ? 2 : 1);
+    if (c === '!' && k > 1.3) return S.text('!', x, y, t, a, z, k > 5 ? 3 : k > 3 ? 2 : 1);
     const X = Math.round(x * U - S.cx), Y = Math.round((y - z) * U - S.cy), f = y * U, md = em ? 3 : 1, d = DOTS[c] ?? 6, n = k <= 1 ? (d ? 2 : 1) : Math.round(k * 1.1), q = (i, j, w, h) => quad(X + i, Y + j, w, h, 1020.2, .2, 1020.8, .8, t, a, f, md, 0);
     if (d === 0) q(0, 0, Math.max(1, n - 1), Math.max(1, n - 1)); else if (d === 1) q(-n, 0, n * 2 + 1, Math.max(1, n >> 1)); else if (d === 2) q(0, -n, Math.max(1, n >> 1), n * 2 + 1); else if (d === 3) { q(0, -n, n, n); q(-n, 0, n, n); } else if (d === 4) { q(-n, -n, n, n); q(0, 0, n, n); } else if (d === 5 && k > 1.1) { const m = Math.max(1, n >> 1); q(-m, 0, m * 3, m); q(0, -m, m, m); q(0, m, m, m); } else q(-(n >> 1), -(n >> 1), n, n);
   }

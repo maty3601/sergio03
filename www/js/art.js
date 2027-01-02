@@ -30,10 +30,19 @@ const ART = (() => {
   // filas de la lámina que cambiaron y aún no están en la tarjeta gráfica
   let d0 = 1e9, d1 = 0; const touch = (a, b) => { d0 = Math.min(d0, a); d1 = Math.max(d1, b); };
   A.flush = () => { if (A.ready && d1 > d0) GFX.patchSprites(atlas, d0, Math.min(AH, d1)); d0 = 1e9; d1 = 0; };
+  let sky = null;                                    // perfil de lo ya ocupado: tramos [x, y, ancho]
   function alloc(w, h) {
+    if (A.px) {                                     // cada dibujo va donde quede más abajo el hueco; un punto de aire: el relieve mira a los vecinos
+      if (!sky) sky = [[0, shelfY, AW]]; const W = w + 1, H = h + 1; let b = null;
+      for (let i = 0; i < sky.length && sky[i][0] + W <= AW; i++) { let y = 0, void_ = 0; const x = sky[i][0]; for (let j = i; j < sky.length && sky[j][0] < x + W; j++) y = Math.max(y, sky[j][1]); for (let j = i; j < sky.length && sky[j][0] < x + W; j++) void_ += (y - sky[j][1]) * (Math.min(sky[j][0] + sky[j][2], x + W) - sky[j][0]); const k = y + H + void_ / W; if (y + H <= AH && (!b || k < b.k)) b = { k, i, x, y }; }
+      if (!b) throw Error('lámina llena'); const end = b.x + W; sky.splice(b.i, 0, [b.x, b.y + H, W]);
+      for (let j = b.i + 1; j < sky.length;) { const q = sky[j], cut = end - q[0]; if (cut <= 0) break; if (q[2] <= cut) sky.splice(j, 1); else { q[0] += cut; q[2] -= cut; break; } }
+      for (let j = 1; j < sky.length;) if (sky[j][1] === sky[j - 1][1]) { sky[j - 1][2] += sky[j][2]; sky.splice(j, 1); } else j++;
+      shelfY = Math.max(shelfY, b.y + H); touch(b.y, b.y + h); return { u: b.x, v: b.y, w, h };
+    }
     if (shelfX + w > AW) { shelfX = 0; shelfY += shelfH; shelfH = 0; }
     if (shelfY + h > AH) throw Error('lámina llena');
-    const r = { u: shelfX, v: shelfY, w, h }; touch(shelfY, shelfY + h); const gap = A.px ? 1 : 0; shelfX += w + gap; shelfH = Math.max(shelfH, h + gap); return r;      // un punto de aire: el relieve mira a los vecinos
+    const r = { u: shelfX, v: shelfY, w, h }; touch(shelfY, shelfY + h); shelfX += w; shelfH = Math.max(shelfH, h); return r;
   }
   // Pincel con trazos cortos. Unidades: celda = 4 x 7
   function brush(c, m) {
@@ -71,19 +80,27 @@ const ART = (() => {
     return { w, h, cells };
   }
   // Estilo píxel: el mismo trazo muestreado a puntos limpios, con borde oscuro y un toque de luz arriba
+  const LIFT = Float64Array.from({ length: 256 }, (_, v) => 255 * Math.pow(v / 255, .74));
   function samplePx(w0, h0, draw) {
     const w = Math.ceil(w0 * DEN), h = Math.ceil(h0 * DEN), W = w * 2, H = Math.ceil(h * 3.5), k = 3, ox = (W * 2 / DEN - w0 * 4) / 2, oy = H * 2 / DEN - h0 * 7;
     for (const x of pads) { x.canvas.width = W * k; x.canvas.height = H * k; x.scale(k * DEN / 2, k * DEN / 2); x.translate(ox, oy); }
-    const B = brush(...pads); draw(B); const D = pads[0].getImageData(0, 0, W * k, H * k).data, M = B.lit ? pads[1].getImageData(0, 0, W * k, H * k).data : null, P = new Uint8ClampedArray(W * H * 4);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const at = (i, j) => ((y * k + j) * W * k + x * k + i) * 4; let c = at(1, 1), n = 0; for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) if (D[at(i, j) + 3] > 127) n++;
-      if (n < 5) continue; if (D[c + 3] < 250) for (const [i, j] of [[0, 1], [2, 1], [1, 0], [1, 2], [0, 0], [2, 2]]) if (D[at(i, j) + 3] > 249) { c = at(i, j); break; }
-      const o = (y * W + x) * 4; P[o] = D[c]; P[o + 1] = D[c + 1]; P[o + 2] = D[c + 2]; P[o + 3] = M && M[c + 3] > 127 ? 200 : 255;
+    const B = brush(...pads); draw(B); const P = new Uint8ClampedArray(W * H * 4), b = B.box ? [Math.max(0, (B.box[0] / k | 0) - 1), Math.max(0, (B.box[1] / k | 0) - 1), Math.min(W, (B.box[2] / k | 0) + 2), Math.min(H, (B.box[3] / k | 0) + 2)] : [0, 0, W, H];
+    let x0 = W, x1 = 0, y0 = H, y1 = 0; if (b[2] <= b[0] || b[3] <= b[1]) return { w, h, W, H, P, x0: 0, y0: 0, pw: 1, ph: 1 };
+    const R = (b[2] - b[0]) * k, read = c => c.getImageData(b[0] * k, b[1] * k, R, (b[3] - b[1]) * k).data, D = read(pads[0]), M = B.lit ? read(pads[1]) : null, U = new Uint32Array(D.buffer), near = [R, R + 2, 1, 2 * R + 1, 0, 2 * R + 2];
+    for (let y = b[1]; y < b[3]; y++) for (let x = b[0], a = (y - b[1]) * k * R; x < b[2]; x++, a += k) {
+      if (!(U[a] | U[a + 1] | U[a + 2] | U[a + R] | U[a + R + 1] | U[a + R + 2] | U[a + 2 * R] | U[a + 2 * R + 1] | U[a + 2 * R + 2])) continue;
+      let n = 0, c = a + R + 1; for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) if (D[(a + j * R + i) * 4 + 3] > 127) n++;
+      if (n < 5) continue; if (D[c * 4 + 3] < 250) for (const q of near) if (D[(a + q) * 4 + 3] > 249) { c = a + q; break; }
+      const o = (y * W + x) * 4; c *= 4; P[o] = D[c]; P[o + 1] = D[c + 1]; P[o + 2] = D[c + 2]; P[o + 3] = M && M[c + 3] > 127 ? 200 : 255; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
     }
-    const Q = P.slice(), a = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? 0 : P[(y * W + x) * 4 + 3]; let x0 = W, x1 = 0, y0 = H, y1 = 0;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (x1 < x0) return { w, h, W, H, P, x0: 0, y0: 0, pw: 1, ph: 1 }; const X0 = Math.max(0, x0 - 1), Y0 = Math.max(0, y0 - 1), X1 = Math.min(W - 1, x1 + 1), Y1 = Math.min(H - 1, y1 + 1);
+    if (B.grit) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {      // mugre: más oscuro hacia los pies y motas sueltas
+      const o = (y * W + x) * 4; if (P[o + 3] !== 255) continue; let n = Math.imul(x * 73 + 11, 374761393) + Math.imul(y * 31 + 7, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); n = ((n ^ n >>> 16) >>> 0) / 4294967296; const q = (1.12 - .34 * y / H) * (n < .09 ? .87 : n > .94 ? 1.1 : 1); for (let i = 0; i < 3; i++) P[o + i] = LIFT[P[o + i]] * q;      // los tonos hondos suben para que la silueta se lea a la luz de la vela
+    }
+    const Q = P.slice(), a = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? 0 : P[(y * W + x) * 4 + 3]; x0 = W; x1 = 0; y0 = H; y1 = 0;
+    for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) {
       const o = (y * W + x) * 4; if (P[o + 3] === 255) { const q = !a(x, y - 1) ? 1.3 : !a(x, y + 1) ? .68 : !a(x - 1, y) ? .86 : 1; if (q !== 1) for (let i = 0; i < 3; i++) Q[o + i] = P[o + i] * q; }
-      else if (!P[o + 3]) { for (const [i, j] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) if (a(x + i, y + j) === 255) { const e = ((y + j) * W + x + i) * 4; Q[o] = P[e] * .14; Q[o + 1] = P[e + 1] * .12; Q[o + 2] = P[e + 2] * .18; Q[o + 3] = 255; break; } }
+      else if (!P[o + 3]) { const e = a(x, y + 1) === 255 ? o + W * 4 : a(x, y - 1) === 255 ? o - W * 4 : a(x + 1, y) === 255 ? o + 4 : a(x - 1, y) === 255 ? o - 4 : -1; if (e >= 0) { Q[o] = P[e] * .14; Q[o + 1] = P[e + 1] * .12; Q[o + 2] = P[e + 2] * .18; Q[o + 3] = 255; } }
       if (Q[o + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     }
     if (x1 < x0) x0 = x1 = y0 = y1 = 0; return { w, h, W, H, P: Q, x0, y0, pw: x1 - x0 + 1, ph: y1 - y0 + 1 };
@@ -123,6 +140,19 @@ const ART = (() => {
   A.F = { idle: 0, walk: 4, wind: 12, hit: 13, hurt: 14 };
   const MOVES = [...[0, 1, 2, 1].map(i => ({ f: 0, sy: 1 + i * .014, sx: 1 - i * .008 })), ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ f: i / 2, r: Math.sin(i * Math.PI / 4) * .045 + .03, sy: 1 + Math.abs(Math.sin(i * Math.PI / 4)) * .035 })),
     { f: 1, r: -.17, sy: .93, sx: 1.05, x: -3 }, { f: 4, g: 1, r: .16, sy: 1.02, x: 5 }, { f: 3, r: -.24, sy: .9, sx: 1.07, x: -4 }];
+  // Enemigos de la 2.2: se abalanzan al andar y levantan el arma antes de golpear (f = 5)
+  // k = cuánto se vence hacia delante sin mover los pies
+  const FIERCE = [...[0, 1, 2, 1].map(i => ({ f: 0, sy: .97 + i * .016, sx: 1.01 - i * .01, k: .13 + i * .012 })), ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ f: i / 2, k: .2 + Math.sin(i * Math.PI / 4) * .05, r: Math.sin(i * Math.PI / 4) * .02, sy: .97 + Math.abs(Math.sin(i * Math.PI / 4)) * .035 })),
+    { f: 5, k: -.06, r: -.07, sy: .96, sx: 1.03, x: -4 }, { f: 4, k: .26, r: .05, sy: .98, x: 4 }, { f: 3, k: -.1, r: -.2, sy: .92, sx: 1.06, x: -4 }];
+  const SAME = { 3: 1, 7: 5, 8: 4, 11: 9 };          // cuadros que salen iguales: se guardan una vez
+  function beast(name, w, h, fn) {
+    const mw = h > 22 ? 20 + Math.ceil(w * .7) : 24, mh = h > 22 ? 9 : 6;      // aire para armas y zarpazos; en la lámina se recorta
+    const pose = (B, i) => { const m = FIERCE[i]; for (const q of [B.c, B.m]) { q.translate(mw * 2 + w * 2 + (m.x || 0), (mh + h) * 7); q.rotate(m.r || 0); q.transform(m.sx || 1, 0, -m.k, m.sy, 0, 0); q.translate(-w * 2, -h * 7); } B.grit = true; return m.f; };
+    // B.eye: cuenca negra en el cuerpo y brasa en la capa aparte, así el ojo sigue a la postura
+    const body = (B, i) => { const f = pose(B, i); B.eye = (x, y, rx, ry = rx) => B.e(x, y, rx + 1.6, ry + 1.8, '#0a0608'); fn(B, f); };
+    const look = (B, i) => { B.box = [1e9, 1e9, -1e9, -1e9]; const f = pose(B, i), no = () => { }; const K = { c: B.c, m: B.m, e: no, p: no, l: no, r: no, t: no, E: no, eye: (x, y, rx, ry = rx) => { rx += .7; ry += .6; const t = B.m.getTransform(), r = Math.max(rx, ry) * (Math.hypot(t.a, t.b) + Math.hypot(t.c, t.d)), X = t.a * x + t.c * y + t.e, Y = t.b * x + t.d * y + t.f, q = B.box; B.box = [Math.min(q[0], X - r), Math.min(q[1], Y - r), Math.max(q[2], X + r), Math.max(q[3], Y + r)]; B.E(() => B.p('#ffffff', `M${x - rx} ${y - ry * .8}L${x + rx * .9} ${y}L${x + rx * .5} ${y + ry * .7}L${x - rx * .6} ${y + ry * .5}Z`)); } }; fn(K, f); };
+    for (const [n, g] of [[name, body], [name + 'Ojos', look]]) { const old = []; job(n, FIERCE.length, i => old[i] = SAME[i] ? old[SAME[i]] : (q => [put(q, 0), put(q, 1)])(sample(w + mw, h + mh, B => g(B, i))), g => [0, 1].map(d => g.map(p => p[d]))); }
+  }
   function creature(name, w, h, fn, o = {}) {
     const paint = (g, eye) => (B, i) => { const m = MOVES[i]; for (const q of [B.c, B.m]) { q.translate(16 + w * 2 + (m.x || 0), 14 + h * 7); q.rotate(m.r || 0); q.scale(m.sx || 1, m.sy || 1); q.translate(-w * 2, -h * 7); if (eye && o.shift && m.f === 4) q.translate(...o.shift); } g(B, m.f === 4 && !o.atk ? m.g : m.f); };
     later(name, w + 8, h + 2, MOVES.length, paint(fn)); if (o.eyes) later(name + 'Ojos', w + 8, h + 2, MOVES.length, paint(eyes(w, h, o.eyes), true));
@@ -331,7 +361,7 @@ const ART = (() => {
     SP.pie = [[9, 3], [13, 4], [25, 6]].map(([w, h]) => raster(w, h, B => B.e(w * 2, h * 3.5, w * 2 - 1, h * 3.5 - 1, '#000000')));      // sombra bajo los pies
     const prop = (n, w, h, fn, fr = 1) => job(n, fr, f => raster(w, h, B => fn(B, f)));
     for (const n in P) prop(n, P[n][0], P[n][1], P[n][2], P[n][3]);
-    for (const f of extra) f({ creature, prop, bake: later, sw, mix });
+    for (const f of extra) f({ creature, beast, prop, bake: later, sw, mix, px: A.px, poses: POSES });
     SP.velon = [0, 1, 2].map(look => [0, 1, 2, 3].map(f => raster(44, 39, bigCandle(f, look))));
     one('titulo', 72, 24, B => { B.t('La última', 144, 62, 62, '#f0e2c0'); B.t('vela', 144, 146, 104, '#ffb85a'); });
     GFX.setSprites(atlas); A.ready = true; A.used = shelfY + shelfH;
