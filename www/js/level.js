@@ -13,9 +13,9 @@ const LEVEL = (() => {
   S.themeOf = (f, set = THEMES) => set[f < 1 ? 0 : f <= 10 ? (f - 1) >> 1 : ((f - 11) >> 1) % 5];      // dos pisos seguidos comparten ambiente
 
   S.make = (floor, o = {}) => {
-    for (;;) { const L = build(floor, o.themes, o.mod || {}); if (L) return L; }
+    for (;;) { const L = build(floor, o.themes, o.mod || {}, o.poco); if (L) return L; }
   };
-  function build(floor, themes, mod) {
+  function build(floor, themes, mod, poco) {
     const L = { floor, th: S.themeOf(floor, themes), t: new Uint8Array(LW * LH).fill(1), wet: new Uint8Array(LW * LH), rooms: [], props: [], items: [], foes: [], holes: [], cols: [], boss: bossOf(floor) }, prac = floor === 0, arena = L.boss || prac;   // piso 0 = sala de práctica
     const carve = (x, y, w, h) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) L.t[j * LW + i] = 0; };
     if (arena) {
@@ -90,7 +90,7 @@ const LEVEL = (() => {
     L.seen = new Uint8Array(LW * LH); L.map = new Uint8Array(LW * LH * 4);
     for (let i = 0; i < LW * LH; i++) { L.map[i * 4] = L.t[i] ? 255 : 0; L.map[i * 4 + 3] = L.wet[i] ? 255 : 0; }
     L.cols.forEach(c => { if (c.k !== 'brasero') L.map[K(c.x / TW | 0, c.y / TH | 0) * 4] = 128; });
-    paint(L);
+    paint(L, poco);
     }
   }
   // distancia en baldosas a un punto (búsqueda en anchura)
@@ -99,8 +99,10 @@ const LEVEL = (() => {
     for (let i = 0; i < q.length; i++) { const c = q[i], x = c % LW; for (const n of [x ? c - 1 : -1, x < LW - 1 ? c + 1 : -1, c - LW, c + LW]) if (n >= 0 && n < LW * LH && !L.t[n] && D[n] < 0) { D[n] = D[c] + 1; q.push(n); } }
     return D;
   };
-  function paint(L) {
-    if (GFX.px) { const q = ESCENA(L); L.px = q.px; L.pw = q.w; L.ph = q.h; return; }
+  // en píxel el piso se puede pintar a ratos (o.poco): cada llamada avanza esos milisegundos; true cuando está listo
+  S.pinta = (L, ms = 1e9) => { if (!L.px && L.obra(ms)) { const r = L.obra.r; L.px = r.px; L.pw = r.w; L.ph = r.h; L.obra = null; } return !!L.px; };
+  function paint(L, poco) {
+    if (GFX.px) { L.obra = ESCENA.pasos(L); if (!poco) S.pinta(L); return; }
     const w = LW * TC, h = LH * TR, px = new Uint8Array(w * h * 4), th = L.th, fl = th.floor.map(hex), wall = hex(th.wall), top = hex(th.top), wc = th.wcol ? hex(th.wcol) : null;
     const put = (x, y, c, code, k = 1) => { const o = (y * w + x) * 4; px[o] = Math.min(255, c[0] * k); px[o + 1] = Math.min(255, c[1] * k); px[o + 2] = Math.min(255, c[2] * k); px[o + 3] = code; };
     const g = s => s.charCodeAt(0) - 31, T = (x, y) => x < 0 || y < 0 || x >= LW || y >= LH ? 1 : L.t[y * LW + x];

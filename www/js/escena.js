@@ -1,4 +1,4 @@
-// Escenarios del estilo píxel (2.4): rocas irregulares, plantas, orillas, cascadas y restos. Se pinta una vez por piso, así que no cuesta FPS.
+// Escenarios del estilo píxel (2.4; se pinta por pasos desde la 2.5): rocas irregulares, plantas, orillas, cascadas y restos. Se pinta una vez por piso, así que no cuesta FPS.
 // Solo es dibujo: dónde se puede andar lo sigue decidiendo L.t. Todo el azar sale de una sola semilla.
 // El canal alfa dice qué es cada punto: 255 normal, 240 brilla, 250 agua, 249 cascada, 248 planta que mueve el viento.
 'use strict';
@@ -91,8 +91,9 @@ const ESCENA = (() => {
 
   // Luz de la noche en cada zona: sombra fría en la que todavía se distingue el escenario
   const NOCHE = [[.13, .25, .46], [.16, .15, .25], [.18, .14, .38], [.08, .24, .35], [.3, .09, .14], [.17, .18, .34], [.16, .13, .26], [.14, .24, .42], [.11, .21, .15], [.26, .11, .16]];
-  const pinta = L => {
-    const px = new Uint8Array(W * H * 4), th = L.th, id = Math.max(0, THEMES.indexOf(th)), z = ZONA[id], T = (x, y) => x < 0 || y < 0 || x >= LW || y >= LH ? 1 : L.t[y * LW + x], sd = Math.random() * 1e9 | 0; SUELO.seed(sd); VEC.clear();
+  // Se pinta por pasos: cada «yield» es un sitio donde se puede parar y seguir en otro momento
+  function* trazos(L) {
+    const px = new Uint8Array(W * H * 4), th = L.th, id = Math.max(0, THEMES.indexOf(th)), z = ZONA[id], T = (x, y) => x < 0 || y < 0 || x >= LW || y >= LH ? 1 : L.t[y * LW + x], sd = Math.random() * 1e9 | 0; yield sd;
     let rs = sd % 2147483645 + 1; const R = (a = 1, b) => { rs = rs * 16807 % 2147483647; const v = rs / 2147483647; return b === undefined ? v * a : a + v * (b - a); }, one = l => l[R(l.length) | 0];
     const set = (x, y, c, k = 1, a = 255) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return; const o = (y * W + x) * 4, d = k < 1 ? 1 - k : 0, u = k > 1 ? k - 1 : 0; px[o] = Math.min(255, c[0] * k * (1 - d * .26) + u * 12); px[o + 1] = Math.min(255, c[1] * k * (1 - d * .06) + u * 7); px[o + 2] = Math.min(255, c[2] * k * (1 + d * .2) + d * 9); px[o + 3] = a; };
     const dim = (x, y, k) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return; const o = (y * W + x) * 4; if (px[o + 3] >= 249 && px[o + 3] <= 250) return; px[o] *= k * .94; px[o + 1] *= k; px[o + 2] *= Math.min(1, k * 1.08); };
@@ -134,11 +135,11 @@ const ESCENA = (() => {
     // ---------- 1. Suelo, muros y agua ----------
     const wv = (x, y) => T(x, y) ? +!!(agua((x + 1) * PW, y * PH) || agua((x - 1) * PW, y * PH) || agua(x * PW, (y + 1) * PH) || agua(x * PW, (y - 1) * PH)) : L.wet[y * LW + x] ? 1 : 0;
     const wc = z.agua, hayAgua = !!wc && L.wet.some(v => v), D0 = new Uint8Array(W * H), caps = [], faces = [], floors = [];
-    for (let ty = 0; ty < LH; ty++) for (let tx = 0; tx < LW; tx++) {
+    const baldosa = (tx, ty) => {
       const isW = T(tx, ty); let near = isW ? 9 : 0; if (isW) for (let j = -2; j < 3; j++) for (let i = -2; i < 3; i++) if (!T(tx + i, ty + j)) near = Math.min(near, Math.max(Math.abs(i), Math.abs(j)));
-      const x0 = tx * PW, y0 = ty * PH; if (near > 2) { for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) px[((y0 + y) * W + x0 + x) * 4 + 3] = 255; continue; }
+      const x0 = tx * PW, y0 = ty * PH; if (near > 2) { for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) px[((y0 + y) * W + x0 + x) * 4 + 3] = 255; return; }
       // el segundo anillo de muro casi no recibe luz: se pinta a media resolución
-      if (near > 1) { for (let y = 0; y < PH; y += 2) for (let x = 0; x < PW; x += 2) { const X = x0 + x, Y = y0 + y; tinta = null; const k = z.techo(X, Y, 26, x, y) * .5, c = tinta || z.alto; set(X, Y, c, k); set(X + 1, Y, c, k); set(X, Y + 1, c, k); set(X + 1, Y + 1, c, k); } tinta = null; continue; }
+      if (near > 1) { for (let y = 0; y < PH; y += 2) for (let x = 0; x < PW; x += 2) { const X = x0 + x, Y = y0 + y; tinta = null; const k = z.techo(X, Y, 26, x, y) * .5, c = tinta || z.alto; set(X, Y, c, k); set(X + 1, Y, c, k); set(X, Y + 1, c, k); set(X + 1, Y + 1, c, k); } tinta = null; return; }
       const N = [], t = hs(tx + 400, ty); for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) N.push(T(tx + i, ty + j) === isW ? 0 : 1); const [n0, up, n2, lf, , rt, n6, dn, n8] = N;
       // distancia al borde más cercano entre muro y suelo
       const edge = (x, y) => { let d = 26; const X = PW - 1 - x, Y = PH - 1 - y; if (lf) d = Math.min(d, x); if (rt) d = Math.min(d, X); if (up) d = Math.min(d, y); if (dn) d = Math.min(d, Y); if (n0) d = Math.min(d, Math.hypot(x, y)); if (n2) d = Math.min(d, Math.hypot(X, y)); if (n6) d = Math.min(d, Math.hypot(x, Y)); if (n8) d = Math.min(d, Math.hypot(X, Y)); return d; };
@@ -159,7 +160,8 @@ const ESCENA = (() => {
           set(X, Y, c, b ? k : k * ao * orilla, b ? EM : 255);
         }
       }
-    }
+    };
+    for (let ty = 0; ty < LH; ty++) for (let tx = 0; tx < LW; tx++) { baldosa(tx, ty); yield; }
     const libre = (x, y) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H || T(x / PW | 0, y / PH | 0)) return 0; const a = px[(y * W + x) * 4 + 3]; return a !== AGUA && a !== EM; }, charco = (x, y) => px[((y | 0) * W + (x | 0)) * 4 + 3] === AGUA && !T(x / PW | 0, y / PH | 0);
 
     // ---------- 2. Centro de las salas: alfombras y círculos grabados ----------
@@ -169,6 +171,7 @@ const ESCENA = (() => {
 
     // ---------- 3. Lo que cuelga y las cascadas ----------
     for (const [tx, ty, lf, rt] of faces) {
+      yield;
       const x0 = tx * PW, y0 = ty * PH, bajo = wv(tx, ty + 1) && L.wet[(ty + 1) * LW + tx];
       if (bajo && z.cascada && R() < .62) { const cx = x0 + 13 + R(-3, 3), w = R(5, 9); for (let y = 1; y < PH + 3; y++) for (let i = -w - 1; i <= w + 1; i++) { const X = cx + i + (vn(y * .2, tx) - .5) * 1.5, q = Math.abs(i) / w; if (q > 1) { if (y < PH && hs(i, y) > .5) dim(X, y0 + y, .6); } else set(X, y0 + y, z.cascada, (q > .8 ? .8 : 1.1) * (y > PH - 4 ? 1.5 : 1), CAE); } for (let i = 0; i < 34; i++) set(cx + R(-w - 4, w + 4), y0 + PH + R(-2, 7), [232, 246, 246], R(.75, 1.05), CAE); z.cuelga(S, cx - w - 3, y0, 8, R); z.cuelga(S, cx + w + 3, y0, 8, R); continue; }
       z.borde(S, x0, y0, R, set); for (let i = 0; i < z.nc; i++) z.cuelga(S, x0 + R(1, 25), y0 + 1, R(5, 20), R);
@@ -176,7 +179,7 @@ const ESCENA = (() => {
     }
 
     // ---------- 4. Plantas y restos, de atrás hacia delante ----------
-    const Q = []; for (const [tx, ty] of floors) for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) {
+    yield; const Q = []; for (const [tx, ty] of floors) for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) {
       const x = tx * PW + i * 5.2 + R(5) | 0, y = ty * PH + j * 5.6 + R(5.6) | 0, f = fbm(x * .03 + 40, y * .034), r = R(); if (charco(x, y)) { if (r < .05 && charco(x - 6, y) && charco(x + 6, y)) Q.push([y, () => S.nenufar(x, y)]); continue; } if (!libre(x, y)) continue;
       const d = D0[y * W + x], lecho = (z.lecho + (f - .5) * 26) * (d < 26 ? 1 : 0), orilla = hayAgua && (charco(x, y + 7) || charco(x + 8, y) || charco(x - 8, y));
       if (orilla && r < .6) Q.push([y, () => r < .25 ? S.junco(x, y, z.verde) : r < .42 ? S.mata(x, y, z.verde, 6) : S.roca(x, y, z.piedra, 5 + R(4) | 0)]);
@@ -184,8 +187,16 @@ const ESCENA = (() => {
     }
     // los bordes de los lados y de abajo se comen un poco el suelo para que nada quede recto
     if (z.orla) for (const [tx, ty] of floors) for (const [dx, dy] of [[-1, 0], [1, 0], [0, 1]]) { if (!T(tx + dx, ty + dy)) continue; const mar = L.wet[ty * LW + tx], n = z.orla + (mar ? 2 : 0); for (let i = 0; i < n; i++) { const x = tx * PW + (dx ? dx < 0 ? R(-7, 1) : PW + R(-1, 7) : R(PW)) | 0, y = (ty + 1) * PH + (dy ? R(1, 8) : -R(PH)) | 0; Q.push([y + (dy ? 9 : 0), () => mar && i % 2 ? S.roca(x, y, z.piedra, 7 + R(5) | 0) : z.orilla(S, x, y, R)]); } }
-    Q.sort((a, b) => a[0] - b[0]); for (const q of Q) q[1]();
+    Q.sort((a, b) => a[0] - b[0]); yield; for (let i = 0; i < Q.length; i++) { Q[i][1](); if (i % 5 === 4) yield; }
+    // ---------- Último repaso: donde se camina, las plantas bajan de luz y de color para que los personajes manden ----------
+    for (const [tx, ty] of floors) {
+      yield; for (let y = ty * PH; y < ty * PH + PH; y++) for (let x = tx * PW, o = (y * W + x) * 4; x < tx * PW + PW; x++, o += 4) if (px[o + 3] === PL) { const g = px[o] * .3 + px[o + 1] * .5 + px[o + 2] * .2, k = .88 - g / 255 * .34; for (let i = 0; i < 3; i++) px[o + i] = (px[o + i] * .78 + g * .22) * k; }
+    }
     return { w: W, h: H, px };
-  };
+  }
+  // pasos(L) da una función: cada llamada pinta los milisegundos que se le digan y devuelve true al acabar. El ruido es compartido: al retomar se repone su semilla
+  let turno = null;
+  const pasos = L => { const g = trazos(L), sd = g.next().value, p = ms => { if (p.r) return true; if (turno !== p) { turno = p; SUELO.seed(sd); VEC.clear(); } const t0 = performance.now(); let n = 0; for (;;) { const q = g.next(); if (q.done) { p.r = q.value; return true; } if (ms < 1e6 && !(++n & 1) && performance.now() - t0 >= ms) return false; } }; return p; };
+  const pinta = L => { const p = pasos(L); p(1e9); return p.r; }; pinta.pasos = pasos;
   pinta.noche = th => NOCHE[Math.max(0, THEMES.indexOf(th))]; return pinta;
 })();

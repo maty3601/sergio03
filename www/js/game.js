@@ -3,7 +3,7 @@
 const SAVE_KEY = 'laultimavela.v1';
 const SAVE = (() => {
   const base = { oro: 0, tengo: ['pala', 'harapos', 'nada', 'sebo'], usa: { arma: 'pala', armadura: 'harapos', equipable: 'nada', vela: 'sebo' }, atajos: [1], record: 0, partidas: 0, fin: {}, visto: {}, muertes: {}, tutor2: 0, practica: 0, saltada: 0, logros: {}, cuenta: {}, curso: 0, elige: 0, inicio: 1, sabe: {}, gracia: {},
-    aj: { musica: 7, efectos: 8, vibra: true, brillo: 5, parpadeo: true, control: 'libre', toque: false, frases: 'normal', zurdo: false, sens: 5, dif: 1, calidad: 'auto', estilo: 'pixel', tubo: 6, fps: false, e_sombra: true, e_oclusion: true, e_niebla: true, e_relieve: true, e_borde: true, e_cera: true, e_agua: true, e_halo: true, e_cine: true } };
+    aj: { musica: 7, efectos: 8, vibra: true, brillo: 5, parpadeo: true, control: 'libre', toque: false, frases: 'normal', zurdo: false, sens: 5, dif: 1, calidad: 'auto', tope: true, estilo: 'pixel', tubo: 6, fps: false, e_sombra: true, e_oclusion: true, e_niebla: true, e_relieve: true, e_borde: true, e_cera: true, e_agua: true, e_halo: true, e_cine: true } };
   let d = {}; try { d = JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch (e) { }
   const s = { ...JSON.parse(JSON.stringify(base)), ...d, usa: { ...base.usa, ...d.usa }, aj: { ...base.aj, ...d.aj }, cuenta: { ...d.cuenta }, logros: { ...d.logros } };
   for (const k in ITEMS) if (!ITEMS[k].some(i => i.id === s.usa[k])) s.usa[k] = base.usa[k];      // guardado dañado o de otra versión
@@ -38,7 +38,7 @@ const GAME = (() => {
     E = { ...eq('arma'), id: 0, uid: SAVE.usa.arma }; const A = { ...eq('armadura') }, Q = { ...eq('equipable') }, V = eq('vela');
     G.nick = pick(INSULTS); G.dif = DIF[SAVE.aj.dif]; ART.all();
     ART.thief(A.c, A.id); ART.candle(V.c, V.w); ART.weapon(E.uid);
-    G.prac = floor ? null : { i: -1, t: .4 }; G.out = 0; G.cause = null; G.causeT = -99; G.favs = {}; G.offer = null; G.n = {}; G.bolt = 0; SAVE.curso = 0;
+    G.prox = null; G.prac = floor ? null : { i: -1, t: .4 }; G.out = 0; G.cause = null; G.causeT = -99; G.favs = {}; G.offer = null; G.n = {}; G.bolt = 0; SAVE.curso = 0;
     IN.dodge = null; IN.block = IN.blaze = IN.act = IN.pulse = false; IN.pow = -1; G.late = []; G.pend = []; G.swap2 = null; G.shop = null; G.pals = []; G.mod = {}; G.rolls = 0; G.multi = []; G.themes = [0, 1, 2, 3, 4].map(i => THEMES[i + (Math.random() < .5 ? 5 : 0)]); P = G.P = { on: {}, dm: [], pows: [null, null], pdm: V.pdm || 1, pcd: (A.pcd || 1) * (Q.pcd || 1), crit: Q.crit || 0, drain: Q.drain || 1, shield: 0, fury: 0, haste: 0, slowT: 0, root: 0, next: 0, calm: 0, lk: 1, heal: (Q.heal || 0) + (V.heal || 0), thorn: A.thorn || 0, trail: 0, rc: .85 * (Q.rc || 1) * (A.rc || 1), pw: .35 + (Q.pw || 0), blk: Q.blk ?? .25, blr: 1, roll: 0, rcd: 0, guard: 0, gcd: 0, x: 0, y: 0, vx: 0, vy: 0, face: 1, walk: 0, max: V.t, wax: V.t, inv: 0, cd: 0, bcd: 0, kx: 0, ky: 0, still: 0, W: E, A, Q, V, spd: 43 * (A.spd || 1) * (Q.spd || 1), hurt: 0, rev: Q.rev };
     G.gold = 0; G.kills = 0; G.elapsed = 0; G.from = floor; G.tut = SAVE.tutor2 || SAVE.practica || G.prac ? 99 : 0; deck = {};
     if (A.sneak && Q.sneak) A.sneak *= Q.sneak; else A.sneak = A.sneak || Q.sneak; Q.gold = (Q.gold || 1) * (A.gold || 1); if (A.chill) (P.on.hurt = P.on.hurt || []).push(e => { if (e && !e.dead && !e.T.boss) e.stun = Math.max(e.stun, A.chill); }); if (Q.contra) (P.on.perfect = P.on.perfect || []).push(() => { P.next = Math.max(P.next, 3); });
@@ -46,8 +46,14 @@ const GAME = (() => {
     sayT = 0; if (G.prac) return; G.hello = { text: G.tut ? (Math.random() < .5 ? V.q : pick(SAY.start)) : 'Hola, {n}. Soy tu vela. Si me apago, te mueres. Sin presión.', force: true, hold: !G.tut };
     G.ask('inicio'); if (V.gift) G.ask('raro'); for (let i = 4; i <= Math.min(floor, 10); i += 3) G.ask('piso');      // los atajos no te dejan sin favores
   };
+  const modo = floor => floor > 1 && !LEVEL.bossOf(floor) && Math.random() < .55 ? pick(MODOS.filter(m => m.id !== G.lastMod)) : {};
+  // El piso siguiente se va haciendo a ratos mientras se juega en este, para que bajar no se trabe. Solo en píxel: el ASCII se pinta en un momento
+  const prepara = ms => {
+    if (!GFX.px || G.prac || G.out || G.floor === 10 || G.mode === 'play' && G.born < 1.2) return;
+    if (!G.prox) { const floor = G.floor + 1, mod = modo(floor), themes = G.themes; G.prox = { floor, mod, themes, make: LEVEL.make, L: LEVEL.make(floor, { themes, mod, poco: true }) }; } else if (!G.prox.L.px) LEVEL.pinta(G.prox.L, ms);
+  };
   G.enter = floor => {
-    G.floor = floor; { const m = floor > 1 && !LEVEL.bossOf(floor) && Math.random() < .55 ? pick(MODOS.filter(m => m.id !== G.lastMod)) : {}; G.mod = m; if (m.id) G.lastMod = m.id; } L = G.L = LEVEL.make(floor, { themes: G.themes, mod: G.mod }); LEVEL.load(L); G.zones = []; G.marks = []; G.decoy = null; G.slowE = 0; G.orbs = null; G.rain = 0; P.slowT = P.root = 0; P.x = L.start.x; P.y = L.start.y; P.kx = P.ky = 0;
+    const x = G.prox; G.prox = null; G.floor = floor; if (x && x.floor === floor && x.themes === G.themes && x.make === LEVEL.make) { G.mod = x.mod; L = G.L = x.L; LEVEL.pinta(L); } else { G.mod = modo(floor); L = G.L = LEVEL.make(floor, { themes: G.themes, mod: G.mod }); } if (G.mod.id) G.lastMod = G.mod.id; LEVEL.load(L); G.zones = []; G.marks = []; G.decoy = null; G.slowE = 0; G.orbs = null; G.rain = 0; P.slowT = P.root = 0; P.x = L.start.x; P.y = L.start.y; P.kx = P.ky = 0;
     G.late = []; G.leave = 0; G.born = 0; G.stop = 0; G.slow = 0; G.cam = { x: P.x, y: P.y, kx: 0, ky: 0 }; P.atk = 0; P.squash = 0; G.parts = []; G.fx = []; G.shots = []; G.dirt = 0; G.dark = 0; G.blink = 0; G.blinkT = 5; G.fade = 1; G.shake = 0; G.alarm = 0; G.won = false; G.boss = null; G.tax = null; G.endT = G.doorT = 0; G.clean = true; P.leech = null; G.use = null; UI.goal(null); G.R = 60; G.flash = 0; G.lightning = rnd(6, 14);
     L.foes = L.foes.map(f => foe(f.k, f.x, f.y, f)); field = LEVEL.field(L, P); fT = 0; seenT = 0;
     SND.theme = L.th; SND.boss = 0; UI.floor(floor, L.th.n, G.mod); UI.boss(null); for (const p of G.pals) { p.x = P.x - 9; p.y = P.y + 2; p.tg = null; } UI.act(null); if (floor >= 15) G.award('hondo');
@@ -454,7 +460,10 @@ const GAME = (() => {
     const foot = (o, k, a, z = 0) => { if (cast) return; const d = dist(o, P) || 1, m = o === P ? 0 : Math.min(2.4, d * .05); GFX.sprite(S.pie[k], o.x + (o.x - P.x) / d * m, o.y + (GFX.px ? -.6 : 1.6) + (o.y - P.y) / d * m * (GFX.px ? .5 : 1), { ay: .5, a: a * Math.max(.25, 1 - z / 40), scale: Math.max(.6, 1 - z / 60) }); };
     if (!G.leave) foot(P, P.roll > 0 ? 1 : 0, .55); for (const e of L.foes) if (on(e) && !e.dead && !['under', 'hang', 'stuck', 'buried', 'stone'].includes(e.st)) foot(e, e.T.boss && e.k !== 'primero' ? 2 : ['polilla', 'craneo', 'sanguijuela', 'murcielago', 'rata'].includes(e.k) ? 0 : 1, .5 * e.vis, e.z); for (const p of G.pals) foot(p, p.k === 'cuervo' || p.k === 'gato' ? 0 : 1, .45, p.z); for (const i of L.items) if (on(i) && i.k === 'cabo') foot(i, 0, .35);
     for (const x of G.fx) if (x.k === 'onda') { const q = x.t / x.d; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.28, r = 1.5 + q * 9; GFX.glyph('~', x.x + Math.cos(a) * r, x.y + Math.sin(a) * r * .55, [.6, .95, 1], (1 - q) * .55, false); } }
-    const list = []; for (const p of L.props) if (on(p)) list.push([p.y, () => { const a = S[GFX.px && p.k === 'arbol' && L.th.grass ? 'arbolOtono' : p.k], f = p.use ? +!!p.done : p.brz ? (p.lit ? (t * 9 + p.x) % 3 | 0 : 3) : p.k === 'corazon' ? +(Math.sin(t * 3) > .3) : (t * 7 + (p.f || 0)) % a.length | 0; GFX.sprite(a[f], p.x, p.y + 1, { sh: 1, wax: p.k === 'corazon' ? .8 : 0 }); if (ql > 1 && L.th.water) GFX.sprite(a[f], p.x, p.y + 1, { mode: 2 }); }]);
+    // en píxel, lo alto se vuelve translúcido cuando tapa al ladrón, a un enemigo a la vista o a un objeto cercano
+    const tras = GFX.px ? [P, ...L.items.filter(i => dist(i, P) < G.R), ...L.foes.filter(e => !e.dead && (e.k === 'mimico' && e.st === 'chest' ? dist(e, P) < G.R : e.vis > .3 && !['hang', 'under', 'buried'].includes(e.st)))] : [];
+    const vela = (p, s) => { const h = (s.fh - s.ty) / 2 / DEN, w = s.pw / 4 / DEN; if (h < 17) return 1; const k = tras.some(e => p.y - e.y > .5 && p.y - e.y < h - 3 && Math.abs(e.x - p.x) < w * .75 + 3), d = Math.min(.1, t - (p.vt ?? t)); p.vt = t; return p.va = clamp((p.va ?? 1) + (k ? -d : d) * 5, p.use || h < 26 ? .78 : .46, 1); };
+    const list = []; for (const p of L.props) if (on(p)) list.push([p.y, () => { const a = S[GFX.px && p.k === 'arbol' && L.th.grass ? 'arbolOtono' : p.k], f = p.use ? +!!p.done : p.brz ? (p.lit ? (t * 9 + p.x) % 3 | 0 : 3) : p.k === 'corazon' ? +(Math.sin(t * 3) > .3) : (t * 7 + (p.f || 0)) % a.length | 0; GFX.sprite(a[f], p.x, p.y + 1, { sh: 1, a: GFX.px ? vela(p, a[f]) : 1, wax: p.k === 'corazon' ? .8 : 0 }); if (ql > 1 && L.th.water) GFX.sprite(a[f], p.x, p.y + 1, { mode: 2 }); }]);
     for (const i of L.items) if (on(i)) list.push([i.y, () => { if (i.k === 'cofre') GFX.sprite(S.cofre[0][i.open ? 1 : 0], i.x, i.y, { sh: 1 }); else { GFX.sprite(S[i.k][i.k === 'moneda' ? (t * 7 + i.f) % 4 | 0 : 0], i.x, i.y, { z: i.z || (i.k !== 'moneda' ? 1.2 + Math.sin(t * 2.6 + i.x) * .9 : 0), wax: i.k === 'cabo' ? 1 : 0 }); if ((t * .8 + i.x * .13) % 1 < .16) GFX.glyph('*', i.x + 1, i.y - 4, i.k === 'cabo' ? [1, .95, .7] : [1, .85, .35], .8, true); } }]);
     if (L.door && G.floor !== 10) list.push([L.door.y, () => GFX.sprite(S.puerta[0], L.door.x, L.door.y)]);
     for (const e of L.foes) if (on(e)) list.push([e.y, () => drawFoe(e)]);
@@ -504,14 +513,16 @@ const GAME = (() => {
   const level = n => { ql = n; ACABADO.set(SAVE.aj, n); const d = [2, 2, 2.5, 3][n]; if (GFX.px && GFX.maxDpr !== d) { const was = Math.min(devicePixelRatio || 1, GFX.maxDpr || 3); GFX.maxDpr = d; if (Math.min(devicePixelRatio || 1, d) !== was) GFX.resize(); } };
   G.quality = () => { level({ auto: 3, alta: 3, media: 2, ahorro: 1 }[SAVE.aj.calidad] || 3); slow = frames = 0; };
   let fn = 0, ft = 0, fw = 0; const meter = s => { fn++; ft += s; fw = Math.max(fw, s); if (ft < .5) return; UI.fps(Math.round(fn / ft), Math.round(1 / fw), ql); fn = ft = fw = 0; };
+  // Límite de 60: en pantallas de 90, 120 o 144 Hz deja pasar solo los cuadros que tocan; en las de 60 no se salta ninguno
+  let due = 0; const turno60 = now => { if (now < due - 4 && due - now < 40) return false; due = Math.abs(now - due) < 2 ? now + 1000 / 60 : Math.max(due + 1000 / 60, now + 8); return true; };
   G.frame = now => {
-    requestAnimationFrame(G.frame); if (SAVE.aj.calidad === 'ahorro' && now - last < 31) return; const raw = (now - last) / 1000; last = now; const dt = Math.min(.05, raw || .016); if (document.hidden) return; if (SAVE.aj.fps) meter(raw);
-    if (SAVE.aj.calidad === 'auto' && G.mode === 'play') { frames++; if (raw > .021 && raw < .3) slow++; if (frames > 150) { if (slow > 70 && ql > 1) level(ql - 1); frames = slow = 0; } } G.ql = ql;
+    requestAnimationFrame(G.frame); if (SAVE.aj.calidad === 'ahorro' && now - last < 31) return; if (SAVE.aj.tope && !turno60(now)) return; const raw = (now - last) / 1000; last = now; const dt = Math.min(.05, raw || .016); if (document.hidden) return; if (SAVE.aj.fps) meter(raw);
+    if (SAVE.aj.calidad === 'auto' && G.mode === 'play') { frames++; if (raw > (SAVE.aj.tope ? .0245 : .021) && raw < .3) slow++; if (frames > 150) { if (slow > 70 && ql > 1) level(ql - 1); frames = slow = 0; } } G.ql = ql;
     G.time += G.mode === 'pause' ? 0 : dt; if ((acc += dt) > .05) { acc = 0; SND.tick(); }
     if (G.mode === 'title' || G.mode === 'over') { ART.work(5); G.parts = G.parts.filter(p => { p.x += p.vx * dt; p.y += p.vy * dt; return (p.life -= dt) > 0; }); if (G.mode === 'over' && !G.swap) { G.swap = 1; GFX.setLevel(1, 1, new Uint8Array(4)); GFX.setMap(1, 1, new Uint8Array(4)); G.parts = []; } drawTitle(); return; }
     G.swap = 0;
     if (G.mode === 'play') G.tick(dt);
-    if (G.mode === 'play' || G.mode === 'pause') draw();
+    if (G.mode === 'play' || G.mode === 'pause') { draw(); prepara(G.leave || G.mode === 'pause' ? 6 : raw > .021 ? 1 : 2); }
   };
   G.tick = dt => {
       if (G.stop > 0) { G.stop -= dt; return; }                       // el golpe pesa: un instante congelado

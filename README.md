@@ -29,4 +29,6 @@ Pruebas de la 2.2: `node tests/almas.js` (los 29 enemigos tienen dibujo en todas
 
 Pruebas de la 2.4: `node tests/escena.js` (las 10 zonas, el decorado, los cuadros de paso y el arranque con texturas de 2048) y `node tests/armas.js` (las 16 armas, sus fotos y una pelea con cada una).
 
+Versión 2.5: el piso siguiente se prepara a ratos mientras se juega (`GAME.prox`, `LEVEL.pinta`, `ESCENA.pasos`), límite de 60 FPS en Ajustes (`SAVE.aj.tope`), y los objetos altos se transparentan cuando tapan a alguien. Prueba: `node tests/fluido.js`. Las pruebas que avanzan el reloj a mano en saltos de menos de 12 ms deben apagar el límite.
+
 Pruebas de la 2.3: `node tests/ladron.js` (un traje por armadura, nada recortado, la vela siempre en la mano, retratos en la tienda y partidas con las 14).
