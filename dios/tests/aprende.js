@@ -5,9 +5,11 @@ const ap = process.argv[2] !== 'no', T = +process.argv[3] || 12000, sem = +proce
 const M = [{ orden: 1, que: 'rezar', cuando: 'noche', tribu: 0, rigor: 1 }, { orden: 0, que: 'traicion', cuando: 'siempre', tribu: 2, rigor: 1 }, { orden: 0, que: 'atacarRival', cuando: 'siempre', tribu: 1, rigor: 1 }, { orden: 1, que: 'compartir', cuando: 'saciado', tribu: 1, rigor: 2 }, { orden: 1, que: 'plantar', cuando: 'siempre', tribu: 0, rigor: 1 }];
 const m = new G.Mundo(sem); m.cer.forEach(c => c.activo = ap); const t0 = Date.now(), f = a => a.map(x => x.toFixed(2)).join('/');
 console.log(`== ${ap ? 'APRENDE' : 'CONTROL'} semilla ${sem}`);
+let feMin = 1;
 for (let i = 1; i <= T; i++) {
-  m.paso(); if (i === T / 3) M.forEach(c => m.mandar(c));
+  m.paso(); for (const a of m.gente) feMin = Math.min(feMin, a.fe); if (i === T / 3) M.forEach(c => m.mandar(c));
   if (i % (T / 6) === 0) { const s = m.hist.at(-1); console.log(i, 'pob', s.p.join('/'), 'vida', f(s.v), 'energía', f(s.e), 'comidas/día', f(s.c), 'fe', f(s.fe), 'H', f(m.cer.map(c => c.entropia))); }
 }
 for (const c of m.mand) console.log('  ', G.frase(c), G.RIGOR[c.rigor].t, [0, 1].filter(t => c.tribu === 2 || c.tribu === t).map(t => `${G.TRIBUS[t].nombre} ${c.est[t].base === null ? 'sin ocasiones' : (c.est[t].base * 100).toFixed(1) + '%→' + (c.est[t].ahora * 100).toFixed(1) + '%'}`).join('  '));
 console.log('   ', JSON.stringify(m.cuenta), 'genes', JSON.stringify(m.hist.at(-1).g, (k, v) => typeof v === 'number' ? +v.toFixed(2) : v), (T / (Date.now() - t0) * 1000 | 0) + ' ticks/s');
+console.log(feMin >= G.FE_MIN ? 'bien ' : 'FALLA', 'fe mínima vista', feMin); if (feMin < G.FE_MIN) process.exitCode = 1;

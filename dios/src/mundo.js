@@ -2,6 +2,7 @@
 (function (G) {
   'use strict';
   const N = 72, DIA = 300, OBS = 45, GLOB = 6, TOPE = 60, RT = 6;
+  const FE_MIN = 0.5; // nadie deja de creer: la fe puede crecer, pero nunca baja de aquí
   const A = { DESCANSAR: 8, COMER: 9, DORADO: 10, ATACAR: 11, TRAICION: 12, COMPARTIR: 13, PLANTAR: 14, REZAR: 15, AMAR: 16 }, NACC = 17;
   const DIR = [...Array(8)].map((_, i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]);
   const TRIBUS = [{ nombre: 'Brasa', gent: 'los Brasa', color: '#ff7048' }, { nombre: 'Marea', gent: 'los Marea', color: '#54b4ff' }];
@@ -199,7 +200,7 @@
     cuerpo(a) {
       const jun = a.dT < RT; a.edad++; if (a.espera > 0) a.espera--;
       a.e -= 0.0006 + 0.0002 * a.g.fuerza + 0.0001 * a.g.vista + 0.0001 * a.g.vida + (this.noche && !jun ? 0.0009 : 0) - (a.act === A.DESCANSAR ? 0.0003 : 0);
-      a.fe = Math.max(0, a.fe - 0.0003 - (a.e < 0.15 ? 0.001 : 0));
+      a.fe = Math.max(FE_MIN, a.fe - 0.0003 - (a.e < 0.15 ? 0.001 : 0));
       if (a.e < 0.25) a.r -= 0.012;
       if (a.e <= 0) { a.e = 0; a.hp -= 0.012; }
       if (a.mal > 0) { a.mal--; a.hp -= 0.0035; for (const b of this.gente) if (!b.mal && !b.inmune && (b.x - a.x) ** 2 + (b.y - a.y) ** 2 < 2 && this.rnd() < 0.03) b.mal = 200; if (!a.mal) a.inmune = true; }
@@ -246,7 +247,7 @@
     // Poderes. Devuelve false si no alcanza el poder o no se puede ahí.
     milagro(k, x, y) {
       const P = G.PODERES[k], r = this.rnd; if (!P || this.poder < P.c && !this.infinito) return false;
-      const S = this.tierra(x, y), pre = (R, v, fe) => { const L = this.cercanos(x, y, R); for (const a of L) { a.r += v; a.fe = clamp(a.fe + fe, 0, 1); } return L; };
+      const S = this.tierra(x, y), pre = (R, v, fe) => { const L = this.cercanos(x, y, R); for (const a of L) { a.r += v; a.fe = clamp(a.fe + fe, FE_MIN, 1); } return L; };
       if (k === 'premiar') { const L = pre(2.5, 1.5, 0.15); if (!L.length) return false; for (const a of L) { a.hp = 1; a.e = Math.min(1, a.e + 0.15); } }
       else if (k === 'castigar') { if (!pre(2.5, -1.5, 0.05).length) return false; }
       else if (k === 'rayo') { for (const a of pre(8, 0, 0.1)) if (Math.hypot(a.x - x, a.y - y) < 1.8) { a.hp -= 0.7; a.r -= 2; if (a.hp <= 0) this.morir(a, 'rayo divino'); } for (const l of this.lobos) if (Math.hypot(l.x - x, l.y - y) < 2) l.muerto = true; }
@@ -277,7 +278,7 @@
       const m = new Mundo(o.sem); m.rnd = G.azar(o.tick + o.sem);
       for (let t = 0; t < 2; t++) { m.cer[t].cargar(o.cer[t]); m.cer[t].rnd = m.rnd; }
       for (const k of ['tick', 'ids', 'plantas', 'lobos', 'mand', 'cronica', 'hist', 'hitos', 'cuenta', 'prev', 'poder', 'infinito', 'arca']) m[k] = o[k];
-      m.h = Float32Array.from(o.h); m.gente = o.gente.map(a => Object.assign({ px: a.x, py: a.y, act: 8, rumbo: 0, r: 0, tr: [], mx: 0, my: 0, o: null, mask: 0, nAl: 0, nRi: 0, dT: 0, pr: null }, a)); return m;
+      m.h = Float32Array.from(o.h); m.gente = o.gente.map(a => Object.assign({ px: a.x, py: a.y, act: 8, rumbo: 0, r: 0, tr: [], mx: 0, my: 0, o: null, mask: 0, nAl: 0, nRi: 0, dT: 0, pr: null }, a, { fe: Math.max(FE_MIN, a.fe) })); return m;
     }
   }
   G.PODERES = {
@@ -295,5 +296,5 @@
     hundir: { t: 'Hundir tierra', c: 0.6, d: 'Mantén pulsado para abrir agua. Separa o ahoga.' },
   };
   G.frase = c => `${c.orden ? 'Deberán' : 'No deberán'} ${QUE[c.que].t}${c.cuando === 'siempre' ? '' : ' ' + CUANDO[c.cuando].t}`;
-  Object.assign(G, { Mundo, N, DIA, A, NACC, TRIBUS, QUE, CUANDO, RIGOR, GENES, TOPE });
+  Object.assign(G, { Mundo, N, DIA, A, NACC, TRIBUS, QUE, CUANDO, RIGOR, GENES, TOPE, FE_MIN });
 })(globalThis.DIOS = globalThis.DIOS || {});

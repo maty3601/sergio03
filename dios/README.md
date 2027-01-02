@@ -7,7 +7,7 @@ Juego 3D en el que eres el dios de dos tribus que aprenden solas (aprendizaje po
 ## Cómo funciona
 - Cada tribu comparte un cerebro (red neuronal) que se entrena mientras juegas, con MAPPO. Empieza actuando al azar.
 - Cada persona tiene genes de velocidad, fuerza, vista y longevidad. Los hijos los heredan con mutaciones, así que también hay selección natural.
-- Un mandamiento es una recompensa o un castigo que sienten al cumplirlo o romperlo. Cuanta más fe tienen, más lo sienten.
+- Un mandamiento es una recompensa o un castigo que sienten al cumplirlo o romperlo. Cuanta más fe tienen, más lo sienten. La fe nunca baja del 50 %: nadie deja de creer.
 - Premiar y Castigar refuerzan o frenan lo que esas personas acaban de hacer.
 - La partida se guarda sola en el navegador. En Menú se puede guardar en un archivo.
 
