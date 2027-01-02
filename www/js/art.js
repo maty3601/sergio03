@@ -4,10 +4,12 @@
 const ART = (() => {
   const A = {}, SP = {}; let AW = 1024, AH = 2048, atlas = { width: AW, height: AH, data: null };
   let shelfX = 0, shelfY = 1, shelfH = 0, vecs = null;
+  const SAME = { 3: 1, 7: 5, 8: 4, 11: 9 };         // cuadros que salen iguales: se guardan una vez
   const SS = 3, GWc = 12, GHc = 21;                // sobremuestreo y tamaño del glifo de referencia
   // 1ª fila: el alfabeto suelto, para partículas
   const setup = () => {
-    A.alta = !!A.px && GFX.tope() >= 3072; if (A.px) { AW = 2048; AH = A.alta ? 3072 : 2048; } A.AH = AH; A.data = atlas.data = new Uint8Array(AW * AH * 4); atlas.width = AW; atlas.height = AH; A.data.w = AW;
+    const tope = GFX.tope(); A.alta = !!A.px && tope >= 3584; if (A.px) { AW = 2048; AH = A.alta ? 3584 : tope >= 3072 ? 3072 : 2048; } if (A.px && tope < 3072) Object.assign(SAME, { 1: 0, 2: 0, 3: 0, 5: 4, 7: 6, 8: 4, 9: 4, 11: 10 });      // donde la tarjeta no da para más, menos cuadros por figura
+    A.AH = AH; A.data = atlas.data = new Uint8Array(AW * AH * 4); atlas.width = AW; atlas.height = AH; A.data.w = AW;
     if (!A.px) { for (let i = 0; i < GLYPHS; i++) atlas.data.set([255, 255, 255, i + 1], i * 4); return; }
     shelfY = 9; for (let g = 0; g < GLYPHS; g++) for (let x = 0; x < 5; x++) { const b = LETRA[g][x]; for (let y = 0; y < 8; y++) if (b >> y & 1) atlas.data.fill(255, (y * AW + g * 6 + x) * 4, (y * AW + g * 6 + x) * 4 + 4); } atlas.data.fill(255, 1020 * 4, 1021 * 4);
   };
@@ -146,14 +148,13 @@ const ART = (() => {
     { f: 5, k: -.06, r: -.07, sy: .96, sx: 1.03, x: -4 }, { f: 4, k: .26, r: .05, sy: .98, x: 4 }, { f: 3, k: -.1, r: -.2, sy: .92, sx: 1.06, x: -4 }];
   // Solo en píxel: cuadros de paso para que los golpes no salten de una postura a otra
   const PASO = [{ f: 5, k: .07, r: -.02, sy: .92, sx: 1.06, x: -1 }, { f: 4, k: .38, r: .08, sy: .95, sx: 1.05, x: 6 }, { f: 3, k: .17, r: .03, sy: .93, sx: 1.03, x: 2 }, { f: 3, k: -.2, r: -.29, sy: .87, sx: 1.1, x: -7 }];
-  const SAME = { 3: 1, 7: 5, 8: 4, 11: 9 };          // cuadros que salen iguales: se guardan una vez
-  function beast(name, w, h, fn) {
+    function beast(name, w, h, fn) {
     const mw = (h > 22 ? 20 + Math.ceil(w * .7) : 24) + (A.alta ? 10 : 0), mh = h > 22 ? 9 : 6;      // aire para armas y zarpazos; en la lámina se recorta
     const TODO = A.alta ? [...FIERCE, ...PASO] : FIERCE, pose = (B, i) => { const m = TODO[i]; for (const q of [B.c, B.m]) { q.translate(mw * 2 + w * 2 + (m.x || 0), (mh + h) * 7); q.rotate(m.r || 0); q.transform(m.sx || 1, 0, -m.k, m.sy, 0, 0); q.translate(-w * 2, -h * 7); } B.grit = true; return m.f; };
     // B.eye: cuenca negra en el cuerpo y brasa en la capa aparte, así el ojo sigue a la postura
     const body = (B, i) => { const f = pose(B, i); B.eye = (x, y, rx, ry = rx) => B.e(x, y, rx + 1.6, ry + 1.8, '#0a0608'); fn(B, f); };
     const look = (B, i) => { B.box = [1e9, 1e9, -1e9, -1e9]; const f = pose(B, i), no = () => { }; const K = { c: B.c, m: B.m, e: no, p: no, l: no, r: no, t: no, E: no, eye: (x, y, rx, ry = rx) => { rx += .7; ry += .6; const t = B.m.getTransform(), r = Math.max(rx, ry) * (Math.hypot(t.a, t.b) + Math.hypot(t.c, t.d)), X = t.a * x + t.c * y + t.e, Y = t.b * x + t.d * y + t.f, q = B.box; B.box = [Math.min(q[0], X - r), Math.min(q[1], Y - r), Math.max(q[2], X + r), Math.max(q[3], Y + r)]; B.E(() => B.p('#ffffff', `M${x - rx} ${y - ry * .8}L${x + rx * .9} ${y}L${x + rx * .5} ${y + ry * .7}L${x - rx * .6} ${y + ry * .5}Z`)); } }; fn(K, f); };
-    for (const [n, g] of [[name, body], [name + 'Ojos', look]]) { const old = []; job(n, TODO.length, i => old[i] = SAME[i] ? old[SAME[i]] : (q => [put(q, 0), put(q, 1)])(sample(w + mw, h + mh, B => g(B, i))), g => [0, 1].map(d => g.map(p => p[d]))); }
+    for (const [n, g] of [[name, body], [name + 'Ojos', look]]) { const old = []; job(n, TODO.length, i => old[i] = i in SAME ? old[SAME[i]] : (q => [put(q, 0), put(q, 1)])(sample(w + mw, h + mh, B => g(B, i))), g => [0, 1].map(d => g.map(p => p[d]))); }
   }
   function creature(name, w, h, fn, o = {}) {
     const paint = (g, eye) => (B, i) => { const m = MOVES[i]; for (const q of [B.c, B.m]) { q.translate(16 + w * 2 + (m.x || 0), 14 + h * 7); q.rotate(m.r || 0); q.scale(m.sx || 1, m.sy || 1); q.translate(-w * 2, -h * 7); if (eye && o.shift && m.f === 4) q.translate(...o.shift); } g(B, m.f === 4 && !o.atk ? m.g : m.f); };
@@ -331,7 +332,7 @@ const ART = (() => {
     escalera: [16, 8, B => { B.p('#0a060c', 'M4 4L60 4L60 54L4 54Z'); for (let i = 0; i < 6; i++) B.r(6 + i * 3, 6 + i * 8, 52 - i * 6, 5, ['#c8bfd8', '#a79dba', '#867c9a', '#665c7a', '#483f5a', '#2e2740'][i]); B.l('#8d84a0', 3, 'M3 3L61 3L61 55M3 3L3 55'); }],
     tapa: [16, 8, B => { B.p('#6a6278', 'M4 6L60 6L60 54L4 54Z'); B.p('#474055', 'M4 6L12 6L12 54L4 54Z'); B.l('#ffcf5a', 2.5, 'M32 14L32 46M20 26L44 26'); B.e(32, 30, 12, 13, '#8d84a0'); B.l('#2a2434', 2, 'M27 28L30 28M35 28L38 28M27 36L37 36'); }],
     puerta: [15, 15, B => { B.p('#857c94', 'M2 105L2 34Q4 3 30 3Q56 3 58 34L58 105Z'); B.E(() => { B.p('#9fd4ff', 'M11 105L11 38Q13 12 30 12Q47 12 49 38L49 105Z'); B.p('#eef9ff', 'M20 105L20 44Q21 24 30 24Q39 24 40 44L40 105Z'); }); }],
-    hoyo: [13, 6, B => { B.e(26, 22, 25, 18, '#6b4e34'); B.e(26, 23, 19, 13, '#0b0608'); }],
+    agujero: [13, 6, B => { B.e(26, 22, 25, 18, '#6b4e34'); B.e(26, 23, 19, 13, '#0b0608'); }],
     tierra: [4, 3, B => { B.e(8, 10, 7, 8, '#8a6440'); B.e(6, 8, 3, 3, '#c09060'); }],
     lapida0: [13, 7, B => { B.p('#6b7080', 'M4 46L8 18L46 18L49 46Z'); B.p('#9aa0ae', 'M8 18L12 8L42 8L46 18Z'); B.l('#3d414d', 2, 'M18 13L36 13'); }],
     pala: [12, 12, B => { B.l('#a5682f', 4, 'M8 8L32 56'); B.p('#c8d0dc', 'M25 56L38 50L45 70L38 80L29 72Z'); }]

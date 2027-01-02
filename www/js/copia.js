@@ -20,9 +20,9 @@ const COPIA = (() => {
   function limpia(d) {
     if (!d || typeof d !== 'object' || Array.isArray(d)) throw Error(); const o = {}, num = (v, x = 1e9) => typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(x, v)) : 0, dia = v => /^\d{4}-\d\d-\d\d$/.test(v) ? v : '', lista = v => Array.isArray(v) ? [...new Set(v)] : [];
     for (const k of ['oro', 'toques', 'record', 'partidas', 'tutor2', 'practica', 'saltada', 'curso', 'elige']) o[k] = num(d[k]); o.diario = num(d.diario, DIARIO.length); o.hoy = dia(d.hoy); o.dia = dia(d.dia);
-    for (const k of ['retos', 'fin', 'visto', 'muertes', 'logros', 'cuenta', 'sabe', 'gracia']) { o[k] = {}; for (const [i, v] of Object.entries(d[k] || {})) if (/^\w{1,24}$/.test(i) && num(v)) o[k][i] = num(v); }
+    for (const k of ['retos', 'fin', 'visto', 'muertes', 'logros', 'cuenta', 'sabe', 'gracia', 'uso', 'mata', 'est']) { o[k] = {}; for (const [i, v] of Object.entries(d[k] || {})) if (/^\w{1,24}$/.test(i) && num(v)) o[k][i] = num(v); }
     const ids = Object.values(ITEMS).flat().map(i => i.id); o.tengo = [...new Set(['pala', 'harapos', 'nada', 'sebo', ...lista(d.tengo).filter(i => ids.includes(i))])]; o.usa = {}; for (const k in ITEMS) { const i = d.usa && d.usa[k]; o.usa[k] = o.tengo.includes(i) && ITEMS[k].some(q => q.id === i) ? i : ITEMS[k][0].id; }
-    o.atajos = [1, ...[4, 7, 11].filter(f => lista(d.atajos).includes(f))]; o.inicio = o.atajos.includes(d.inicio) ? d.inicio : 1; o.opciones = lista(d.opciones).filter(i => FINALES.some(f => f.id === i)); const u = d.ulti; o.ulti = u && Object.values(FOES).some(f => f.n === u.e) ? { e: u.e, n: num(u.n) } : null;
+    o.atajos = [1, ...[4, 7, 11, 14, 17, 21].filter(f => lista(d.atajos).includes(f))]; o.inicio = o.atajos.includes(d.inicio) ? d.inicio : 1; o.opciones = lista(d.opciones).filter(i => FINALES.some(f => f.id === i)); const u = d.ulti; o.ulti = u && Object.values(FOES).some(f => f.n === u.e) ? { e: u.e, n: num(u.n) } : null;
     const V = { control: ['libre', 'fijo'], frases: ['normal', 'largas', 'pausa'], calidad: ['auto', 'alta', 'media', 'ahorro'], estilo: ['pixel', 'ascii'] }; o.aj = {}; for (const [k, v] of Object.entries(SAVE.aj)) { const n = (d.aj || {})[k]; o.aj[k] = typeof n !== typeof v || V[k] && !V[k].includes(n) ? v : typeof v === 'number' ? Math.round(num(n, k === 'dif' ? 2 : 10)) : n; }
     return o;
   }

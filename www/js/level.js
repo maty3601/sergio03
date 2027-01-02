@@ -8,9 +8,9 @@ const LW = 32, LH = 32;
 
 const LEVEL = (() => {
   const S = {};
-  const bossOf = f => f < 1 ? null : f <= 10 ? (JEFES[f] ? pick(JEFES[f]) : null) : f % 5 === 0 ? pick([JEFES[3], JEFES[6], ['primero']][(f / 5) % 3]) : null;
+  const bossOf = f => f < 1 ? null : f <= 20 ? (JEFES[f] ? pick(JEFES[f]) : null) : f % 5 === 0 ? pick(Object.values(JEFES).flat()) : null;      // del 21 en adelante, cualquiera cada cinco pisos
   S.bossOf = bossOf;
-  S.themeOf = (f, set = THEMES) => set[f < 1 ? 0 : f <= 10 ? (f - 1) >> 1 : ((f - 11) >> 1) % 5];      // dos pisos seguidos comparten ambiente
+  S.themeOf = (f, set = THEMES) => f < 1 ? set[0] : f <= 10 ? set[(f - 1) >> 1] : f <= 20 ? THEMES[f < 14 ? 10 : f < 17 ? 11 : 12] : [...set.slice(0, 5), ...THEMES.slice(10)][((f - 21) >> 1) % 8];      // dos o tres pisos seguidos comparten ambiente
 
   S.make = (floor, o = {}) => {
     for (;;) { const L = build(floor, o.themes, o.mod || {}, o.poco); if (L) return L; }
@@ -60,7 +60,7 @@ const LEVEL = (() => {
         if (!p) continue; const o = { k, ...p, solid: sol, f: Math.random() * 9 }; if (BRILLO[k]) o.glow = L.th.glow || [1, .6, .25]; L.props.push(o); if (sol) L.cols.push(o);
       }
     });
-    const others = L.rooms.filter(r => r !== r0), val = 1 + (floor - 1) * .28;
+    const others = L.rooms.filter(r => r !== r0), val = 1 + (Math.min(floor, 12) - 1) * .28;
     if (prac) { finish(); return L; }
     // altares, sepulcros y un encuentro
     if (!L.boss) {
@@ -77,13 +77,13 @@ const LEVEL = (() => {
       // pinchos en los pasos entre salas
       L.traps = []; const nt = mod.traps || (floor > 3 && Math.random() < .35 ? 4 : 0); for (let i = 0, n = 0; i < 300 && n < nt; i++) { const x = rint(2, LW - 3), y = rint(3, LH - 3); if (at(x, y) || used.has(K(x, y)) || Math.hypot(ctr(x, y).x - L.start.x, ctr(x, y).y - L.start.y) < 50) continue; used.add(K(x, y)); L.traps.push({ ...ctr(x, y), t: rnd(0, 3) }); n++; }
       // enemigos: un reparto de tres o cuatro tipos distinto en cada visita
-      const cand = REPARTO[floor <= 10 ? floor : 7 + floor % 3], pool = [...new Set([...cand].sort(() => Math.random() - .5))].slice(0, floor < 3 ? 3 : 4), n = Math.min(mod.tope || 12, Math.round((3 + floor * .75) * (mod.foes || 1))), have = {};
+      const mezcla = l => [...new Set([...l].sort(() => Math.random() - .5))], pool = floor <= 20 ? mezcla(REPARTO[floor]).slice(0, floor < 3 ? 3 : 4) : [...mezcla(REPARTO21[0]).slice(0, 2), ...mezcla(REPARTO21[1]).slice(0, 3)], n = Math.min(mod.tope || 12, Math.round((3 + floor * .75) * (mod.foes || 1))), have = {};
       const add = (k, p, o) => { if (k === 'craneo') for (let j = 0; j < 3; j++) L.foes.push({ k, x: p.x + (j - 1) * 8, y: p.y + (j & 1) * 5 - 2, grp: o.grp }); else if (k === 'rata') for (let j = 0; j < 3; j++) L.foes.push({ k, x: p.x + (j - 1) * 4, y: p.y + (j & 1) * 4 - 2, grp: o.grp }); else L.foes.push({ k, ...p, ...o }); };
       for (let i = 0; i < n; i++) { const k = pick(pool.filter(k => (have[k] || 0) < (TOPE[k] || 99)).concat(pool.every(k => TOPE[k]) ? ['muerto'] : [])), p = spot(pick(others), k === 'mimico' || k === 'gargola' ? byWall : null); if (!p) continue; have[k] = (have[k] || 0) + 1; add(k, p, { grp: i }); }
       for (let i = 0; i < (mod.rats || 0); i++) { const p = spot(pick(others)); if (p) add('rata', p, { grp: 50 + i }); }
       const s = spot(end); if (s) L.foes.push({ k: 'acechador', ...s });
       // rarezas
-      const ok = L.foes.filter(f => !['acechador', 'rata', 'craneo', 'recaudador', 'sanguijuela', 'mimico', 'verdugo'].includes(f.k)).sort(() => Math.random() - .5); for (let i = 0, m = (mod.elite || 0) + (floor > 2 && Math.random() < .5 ? 1 : 0); i < m && ok[i]; i++) ok[i].el = pick(Object.keys(RAROS));
+      const ok = L.foes.filter(f => !['acechador', 'rata', 'craneo', 'recaudador', 'sanguijuela', 'mimico', 'verdugo', 'hoyo'].includes(f.k)).sort(() => Math.random() - .5); for (let i = 0, m = (mod.elite || 0) + (floor > 2 && Math.random() < .5 ? 1 : 0) + (floor > 20 ? Math.min(4, 1 + (floor - 21 >> 2)) : 0); i < m && ok[i]; i++) ok[i].el = pick(Object.keys(RAROS));
       if (floor > 1 && Math.random() < (mod.secreto ?? .65)) oculta();
     } else { const p = ctr(15, 11); L.foes.push({ k: L.boss, x: p.x, y: p.y }); }
     finish(); return L;

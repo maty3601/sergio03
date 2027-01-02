@@ -139,7 +139,7 @@ const SAY_LLEVA = {
 // Lo que dice en la portada, según cuándo vuelves
 const SALUDOS = {
   primera: ['Hola. Soy una vela. Sí, hablo. Supéralo.'],
-  normal: ['¿Otra vez tú? Ya había guardado las formas.', 'Hay diez pisos esperándote. Y un acantilado de malas decisiones.', 'Toca el botón, no muerdo. Los de abajo sí.', 'Me estaba derritiendo de ganas de verte. Es la cera.', 'Hoy bajamos hasta el final. Lo digo siempre.', 'Trae la pala. Yo traigo la actitud.', 'Huelo a humo y a oportunidad.', 'Un ratito y lo dejas. Claro que sí.'],
+  normal: ['¿Otra vez tú? Ya había guardado las formas.', 'Hay muchos pisos esperándote. Y un acantilado de malas decisiones.', 'Toca el botón, no muerdo. Los de abajo sí.', 'Me estaba derritiendo de ganas de verte. Es la cera.', 'Hoy bajamos hasta el final. Lo digo siempre.', 'Trae la pala. Yo traigo la actitud.', 'Huelo a humo y a oportunidad.', 'Un ratito y lo dejas. Claro que sí.'],
   noche: ['Es de madrugada. Los muertos y tú, despiertos.', '¿No duermes? Abajo todos duermen. Más o menos.', 'Bonita hora para cavar. Muy discreta.'],
   manana: ['Buenos días. Es un decir.', 'Café y cripta. Sanísimo.'],
   dias: ['{d} días sin venir. Me hice amiga de una polilla. Me la comí.', '{d} días. Conté cada gota. Son muchas.', 'Volviste. {d} días después. No es que mirara la puerta.'],

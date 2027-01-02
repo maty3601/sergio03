@@ -2,7 +2,7 @@
 'use strict';
 const SAVE_KEY = 'laultimavela.v1';
 const SAVE = (() => {
-  const base = { oro: 0, tengo: ['pala', 'harapos', 'nada', 'sebo'], usa: { arma: 'pala', armadura: 'harapos', equipable: 'nada', vela: 'sebo' }, atajos: [1], retos: {}, hoy: '', diario: 0, ulti: null, dia: '', toques: 0, opciones: [], record: 0, partidas: 0, fin: {}, visto: {}, muertes: {}, tutor2: 0, practica: 0, saltada: 0, logros: {}, cuenta: {}, curso: 0, elige: 0, inicio: 1, sabe: {}, gracia: {},
+  const base = { oro: 0, tengo: ['pala', 'harapos', 'nada', 'sebo'], usa: { arma: 'pala', armadura: 'harapos', equipable: 'nada', vela: 'sebo' }, atajos: [1], retos: {}, hoy: '', diario: 0, ulti: null, dia: '', toques: 0, opciones: [], record: 0, partidas: 0, fin: {}, visto: {}, muertes: {}, uso: {}, mata: {}, est: {}, tutor2: 0, practica: 0, saltada: 0, logros: {}, cuenta: {}, curso: 0, elige: 0, inicio: 1, sabe: {}, gracia: {},
     aj: { musica: 7, efectos: 8, ambiente: 6, vibra: true, brillo: 5, parpadeo: true, control: 'libre', toque: false, frases: 'normal', zurdo: false, sens: 5, dif: 1, calidad: 'auto', tope: true, estilo: 'pixel', tubo: 6, fps: false, e_sombra: true, e_oclusion: true, e_niebla: true, e_relieve: true, e_borde: true, e_cera: true, e_agua: true, e_halo: true, e_cine: true } };
   let d = {}; try { d = JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch (e) { }
   const s = { ...JSON.parse(JSON.stringify(base)), ...d, usa: { ...base.usa, ...d.usa }, aj: { ...base.aj, ...d.aj }, cuenta: { ...d.cuenta }, logros: { ...d.logros } };
@@ -46,7 +46,7 @@ const GAME = (() => {
     if (A.sneak && Q.sneak) A.sneak *= Q.sneak; else A.sneak = A.sneak || Q.sneak; Q.gold = (Q.gold || 1) * (A.gold || 1); if (A.chill) (P.on.hurt = P.on.hurt || []).push(e => { if (e && !e.dead && !e.T.boss) e.stun = Math.max(e.stun, A.chill); }); if (Q.contra) (P.on.perfect = P.on.perfect || []).push(() => { P.next = Math.max(P.next, 3); });
     G.reglas(); if (!G.prac) SAVE.partidas++; SAVE.save(); G.enter(floor); G.mode = 'play'; if (Q.cat) G.pal('gato');
     sayT = 0; if (G.prac) return; G.hello = { text: G.tut ? G.saludo(V) : 'Hola, {n}. Soy tu vela. Si me apago, te mueres. Sin presión.', force: true, hold: !G.tut };
-    G.ask('inicio'); if (V.gift) G.ask('raro'); if (G.rg.manso) G.ask('poder'); if (G.rg.jefes) { G.ask('piso'); G.ask('raro'); } for (let i = 4; i <= Math.min(floor, 10); i += 3) G.ask('piso');      // los atajos no te dejan sin favores
+    G.ask('inicio'); if (V.gift) G.ask('raro'); if (G.rg.manso) G.ask('poder'); if (G.rg.jefes) { G.ask('piso'); G.ask('raro'); } for (let i = 4; i <= Math.min(floor, 10); i += 3) G.ask(floor > 16 && i > 8 ? 'raro' : 'piso'); for (let i = 14; i <= floor; i += 4) G.ask('raro');      // los atajos no te dejan sin favores
   };
   const modo = floor => {
     const r = G.rg; if (r.jefes) return { jefe: r.jefes[floor - 1] }; const m = floor > 1 && !LEVEL.bossOf(floor) && Math.random() < .55 ? pick(MODOS.filter(m => m.id !== G.lastMod)) : {};
@@ -61,12 +61,13 @@ const GAME = (() => {
     const x = G.prox; G.prox = null; G.floor = floor; if (x && x.floor === floor && x.themes === G.themes && x.make === LEVEL.make) { G.mod = x.mod; L = G.L = x.L; LEVEL.pinta(L); } else { G.mod = modo(floor); L = G.L = LEVEL.make(floor, { themes: G.themes, mod: G.mod }); } if (G.mod.id) G.lastMod = G.mod.id; LEVEL.load(L); G.zones = []; G.marks = []; G.decoy = null; G.slowE = 0; G.orbs = null; G.rain = 0; P.slowT = P.root = 0; P.x = L.start.x; P.y = L.start.y; P.kx = P.ky = 0;
     G.late = []; G.leave = 0; G.born = 0; G.stop = 0; G.slow = 0; G.cam = { x: P.x, y: P.y, kx: 0, ky: 0 }; P.atk = 0; P.squash = 0; G.parts = []; G.fx = []; G.shots = []; G.dirt = 0; G.dark = 0; G.blink = 0; G.blinkT = 5; G.fade = 1; G.shake = 0; G.alarm = 0; G.won = false; G.boss = null; G.tax = null; G.endT = G.doorT = 0; G.clean = true; P.leech = null; G.use = null; UI.goal(null); G.R = 60; G.flash = 0; G.lightning = rnd(6, 14);
     L.foes = L.foes.map(f => foe(f.k, f.x, f.y, f)); field = LEVEL.field(L, P); fT = 0; seenT = 0;
-    SND.theme = L.th; SND.boss = 0; SND.vals = 0; G.vozT = 4; UI.floor(floor, L.th.n, G.mod); UI.boss(null); for (const p of G.pals) { p.x = P.x - 9; p.y = P.y + 2; p.tg = null; } UI.act(null); if (floor >= 15) G.award('hondo');
+    SND.theme = L.th; SND.boss = 0; SND.vals = 0; G.vozT = 4; UI.floor(floor, L.th.n, G.mod); UI.boss(null); for (const p of G.pals) { p.x = P.x - 9; p.y = P.y + 2; p.tg = null; } UI.act(null); if (floor >= 15) G.award('hondo'); if (floor >= 25) G.award('infinito');
     if (floor > SAVE.record && !G.rg.jefes) { SAVE.record = floor; SAVE.save(); } emit('entra', floor);
   };
+  const aire = h => h > 0 ? h * (.07 + h * .005) : 0;      // del 21 en adelante falta el aire: +8% de gasto en el 21, el doble hacia el 29
   function foe(k, x, y, o = {}) {
-    let T = FOES[k]; const q = RAROS[o.el], m = G.mod; if (q || m.spd && !T.boss) T = { ...T, spd: T.spd * (q && q.spd || 1) * (m.spd || 1), dmg: T.dmg * (q && q.dmg || 1), gold: T.gold * (q ? 2.2 * (q.gold || 1) : 1), n: q ? `${T.n} ${q.n}` : T.n };
-    const hp = Math.round(T.hp * (q && q.hp || 1) * (T.boss ? (G.floor > 10 ? 1.2 + (G.floor - 10) * .12 : G.floor > 9 || k === 'primero' ? 1.2 : 1.4) : 1 + (G.floor - 1) * .17) * G.dif.hp);
+    let T = FOES[k]; const q = RAROS[o.el], m = G.mod, hondo = Math.max(0, G.floor - 20); if (hondo) T = { ...T, dmg: T.dmg * (1 + hondo * (.07 + hondo * .004)), spd: T.spd * (1 + Math.min(.3, hondo * .015)) }; if (q || m.spd && !T.boss) T = { ...T, spd: T.spd * (q && q.spd || 1) * (m.spd || 1), dmg: T.dmg * (q && q.dmg || 1), gold: T.gold * (q ? 2.2 * (q.gold || 1) : 1), n: q ? `${T.n} ${q.n}` : T.n };
+    const hp = Math.round(T.hp * (q && q.hp || 1) * (T.boss ? (G.floor > 10 ? 1.2 + (G.floor - 10) * .12 : G.floor > 9 || k === 'primero' ? 1.2 : 1.4) : 1 + (G.floor - 1) * .17) * (1 + hondo * .05) * G.dif.hp);
     return { k, T, x, y, hp, max: hp, st: 'idle', t: rnd(1, 4), face: 1, fr: rnd(4), vis: 0, hurt: 0, stun: 0, burn: 0, kx: 0, ky: 0, cd: 0, grp: o.grp, el: o.el, sc: q && q.sc || 1, side: Math.random() < .5 ? 1 : -1, z: 0, dis: 0 };
   }
   // ---------- Logros y favores ----------
@@ -99,7 +100,7 @@ const GAME = (() => {
     if (how === 'final') { for (const i of L.items) if (i.k === 'moneda') G.gold += i.raw ? i.v : loot(i.v); if (G.reto) how = 'reto'; else { SAVE.opciones = G.opciones(); SAVE.elige = 1; } }      // nada se queda en el suelo
     const keep = how === 'muerte' ? Math.floor(G.gold * G.keep()) : G.gold; SAVE.oro += keep; SAVE.curso = 0; SAVE.save(); G.mode = 'over'; G.pend = []; G.offer = G.swap2 = G.shop = G.hello = null; if (G.elapsed - G.causeT > 9) G.cause = null; G.out = 0; SND.boss = 0; SND.tension = 0; SND.vals = how === 'escape' ? 1.12 : .78; UI.boss(null); UI.act(null);
     G.recuerda(how); if (how === 'escape') G.award('escape'); if (keep >= 400) G.award('rico'); const solo = G.solo(how, keep), premio = how === 'reto' ? G.premio() : null; if (solo) G.acaba(solo); SAVE.save(); if (premio) { SND.vals = 1.12; SND.play('reto'); }
-    UI.show(how === 'final' ? 'final' : how === 'reto' ? 'reto' : solo || 'fin', { reto: G.reto, premio, how, keep, gold: G.gold, floor: G.floor, kills: G.kills, time: G.elapsed, cause: G.cause, build: G.build() });
+    UI.show(how === 'final' ? 'final' : how === 'fondo' ? 'hueso' : how === 'reto' ? 'reto' : solo || 'fin', { reto: G.reto, premio, how, keep, gold: G.gold, floor: G.floor, kills: G.kills, time: G.elapsed, cause: G.cause, build: G.build() });
   };
 
   // ---------- Física ----------
@@ -188,8 +189,8 @@ const GAME = (() => {
     if (e.T.boss) {
       G.marks = []; G.zones = G.zones.filter(z => z.own); if (Object.keys(FOES).every(k => !FOES[k].boss || SAVE.muertes[k])) G.award('jefes'); if (G.floor === 10 && SAVE.aj.dif === 2) G.award('dificil');
       G.shake = 1.2; SND.boss = 0; SND.play('win'); UI.boss(null); G.won = true; L.stairs.open = true; G.shots = []; L.foes.forEach(o => { if (!o.dead && o !== e) { o.hp = 0; kill(o); } });
-      const nx = { 3: 4, 6: 7, 10: 11 }[G.floor]; if (nx && !G.rg.jefes && !SAVE.atajos.includes(nx)) { SAVE.atajos.push(nx); UI.toast(nx === 11 ? 'Descenso infinito abierto' : 'Atajo abierto: piso ' + nx); } SAVE.save(); if (nx && !G.rg.jefes) G.award('jefe' + G.floor);
-      P.wax = Math.min(P.max, P.wax + 40); L.stairs.arm = dist(L.stairs, P) > 15; { const free = (x, y) => [-6, 0, 6].every(o => !wallAt(x + o, y) && !wallAt(x + o, y + 8)) ? Math.min(40, ...L.cols.map(c => Math.hypot(c.x - x, c.y - y))) : -1, at = [[22, 0], [-22, 0], [26, 10], [-26, 10], [22, -10], [-22, -10], [0, 26], [32, 0], [-32, 0]].map(([x, y]) => ({ x: L.stairs.x + x, y: L.stairs.y + y })); L.door = at.find(q => free(q.x, q.y) > 15) || at.sort((a, b) => free(b.x, b.y) - free(a.x, a.y))[0]; } L.door.arm = dist(L.door, P) > 16; if (G.floor === 10) { G.endT = 3; return; }
+      const nx = { 3: 4, 6: 7, 10: 11, 13: 14, 16: 17, 20: 21 }[G.floor]; if (nx && !G.rg.jefes && !SAVE.atajos.includes(nx)) { SAVE.atajos.push(nx); SAVE.atajos.sort((a, b) => a - b); UI.toast(nx === 11 ? 'Hay algo más abajo: piso 11 abierto' : nx === 21 ? 'Descenso infinito abierto' : 'Atajo abierto: piso ' + nx); } SAVE.save(); if (nx && !G.rg.jefes) G.award('jefe' + G.floor);
+      P.wax = Math.min(P.max, P.wax + 40); L.stairs.arm = dist(L.stairs, P) > 15; { const free = (x, y) => [-6, 0, 6].every(o => !wallAt(x + o, y) && !wallAt(x + o, y + 8)) ? Math.min(40, ...L.cols.map(c => Math.hypot(c.x - x, c.y - y))) : -1, at = [[22, 0], [-22, 0], [26, 10], [-26, 10], [22, -10], [-22, -10], [0, 26], [32, 0], [-32, 0]].map(([x, y]) => ({ x: L.stairs.x + x, y: L.stairs.y + y })); L.door = at.find(q => free(q.x, q.y) > 15) || at.sort((a, b) => free(b.x, b.y) - free(a.x, a.y))[0]; } L.door.arm = dist(L.door, P) > 16; if (G.floor === 10 || G.floor === 20) { G.endT = G.floor === 10 ? 3 : 4; if (G.floor === 20) L.door = null; return; }
       G.say('bosswin', { force: true, mood: 'susto' }); if (G.reto) L.door = null; else G.doorT = 5;
     } else G.say('kill', { p: .35, mood: 'feliz' });
   }
@@ -349,14 +350,14 @@ const GAME = (() => {
     G.late = G.late.filter(h => { if (h.e.dead) return false; if (P.roll > 0) { P.told = 0; dodged(); return false; } if (P.guard > 0 || (h.t -= dt) <= 0) { if (G.hurt(h.dmg || h.e.T.dmg, h.e, h.e.x, h.e.y) && h.land && !(P.guard > 0)) h.land(); return false; } return true; });
      if (IN.blaze) { IN.blaze = false; if (!P.guard) G.blaze(); } if (IN.pow >= 0) { const i = IN.pow; IN.pow = -1; if (!P.guard) G.cast(i); }
     // cera y luz
-    G.dirt -= dt; G.dark -= dt; G.alarm -= dt; if (!G.out && !G.won && !G.prac) P.wax -= dt * G.dif.drain * P.drain * (G.mod.drain || 1);
+    G.dirt -= dt; G.dark -= dt; G.alarm -= dt; if (!G.out && !G.won && !G.prac) P.wax -= dt * G.dif.drain * P.drain * (G.mod.drain || 1) * (1 + aire(G.floor - 20));
     const f = Math.max(0, P.wax / P.max); if (G.near) { G.blinkT -= dt; if (G.blinkT < 0) { G.blink = .8; G.blinkT = rnd(5, 9); } } G.blink -= dt;
     const goal = (25 + 34 * Math.sqrt(f)) * (P.V.light || 1) * (P.W.lk || 1) * (G.mod.light || 1) * P.lk * (G.dirt > 0 ? .62 : 1) * (G.dark > 0 ? .5 : 1) * (G.blink > 0 ? .5 : 1) * (G.out ? 0.02 : 1); G.born += dt; G.R += (goal - G.R) * Math.min(1, dt * 7);
     if (f < .3 && f0 >= .3) G.say('low', { force: true, mood: 'triste' }); if (f < .12 && f0 >= .12) G.say('crit', { force: true, mood: 'susto' });
     if (P.wax <= 0 && !G.out) { if (P.rev) { P.rev = 0; P.wax = P.max * .35; G.flash = 1; P.inv = 2; SND.play('win'); G.say('revive', { force: true }); } else { P.wax = 0; G.out = 2.8; SND.play('out'); buzz(200); UI.hush(); } }
     if (G.out) { G.out -= dt; if (G.out <= 0) { G.out = 0; G.finish('muerte'); return; } }
     if ((G.saveT = (G.saveT || 0) - dt) < 0) { G.saveT = 4; const v = G.prac ? 0 : Math.floor(G.gold * G.keep()); if (v !== SAVE.curso) { SAVE.curso = v; SAVE.save(); } }      // por si el móvil cierra el juego
-    if (G.endT > 0) { G.endT -= dt; if (G.endT <= 0) { G.finish('final'); return; } } if (G.doorT > 0) { G.doorT -= dt; if (G.doorT <= 0) G.say('door', { force: true }); }
+    if (G.endT > 0) { G.endT -= dt; if (G.endT <= 0) { if (G.floor === 20) G.fondo(); else G.finish('final'); return; } } if (G.doorT > 0) { G.doorT -= dt; if (G.doorT <= 0) G.say('door', { force: true }); }
     // memoria del mapa y caminos
     if ((fT -= dt) < 0) { fT = .22; field = LEVEL.field(L, P); }
     if ((seenT -= dt) < 0) { seenT = .15; let ch = false; const px = P.x / TW | 0, py = P.y / TH | 0; for (let y = Math.max(0, py - 5); y <= Math.min(LH - 1, py + 5); y++) for (let x = Math.max(0, px - 6); x <= Math.min(LW - 1, px + 6); x++) { const i = y * LW + x; if (L.seen[i]) continue; const c = { x: (x + .5) * TW, y: (y + .6) * TH }; if (dist(c, P) < G.R * .85 && (L.t[i] ? [[0, 1], [1, 0], [-1, 0], [0, -1]].some(([a, b]) => L.seen[i + a + b * LW] && !L.t[i + a + b * LW]) : los(P, c))) { L.seen[i] = 1; L.map[i * 4 + 1] = 255; ch = true; } } if (ch) GFX.setMap(LW, LH, L.map); }
@@ -393,9 +394,9 @@ const GAME = (() => {
       const q = s.own ? dt : ed; if (s.home) s.home(s, q); s.x += s.vx * q; s.y += s.vy * q; s.t -= q; if (s.k === 'fuego' && Math.random() < .5) part(s.x, s.y, 6, 0, 0, 5, .35, '*', [.4, .8, 1], true); if (s.tail && Math.random() < .5) part(s.x, s.y, 6, 0, 0, 0, .25, '.', s.c, true);
       if (!s.fly && wallAt(s.x, s.y)) { burst(s, 5, s.c || (s.k === 'tierra' ? [.6, .45, .3] : [.4, .8, 1]), s.k !== 'tierra', 6, '.:*'); return false; }
       if (s.own) { const e = L.foes.find(e => !e.dead && !HID.has(e.st) && !(s.seen && s.seen.has(e)) && Math.hypot(s.x - e.x, (s.y - e.y) * .8) < e.T.w + 2.5); if (e) { s.hit(e, s); if (!s.pierce) return false; (s.seen = s.seen || new Set()).add(e); } return s.t > 0; }
-      if (Math.hypot(s.x - P.x, s.y - P.y) < 7 && !(P.roll > 0)) {
-        if (P.guard > 0 && P.mirror) { const a = Math.atan2(-s.vy, -s.vx); Object.assign(s, { own: 1, vx: Math.cos(a) * 130, vy: Math.sin(a) * 130, t: 1, home: null, hit: e => strike(e, 5 + P.W.dmg * 1.5, true, 'poder') }); SND.play('block'); popup(P.x, P.y - 24, 'devuelto', [.8, .95, 1]); return true; }
-        const got = G.hurt(s.dmg ?? (s.k === 'tierra' ? s.e.T.dmg * .5 : 16), s.e, s.x, s.y); if (got && !(P.guard > 0)) { if (s.k === 'tierra') { G.dirt = 4; G.say('tierra', { force: true, mood: 'enojo' }); } if (s.land) s.land(); } return false;
+      if (Math.hypot(s.x - P.x, s.y - P.y) < (s.r || 7) && !(P.roll > 0)) {
+        if (P.guard > 0 && P.mirror && !s.paso) { const a = Math.atan2(-s.vy, -s.vx); Object.assign(s, { own: 1, vx: Math.cos(a) * 130, vy: Math.sin(a) * 130, t: 1, home: null, hit: e => strike(e, 5 + P.W.dmg * 1.5, true, 'poder') }); SND.play('block'); popup(P.x, P.y - 24, 'devuelto', [.8, .95, 1]); return true; }
+        const got = G.hurt(s.dmg ?? (s.k === 'tierra' ? s.e.T.dmg * .5 : 16), s.e, s.x, s.y); if (got && !(P.guard > 0)) { if (s.k === 'tierra') { G.dirt = 4; G.say('tierra', { force: true, mood: 'enojo' }); } if (s.land) s.land(); } return s.paso ? s.t > 0 : false;
       } return s.t > 0;
     });
     G.sys.step(dt, ed);
@@ -429,7 +430,7 @@ const GAME = (() => {
     if (hit) sh = e.face * 1.5; else if (wind) sh = -e.face * 1.2 + Math.sin(t * 50) * .35; e.spr = set[dir][f];
     const ice = e.stun > .3 && (P.V.freeze || e.ice), sc = e.sc, top = (GFX.px ? (set[0][0].fh - set[0][0].ty) / 2 : set[0][0].h * ASP) / DEN * sc, rc = e.el && RAROS[e.el].c, o = { a: e.vis * (e.al ?? 1), z: e.z, dis: e.dis, scale: sc, tint: e.hurt > 0 ? [2.6, 1.6, 1.4] : ice ? [.6, .95, 1.5] : e.toxic > 0 ? [.75, 1.25, .6] : e.weak ? [1.5, 1.2, .9] : rc ? rc.map(c => .55 + c * .65) : null };
     if (P.Q.see && e.st === 'chest') o.tint = [1.5, .6, .7];
-    o.sh = !e.dead && e.st !== 'under' && e.st !== 'hang'; o.wax = CERA[e.k] || 0; GFX.sprite(set[dir][f], e.x + sh, e.y, o); if (ql > 1 && L.th.water) GFX.sprite(set[dir][f], e.x, e.y, { mode: 2, a: e.vis, scale: sc });
+    o.sh = !e.dead && e.st !== 'under' && e.st !== 'hang' && e.k !== 'hoyo'; o.wax = CERA[e.k] || 0; GFX.sprite(set[dir][f], e.x + sh, e.y, o); if (ql > 1 && L.th.water) GFX.sprite(set[dir][f], e.x, e.y, { mode: 2, a: e.vis, scale: sc });
     if (rc && e.vis > .4 && !e.dead) for (let i = 0; i < 3; i++) { const a = t * 2.6 + i * 2.1; GFX.glyph('*', e.x + Math.cos(a) * 7 * sc, e.y, rc, .9, true, top + 3 + Math.sin(a) * 1.6, 1.6); }
     if (e.stun > .3 && !ice && !e.dead) for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.1; GFX.glyph('+', e.x + Math.cos(a) * 5, e.y, [1, .95, .5], .9, true, top + 1 + Math.sin(a) * 1.3, 1.3); }
     const ey = S[n + 'Ojos']; if (ey && GFX.px && hit && e.dis < .3) for (const k of [1, 2]) GFX.sprite(ey[dir][ey[dir].length > 1 ? f : 0], e.x + sh - e.face * k * 1.3, e.y, { a: e.vis * (.55 - k * .17), z: (e.z || 0) + k * .35, scale: sc, tint: [1, .16, .06] });      // estela de brasa
@@ -462,12 +463,12 @@ const GAME = (() => {
     GFX.camera(G.cam.x + G.cam.kx + Math.sin(t * 71) * sh * 2, G.cam.y + G.cam.ky - 6 + Math.cos(t * 83) * sh * 2); GFX.begin();
     const on = o => (!o.sec || L.dentro) && Math.abs(o.x - P.x) < GFX.vw * .5 + 20 && Math.abs(o.y - P.y) < GFX.vh * .55 + 40;
     // cosas planas
-    L.holes.forEach(h => GFX.sprite(S.hoyo[0], h.x, h.y + 5)); GFX.sprite(S[L.stairs.open ? 'escalera' : 'tapa'][0], L.stairs.x, L.stairs.y + 6);
+    L.holes.forEach(h => GFX.sprite(S.agujero[0], h.x, h.y + 5)); GFX.sprite(S[L.stairs.open ? 'escalera' : 'tapa'][0], L.stairs.x, L.stairs.y + 6);
     G.sys.flat(t, on); for (const e of L.foes) if (e.st === 'under') { const lock = e.t < .4, n = 26; for (let i = 0; i < n; i++) { const a = i / n * 6.28 + t; GFX.glyph(lock && !GFX.px ? '!' : '.', e.x + Math.cos(a) * 18, e.y + Math.sin(a) * 18, lock ? [1, .25, .15] : [1, .7, .35], .95, true, 0, 1.6); } }
     const cast = GFX.fine() && ql > 1 && ACABADO.k.sombra;      // con el acabado nuevo la sombra la pone él
     // sombra de contacto: aleja un poco de la vela y se encoge si vuelan
     const foot = (o, k, a, z = 0) => { if (cast) return; const d = dist(o, P) || 1, m = o === P ? 0 : Math.min(2.4, d * .05); GFX.sprite(S.pie[k], o.x + (o.x - P.x) / d * m, o.y + (GFX.px ? -.6 : 1.6) + (o.y - P.y) / d * m * (GFX.px ? .5 : 1), { ay: .5, a: a * Math.max(.25, 1 - z / 40), scale: Math.max(.6, 1 - z / 60) }); };
-    if (!G.leave) foot(P, P.roll > 0 ? 1 : 0, .55); for (const e of L.foes) if (on(e) && !e.dead && !['under', 'hang', 'stuck', 'buried', 'stone'].includes(e.st)) foot(e, e.T.boss && e.k !== 'primero' ? 2 : ['polilla', 'craneo', 'sanguijuela', 'murcielago', 'rata'].includes(e.k) ? 0 : 1, .5 * e.vis, e.z); for (const p of G.pals) foot(p, p.k === 'cuervo' || p.k === 'gato' ? 0 : 1, .45, p.z); for (const i of L.items) if (on(i) && i.k === 'cabo') foot(i, 0, .35);
+    if (!G.leave) foot(P, P.roll > 0 ? 1 : 0, .55); for (const e of L.foes) if (on(e) && !e.dead && !['under', 'hang', 'stuck', 'buried', 'stone'].includes(e.st) && e.k !== 'hoyo') foot(e, e.T.boss && e.k !== 'primero' ? 2 : ['polilla', 'craneo', 'sanguijuela', 'murcielago', 'rata'].includes(e.k) ? 0 : e.k === 'vagoneta' ? 2 : 1, .5 * e.vis, e.z); for (const p of G.pals) foot(p, p.k === 'cuervo' || p.k === 'gato' ? 0 : 1, .45, p.z); for (const i of L.items) if (on(i) && i.k === 'cabo') foot(i, 0, .35);
     for (const x of G.fx) if (x.k === 'onda') { const q = x.t / x.d; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.28, r = 1.5 + q * 9; GFX.glyph('~', x.x + Math.cos(a) * r, x.y + Math.sin(a) * r * .55, [.6, .95, 1], (1 - q) * .55, false); } }
     // en píxel, lo alto se vuelve translúcido cuando tapa al ladrón, a un enemigo a la vista o a un objeto cercano
     const tras = GFX.px ? [P, ...L.items.filter(i => dist(i, P) < G.R), ...L.foes.filter(e => !e.dead && (e.k === 'mimico' && e.st === 'chest' ? dist(e, P) < G.R : e.vis > .3 && !['hang', 'under', 'buried'].includes(e.st)))] : [];
@@ -475,7 +476,7 @@ const GAME = (() => {
     const list = []; for (const p of L.props) if (on(p)) list.push([p.y, () => { const a = S[GFX.px && p.k === 'arbol' && L.th.grass ? 'arbolOtono' : p.k], f = p.use ? +!!(p.done || p.abierta) : p.brz ? (p.lit ? (t * 9 + p.x) % 3 | 0 : 3) : p.k === 'corazon' ? +(Math.sin(t * 3) > .3) : (t * 7 + (p.f || 0)) % a.length | 0; GFX.sprite(a[f], p.x, p.y + 1, { sh: 1, a: GFX.px ? vela(p, a[f]) : 1, wax: p.k === 'corazon' ? .8 : 0 }); if (ql > 1 && L.th.water) GFX.sprite(a[f], p.x, p.y + 1, { mode: 2 }); }]);
     for (const i of L.items) if (on(i)) list.push([i.y, () => { if (i.k === 'cofre') GFX.sprite(S.cofre[0][i.open ? 1 : 0], i.x, i.y, { sh: 1 }); else { GFX.sprite(S[i.k][i.k === 'moneda' ? (t * 7 + i.f) % 4 | 0 : 0], i.x, i.y, { z: i.z || (i.k !== 'moneda' ? 1.2 + Math.sin(t * 2.6 + i.x) * .9 : 0), wax: i.k === 'cabo' ? 1 : 0 }); if ((t * .8 + i.x * .13) % 1 < .16) GFX.glyph('*', i.x + 1, i.y - 4, i.k === 'cabo' ? [1, .95, .7] : [1, .85, .35], .8, true); } }]);
     if (L.door && G.floor !== 10) list.push([L.door.y, () => GFX.sprite(S.puerta[0], L.door.x, L.door.y)]);
-    for (const e of L.foes) if (on(e)) list.push([e.y, () => drawFoe(e)]);
+    for (const e of L.foes) if (on(e)) list.push([e.k === 'hoyo' ? e.y - 14 : e.y, () => drawFoe(e)]);      // el hoyo está en el suelo: todo se dibuja encima
     list.push([P.y, drawPlayer]); G.sys.list(list, t, on);
     for (const s of G.shots) list.push([s.y, () => s.k === 'tierra' ? GFX.sprite(S.tierra[0], s.x, s.y, { z: 6 }) : s.k === 'fuego' ? GFX.glyph('@', s.x, s.y, [.5, .85, 1], 1, true, 6, 2) : G.sys.shot(s, t)]);
     list.sort((a, b) => a[0] - b[0]).forEach(l => l[1]());

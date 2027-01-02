@@ -19,7 +19,10 @@ const ACABADO = (() => {
     [[.36, .50, .8, 0, 0], [.60, .25, .9, 0, 0]],     // Biblioteca: madera encerada
     [[.16, 1.0, .45, .30, 0], [.25, .80, .8, 0, 0]],    // Cripta helada: hielo
     [[.38, .60, 1, .55, 0], [.42, .50, 1, 0, 0]],       // Alcantarillas
-    [[.34, .60, .8, .05, 1], [.38, .55, .9, 0, 1]]       // Las calderas: chapa
+    [[.34, .60, .8, .05, 1], [.38, .55, .9, 0, 1]],      // Las calderas: chapa
+    [[.66, .22, 1, 0, 0], [.72, .18, 1, 0, 0]],         // Las obras: madera y tierra
+    [[.40, .50, 1, .18, 0], [.62, .22, .8, 0, 0]],      // El barrio enterrado: adoquín gastado
+    [[.70, .24, 1, .08, 0], [.62, .30, 1, 0, 0]]         // El fondo: tierra fría
   ];
   const MOON = { 0: [.62, .42, [.5, .62, .9]], 5: [-.6, .45, [.9, .7, .6]] };      // zonas al aire libre: la luna también da sombra
   const A = { on: true, level: 3, k: { sombra: 1, oclusion: 1, niebla: 1, relieve: 1, borde: 1, cera: 1, agua: 1, halo: 1, cine: 1 } };

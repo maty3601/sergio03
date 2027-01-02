@@ -133,19 +133,25 @@ button{transition:transform .08s}button:active{transform:scale(.97)}
 /* portada, retos y diario (2.6) */
 .toca{position:fixed;left:50%;top:calc(150px + var(--t));width:170px;height:34vh;transform:translateX(-50%);background:none!important;border:0;box-shadow:none!important}.toca:active{background:none}
 .home{position:relative;z-index:1}.dice{justify-self:center;max-width:420px;color:#f6e3b4;text-shadow:0 0 5px #000,0 0 10px #000,0 1px 0 #000;text-wrap:balance;min-height:2.3em;display:grid;place-items:center;pointer-events:none}
-.home .tri{grid-template-columns:repeat(2,minmax(0,1fr))}
-.home .tri em{display:inline}
+.home .tri{grid-template-columns:repeat(4,minmax(0,1fr))}
+.px .home .tri{gap:12px}.px .home .tri button{font-size:20px;line-height:1;padding:6px 2px}.px .home .tri em{font-size:18px}
 .nota{margin-bottom:12px}.list .off{opacity:.85}.list .off h3{color:var(--dim)}.list .r4{border-color:#ffd64a}
 .hoja h3,.hoja h2{color:#ffc4d8}.mid.hoja p:not(.small){font-style:italic;color:#f6ead0}.gana{color:#ffd64a}.g2{color:#ffd64a;font-weight:700}
 button.big.otro{background:var(--pan);color:var(--fire);border-color:var(--fire)}button.big.otro:active{background:var(--bone);color:var(--bg)}
 .px .dice{font-size:22px;line-height:1.05}.px .list .off{--e:#3a2c40}.px .list .r4{--e:#ffd64a}.px .mid.hoja{--e:#c98aa4}.px button.big.otro{--e:var(--fire)}
 /* en ASCII la vela es más grande: una sola fila de botones y el saludo arriba, para no taparle la cara */
-body:not(.px) .home .tri{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}body:not(.px) .home .tri button{font-size:15px;padding:4px 2px}body:not(.px) .home .tri em{display:block;font-size:13px}
+body:not(.px) .home .tri{gap:8px}body:not(.px) .home .tri button{font-size:15px;padding:4px 2px}body:not(.px) .home .tri em{display:block;font-size:13px}
 body:not(.px) .dice{display:grid!important;position:fixed;left:16px;right:16px;top:calc(6px + var(--t));max-width:none;min-height:0;font-size:14px;line-height:1.3}
-@media(max-height:740px){.home .tri{grid-template-columns:repeat(4,minmax(0,1fr))}.home .tri button,.px .home .tri button{font-size:18px;padding:4px 2px}.px .home{gap:12px}.px .tri{gap:10px}.px .seg{gap:10px}.home .tri em{display:none}.dice:not(.on){display:none}.toca{height:24vh;top:calc(110px + var(--t))}}
+@media(max-height:740px){.home .tri button,.px .home .tri button{font-size:18px;padding:4px 2px}.px .home{gap:12px}.px .tri{gap:10px}.px .seg{gap:10px}.home .tri em{display:none}.dice:not(.on){display:none}.toca{height:24vh;top:calc(110px + var(--t))}}
 
 /* copia de la partida (2.7) */
 header button{flex:none}
 .row>span small{display:block;font-size:13px;color:var(--dim)}.copia section{gap:12px}.copia label{font-size:15px}.px .copia label{font-size:20px}.px .row>span small{font-size:18px;line-height:1.05}
 textarea{width:100%;font:15px/1.35 ui-monospace,Menlo,Consolas,"DejaVu Sans Mono",monospace;color:var(--bone);background:#08060b;border:1px solid var(--line);border-radius:0;padding:10px;resize:none;user-select:text;-webkit-user-select:text;word-break:break-all}textarea:focus-visible{outline:2px solid var(--fire);outline-offset:0}
 .compara{width:100%;border-collapse:collapse}.compara th,.compara td{padding:5px 0;text-align:right;border-bottom:1px solid #2c2233;font-weight:400}.compara th:first-child{text-align:left;color:var(--dim)}.compara thead th{color:var(--dim);font-size:.85em}.compara .dif{color:var(--fire);font-weight:700}
+
+/* atajos hasta el piso 21 y estadísticas (2.8) */
+.pisos{flex-wrap:nowrap}.pisos button{flex:1 1 0;min-width:0;padding-inline:2px}
+.cuentas li>b{flex:none;max-width:44%;text-align:right;color:#ffd64a;font-size:18px;line-height:1.1;overflow-wrap:anywhere}.cuentas .q{color:var(--dim)}.px .cuentas li>b{font-size:28px;line-height:.95}.px .cuentas{gap:12px}
+@media(max-width:350px){body:not(.px) #scr header h2{font-size:22px}.home .seg button.sm{font-size:13px;padding-inline:4px}.px .home .seg button.sm{font-size:19px}}
+@media(max-width:375px){body:not(.px) .home .seg button.sm{font-size:13px;padding-inline:4px}}
