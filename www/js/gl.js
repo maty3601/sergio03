@@ -248,6 +248,7 @@ const GFX = (() => {
     target('light'); target('em'); target('b1');
     S.vw = W / cw / DEN; S.vh = H / ch * ASP / DEN; S.cw = cw; S.ch = ch; S.k = dpr / cw;
   };
+  S.tope = () => gl.getParameter(gl.MAX_TEXTURE_SIZE);
   S.setSprites = im => {
     upload('spr', im.width, im.height, im.data); if (!S.fin) return;
     const a = new Uint32Array(im.data.buffer, im.data.byteOffset, im.data.byteLength >> 2); let i = a.length - 1; while (i > 0 && !a[i]) i--; S.fin.sprites(0, Math.floor(i / im.width) + 1);

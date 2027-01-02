@@ -407,6 +407,10 @@ const GAME = (() => {
     if (e.k === 'polilla') f = [0, 1, 2, 3, 2, 4][(e.fr * 1.4 | 0) % 6]; else if (e.k === 'mimico' && !up) f = e.st === 'chest' ? 0 : 2 + (e.fr & 1); else if (e.k === 'craneo') f = e.st === 'idle' ? 0 : [0, 1, 2, 1][(e.fr * 1.6 | 0) % 4]; else if (e.k === 'sanguijuela') f = (e.fr * 1.5 | 0) % 4; else if (e.k === 'murcielago') f = (t * 11 + e.max | 0) % 4; else if (e.st === 'stone') f = 0;
     else if (thief) f = ouch ? T.hurt : hit ? T.atk[1] : wind ? T.atk[0] : walk ? T.run[(e.fr * 2 | 0) % 8] : T.idle[(t * 3 + e.max | 0) % 4];
     else f = ouch && !e.T.boss ? Q.hurt : e.st === 'tired' ? Q.wind : hit ? Q.hit : wind ? Q.wind : walk ? Q.walk + (e.fr * 2 | 0) % 8 : Q.idle + (t * 3.2 + e.max * .37 | 0) % 4;
+    if (GFX.px && !thief && set[dir].length > Q.dolor) {      // los cuadros de paso: agacharse antes de alzar el arma, estirarse al golpear y recogerse después
+      const m = f === Q.wind && e.st !== 'tired' ? 1 : f === Q.hit ? 2 : f === Q.hurt ? 3 : 0; if (m !== e.am) { e.ab = e.am; e.am = m; e.a0 = t; } const d = t - e.a0;
+      if (m === 1 && d < .09) f = Q.alza; else if (m === 2 && d < .1) f = Q.salta; else if (m === 3 && d < .07) f = Q.dolor; else if (!m && e.ab === 2 && d < .14 && e.st !== 'tired') f = Q.recoge;
+    }
     if (hit) sh = e.face * 1.5; else if (wind) sh = -e.face * 1.2 + Math.sin(t * 50) * .35; e.spr = set[dir][f];
     const ice = e.stun > .3 && (P.V.freeze || e.ice), sc = e.sc, top = (GFX.px ? (set[0][0].fh - set[0][0].ty) / 2 : set[0][0].h * ASP) / DEN * sc, rc = e.el && RAROS[e.el].c, o = { a: e.vis * (e.al ?? 1), z: e.z, dis: e.dis, scale: sc, tint: e.hurt > 0 ? [2.6, 1.6, 1.4] : ice ? [.6, .95, 1.5] : e.toxic > 0 ? [.75, 1.25, .6] : e.weak ? [1.5, 1.2, .9] : rc ? rc.map(c => .55 + c * .65) : null };
     if (P.Q.see && e.st === 'chest') o.tint = [1.5, .6, .7];
@@ -425,7 +429,7 @@ const GAME = (() => {
   const HOLD = [[[4.8, 9], [2, 9], [3.5, 9], [4.8, 9]], ART.ladron.HOLD];      // dónde va la vela: en ASCII y en píxel (ver ladron.js)
   function drawPlayer() {
     const t = G.time, T = ART.T, d = +(P.face < 0), F = P.face, blink = P.inv > 0 && P.inv < .9 && !G.leave && (t * 14 | 0) % 2, roll = P.roll > 0, atk = P.atk > 0, q = atk ? 1 - P.atk / P.atkD : 0;
-    let f; if (G.out) f = T.fall[Math.min(2, (2.8 - G.out) * 5 | 0)]; else if (roll) f = T.roll[Math.min(5, (1 - P.roll / .42) * 6 | 0)]; else if (P.hurt > .08) f = T.hurt; else if (P.guard > 0) f = T.guard; else if (atk) f = T.atk[q < .15 ? 0 : q < .6 ? 1 : 2]; else if (P.walk) f = T.run[(P.walk * 2 | 0) % 8]; else f = (t * .31) % 1 > .965 ? T.blink : T.idle[t * 3 % 4 | 0];
+    let f; if (G.out) f = T.fall[Math.min(2, (2.8 - G.out) * 5 | 0)]; else if (roll) f = T.roll[Math.min(5, (1 - P.roll / .42) * 6 | 0)]; else if (P.hurt > .08) f = T.hurt; else if (P.guard > 0) f = T.guard; else if (atk) f = GFX.px ? T[P.sw * F > 0 ? 'baja' : 'sube'][ART.TAJOS.findIndex(c => q <= c)] : T.atk[q < .15 ? 0 : q < .6 ? 1 : 2]; else if (P.walk) f = T.run[(P.walk * 2 | 0) % 8]; else f = (t * .31) % 1 > .965 ? T.blink : T.idle[t * 3 % 4 | 0];
     P.spr = S.thief[d][f]; if (blink && SAVE.aj.parpadeo && !roll) return; const go = G.leave ? G.leave / .55 : 1, bx = P.bump > 0 ? -F * P.bump * 14 : 0, bob = P.walk && !atk ? Math.abs(Math.sin((P.walk * 2 | 0) * Math.PI / 4)) * .9 : f < 4 ? [0, .2, .4, .2][f] : 0;
     const o = { a: go, scale: .55 + .45 * go, tint: P.hurt > 0 ? [2.2, .9, .8] : null, sh: !roll || P.roll < .3, me: 1 }, held0 = !G.out && !G.leave, held = !roll && held0;
     // el arma: al hombro, barriendo o cruzada para bloquear

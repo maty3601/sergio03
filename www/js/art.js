@@ -7,7 +7,7 @@ const ART = (() => {
   const SS = 3, GWc = 12, GHc = 21;                // sobremuestreo y tamaño del glifo de referencia
   // 1ª fila: el alfabeto suelto, para partículas
   const setup = () => {
-    if (A.px) { AW = AH = 2048; } A.data = atlas.data = new Uint8Array(AW * AH * 4); atlas.width = AW; atlas.height = AH; A.data.w = AW;
+    A.alta = !!A.px && GFX.tope() >= 3072; if (A.px) { AW = 2048; AH = A.alta ? 3072 : 2048; } A.AH = AH; A.data = atlas.data = new Uint8Array(AW * AH * 4); atlas.width = AW; atlas.height = AH; A.data.w = AW;
     if (!A.px) { for (let i = 0; i < GLYPHS; i++) atlas.data.set([255, 255, 255, i + 1], i * 4); return; }
     shelfY = 9; for (let g = 0; g < GLYPHS; g++) for (let x = 0; x < 5; x++) { const b = LETRA[g][x]; for (let y = 0; y < 8; y++) if (b >> y & 1) atlas.data.fill(255, (y * AW + g * 6 + x) * 4, (y * AW + g * 6 + x) * 4 + 4); } atlas.data.fill(255, 1020 * 4, 1021 * 4);
   };
@@ -137,21 +137,23 @@ const ART = (() => {
   A.work = ms => { const t = performance.now(); for (const [k, j] of jobs) { while (jobs.has(k)) { turn(k, j); if (performance.now() - t > ms) { A.flush(); return true; } } } A.flush(); A.used = shelfY + shelfH; return false; };
   A.all = () => { while (A.work(1e9)); };
   // F: respirar (4), caminar (8), prepararse, golpear, recibir. Todo se inclina sobre los pies
-  A.F = { idle: 0, walk: 4, wind: 12, hit: 13, hurt: 14 };
+  A.F = { idle: 0, walk: 4, wind: 12, hit: 13, hurt: 14, alza: 15, salta: 16, recoge: 17, dolor: 18 };      // los cuatro últimos, solo en píxel (PASO)
   const MOVES = [...[0, 1, 2, 1].map(i => ({ f: 0, sy: 1 + i * .014, sx: 1 - i * .008 })), ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ f: i / 2, r: Math.sin(i * Math.PI / 4) * .045 + .03, sy: 1 + Math.abs(Math.sin(i * Math.PI / 4)) * .035 })),
     { f: 1, r: -.17, sy: .93, sx: 1.05, x: -3 }, { f: 4, g: 1, r: .16, sy: 1.02, x: 5 }, { f: 3, r: -.24, sy: .9, sx: 1.07, x: -4 }];
   // Enemigos de la 2.2: se abalanzan al andar y levantan el arma antes de golpear (f = 5)
   // k = cuánto se vence hacia delante sin mover los pies
   const FIERCE = [...[0, 1, 2, 1].map(i => ({ f: 0, sy: .97 + i * .016, sx: 1.01 - i * .01, k: .13 + i * .012 })), ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ f: i / 2, k: .2 + Math.sin(i * Math.PI / 4) * .05, r: Math.sin(i * Math.PI / 4) * .02, sy: .97 + Math.abs(Math.sin(i * Math.PI / 4)) * .035 })),
     { f: 5, k: -.06, r: -.07, sy: .96, sx: 1.03, x: -4 }, { f: 4, k: .26, r: .05, sy: .98, x: 4 }, { f: 3, k: -.1, r: -.2, sy: .92, sx: 1.06, x: -4 }];
+  // Solo en píxel: cuadros de paso para que los golpes no salten de una postura a otra
+  const PASO = [{ f: 5, k: .07, r: -.02, sy: .92, sx: 1.06, x: -1 }, { f: 4, k: .38, r: .08, sy: .95, sx: 1.05, x: 6 }, { f: 3, k: .17, r: .03, sy: .93, sx: 1.03, x: 2 }, { f: 3, k: -.2, r: -.29, sy: .87, sx: 1.1, x: -7 }];
   const SAME = { 3: 1, 7: 5, 8: 4, 11: 9 };          // cuadros que salen iguales: se guardan una vez
   function beast(name, w, h, fn) {
-    const mw = h > 22 ? 20 + Math.ceil(w * .7) : 24, mh = h > 22 ? 9 : 6;      // aire para armas y zarpazos; en la lámina se recorta
-    const pose = (B, i) => { const m = FIERCE[i]; for (const q of [B.c, B.m]) { q.translate(mw * 2 + w * 2 + (m.x || 0), (mh + h) * 7); q.rotate(m.r || 0); q.transform(m.sx || 1, 0, -m.k, m.sy, 0, 0); q.translate(-w * 2, -h * 7); } B.grit = true; return m.f; };
+    const mw = (h > 22 ? 20 + Math.ceil(w * .7) : 24) + (A.alta ? 10 : 0), mh = h > 22 ? 9 : 6;      // aire para armas y zarpazos; en la lámina se recorta
+    const TODO = A.alta ? [...FIERCE, ...PASO] : FIERCE, pose = (B, i) => { const m = TODO[i]; for (const q of [B.c, B.m]) { q.translate(mw * 2 + w * 2 + (m.x || 0), (mh + h) * 7); q.rotate(m.r || 0); q.transform(m.sx || 1, 0, -m.k, m.sy, 0, 0); q.translate(-w * 2, -h * 7); } B.grit = true; return m.f; };
     // B.eye: cuenca negra en el cuerpo y brasa en la capa aparte, así el ojo sigue a la postura
     const body = (B, i) => { const f = pose(B, i); B.eye = (x, y, rx, ry = rx) => B.e(x, y, rx + 1.6, ry + 1.8, '#0a0608'); fn(B, f); };
     const look = (B, i) => { B.box = [1e9, 1e9, -1e9, -1e9]; const f = pose(B, i), no = () => { }; const K = { c: B.c, m: B.m, e: no, p: no, l: no, r: no, t: no, E: no, eye: (x, y, rx, ry = rx) => { rx += .7; ry += .6; const t = B.m.getTransform(), r = Math.max(rx, ry) * (Math.hypot(t.a, t.b) + Math.hypot(t.c, t.d)), X = t.a * x + t.c * y + t.e, Y = t.b * x + t.d * y + t.f, q = B.box; B.box = [Math.min(q[0], X - r), Math.min(q[1], Y - r), Math.max(q[2], X + r), Math.max(q[3], Y + r)]; B.E(() => B.p('#ffffff', `M${x - rx} ${y - ry * .8}L${x + rx * .9} ${y}L${x + rx * .5} ${y + ry * .7}L${x - rx * .6} ${y + ry * .5}Z`)); } }; fn(K, f); };
-    for (const [n, g] of [[name, body], [name + 'Ojos', look]]) { const old = []; job(n, FIERCE.length, i => old[i] = SAME[i] ? old[SAME[i]] : (q => [put(q, 0), put(q, 1)])(sample(w + mw, h + mh, B => g(B, i))), g => [0, 1].map(d => g.map(p => p[d]))); }
+    for (const [n, g] of [[name, body], [name + 'Ojos', look]]) { const old = []; job(n, TODO.length, i => old[i] = SAME[i] ? old[SAME[i]] : (q => [put(q, 0), put(q, 1)])(sample(w + mw, h + mh, B => g(B, i))), g => [0, 1].map(d => g.map(p => p[d]))); }
   }
   function creature(name, w, h, fn, o = {}) {
     const paint = (g, eye) => (B, i) => { const m = MOVES[i]; for (const q of [B.c, B.m]) { q.translate(16 + w * 2 + (m.x || 0), 14 + h * 7); q.rotate(m.r || 0); q.scale(m.sx || 1, m.sy || 1); q.translate(-w * 2, -h * 7); if (eye && o.shift && m.f === 4) q.translate(...o.shift); } g(B, m.f === 4 && !o.atk ? m.g : m.f); };
@@ -171,6 +173,11 @@ const ART = (() => {
     { lean: -.16, back: [6, 40], b: -1, sway: -3 }, { lean: .2, back: [46, 50], run: .6, a: 1.2, sway: -6 }, { lean: .12, back: [40, 66], run: .5, a: 1.2, sway: -3 },
     { lean: -.05, b: -4, back: [46, 44], hand: [40, 58], run: .5, a: 1.4 }, { lean: -.28, b: 1, back: [4, 48], hand: [46, 42], run: .5, a: 4, blink: 1, sway: 5 },
     ...[0, 1, 2, 3, 4, 5].map(i => ({ ball: i / 6 * 6.283 })), { lean: .3, b: -6, blink: 1 }, { lean: .85, b: -12, x: -9, blink: 1 }, { lean: 1.35, b: -8, x: -22, blink: 1 }];
+  // Ataque del ladrón en píxel: seis cuadros de arriba abajo y otros seis de abajo arriba
+  const TAJO = [{ lean: .06, back: [32, 32], run: .4, a: 1.2, b: 1, sway: -5 }, { lean: .25, back: [47, 62], run: .65, a: 1.2, b: -2, sway: -5 }, { lean: .04, back: [30, 67], run: .28, a: 1.2, b: -1, sway: 2 },
+    { lean: .17, back: [18, 70], run: .45, a: 1.4, b: -4, sway: 2 }, { lean: .15, back: [38, 65], run: .55, a: 1.2, b: -1, sway: -4 }, { lean: .03, back: [50, 46], run: .6, a: 1.2, b: 1, sway: -6 }, { lean: -.08, back: [47, 27], run: .5, a: 1.2, b: 2, sway: -7 }, { lean: -.06, back: [34, 20], run: .32, a: 1.2, b: 1, sway: -3 }, { lean: 0, back: [20, 36], run: .15, a: 1.2, b: 0, sway: 1 }];
+  { const n = POSES.length; A.T.baja = [13, n, 14, n + 1, 15, n + 2]; A.T.sube = [3, 4, 5, 6, 7, 8].map(i => n + i); }
+  A.TAJOS = [.05, .14, .3, .5, .74, 1];              // hasta qué parte del golpe dura cada cuadro: sigue a la curva del arma
   function thief(cloak, o = {}) {
     const dk = mix(cloak, .55), lt = mix(cloak, 1.35), skin = o.skin || '#f0b68c', sack = o.sack || '#c49a5c';
     return (B, p) => {
@@ -199,7 +206,7 @@ const ART = (() => {
     };
   }
   const made = {}, same = (n, k) => made[n] === k || (made[n] = k, false);
-  A.thief = (cloak, o, name = 'thief') => { if (same(name, cloak)) return; const V = A.px && A.ladron, old = SP[name], fn = V ? V.make(cloak, o) : thief(cloak); bake(name, V ? V.w : 26, V ? V.h : 16, POSES.length, (B, f) => fn(B, POSES[f]), old, true); A.flush(); };
+  A.thief = (cloak, o, name = 'thief') => { if (same(name, cloak)) return; const V = A.px && A.ladron, old = SP[name], fn = V ? V.make(cloak, o) : thief(cloak), ps = V ? [...POSES, ...TAJO] : POSES; bake(name, V ? V.w : 26, V ? V.h : 16, ps.length, (B, f) => fn(B, ps[f]), old, true); A.flush(); };
   // vela en la mano: 3 largos, 3 inclinaciones de la llama, 4 parpadeos
   function candle(col, wax, L, n, f) {
     return B => {

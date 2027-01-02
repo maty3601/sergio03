@@ -78,7 +78,7 @@ const ACABADO = (() => {
       o=vec4(n*.5+.5,g,a*.49+step(.5,wet)*.5);}`);
     c.prog('a_figura', c.src.VS, c.src.HEAD + `
     uniform sampler2D spr;
-    vec4 at(ivec2 p){return p.x<0||p.y<0||p.x>2047||p.y>2047?vec4(0):texelFetch(spr,p,0);}
+    vec4 at(ivec2 p){ivec2 m=textureSize(spr,0);return p.x<0||p.y<0||p.x>=m.x||p.y>=m.y?vec4(0):texelFetch(spr,p,0);}
     float lu(vec4 c){return dot(c.rgb,vec3(.35,.5,.15));}
     void main(){
       ivec2 p=ivec2(gl_FragCoord.xy);vec4 c=at(p);if(c.a<.1){o=vec4(.5,.5,0,0);return;}
@@ -235,7 +235,7 @@ const ACABADO = (() => {
     function bake(zone) {
       gl.disable(gl.BLEND);
       if (dirty) { dirty = false; const w = c.S.lw, h = c.S.lh; target('a_rel', w, h, 'NEAR'); gl.viewport(0, 0, w, h); const q = use('a_suelo'), [f, m] = mat(zone); q.T('level', 'level'); q.T('map', 'map'); q.f('fl', ...f.slice(0, 3), 0); q.f('wl', ...m.slice(0, 3), 0); q.f('damp', f[3]); q.f('seed', 3.7 + zone); c.full(); }
-      if (row1 > row0) { if (!c.tex.sprn) target('sprn', 2048, 2048, 'NEAR'); into('sprn', 2048, 2048); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, row0, 2048, row1 - row0); const q = use('a_figura'); q.T('spr', 'spr'); c.full(); gl.disable(gl.SCISSOR_TEST); row0 = 1e9; row1 = 0; }
+      if (row1 > row0) { const H = ART.AH; if (!c.tex.sprn) target('sprn', 2048, H, 'NEAR'); into('sprn', 2048, H); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, row0, 2048, row1 - row0); const q = use('a_figura'); q.T('spr', 'spr'); c.full(); gl.disable(gl.SCISSOR_TEST); row0 = 1e9; row1 = 0; }
     }
 
     // Convierte las figuras anotadas en cuadriláteros de sombra
