@@ -112,8 +112,16 @@
       }
     }
     barajar(d) { for (let i = d.length - 1; i > 0; i--) { const j = this.rnd() * (i + 1) | 0, t = d[i]; d[i] = d[j]; d[j] = t; } }
-    guardar() { return { a: b64(Float32Array.from(this.actor.p)), c: b64(Float32Array.from(this.critico.p)), l: this.lecciones }; }
+    // Pasa lo aprendido por un cerebro más pequeño a este: las entradas y acciones nuevas empiezan de cero
+    injertar(o, obs, acc) {
+      const poner = (red, v, tam, mapa) => { let k = 0; for (let l = 0; l < red.L; l++) { const I = tam[l], O = tam[l + 1], NI = red.tam[l], NO = red.tam[l + 1], b = red.off[l]; for (let j = 0; j < O; j++) { if (!l) for (let i = 0; i < NI; i++) red.p[b + j * NI + i] = 0; for (let i = 0; i < I; i++) red.p[b + j * NI + (l ? i : mapa(i))] = v[k++]; } for (let j = 0; j < O; j++) red.p[b + NI * NO + j] = v[k++]; } return k; };
+      const A = this.actor, C = this.critico, a = deb64(o.a), c = deb64(o.c), g = C.tam[0] - this.nObs, ta = [obs, ...A.tam.slice(1, -1), acc], tc = [obs + g, ...C.tam.slice(1)], n = t => t.slice(1).reduce((s, x, i) => s + (t[i] + 1) * x, 0);
+      if (a.length !== n(ta) || c.length !== n(tc)) throw Error('cerebro incompatible');
+      poner(A, a, ta, i => i); poner(C, c, tc, i => i < obs ? i : i - obs + this.nObs); this.lecciones = o.l;
+    }
+    guardar() { return { a: b64(Float32Array.from(this.actor.p)), c: b64(Float32Array.from(this.critico.p)), l: this.lecciones, d: [this.nObs, this.nAcc] }; }
     cargar(o) {
+      if (!o.d && this.nObs !== 45) return this.injertar(o, 45, 17);
       const a = deb64(o.a), c = deb64(o.c);
       if (a.length !== this.actor.n || c.length !== this.critico.n) throw Error('cerebro incompatible');
       this.actor.p.set(a); this.critico.p.set(c); this.lecciones = o.l;

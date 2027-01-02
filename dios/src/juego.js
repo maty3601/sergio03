@@ -32,12 +32,28 @@ addEventListener('pointerup', e => { pulsado = false; if (ini && !arma && e.targ
 addEventListener('keydown', e => { if (!jugando || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === 'Escape') { tomar(null); $('#menu').hidden = true; } else if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); ponVel(vel ? 0 : 1); } else if (e.key >= '1' && e.key <= '4') ponVel(+e.key); });
 function elegir(a) { if (vista.sel) vista.sel.seguido = false; vista.sel = a; vista.seguir = false; $('#seguir').checked = false; if (a) a.seguido = true; alma(); }
 $('#alma').onclick = e => { if (e.target.id === 'cerrarAlma') elegir(null); }; $('#alma').onchange = e => { vista.seguir = e.target.checked; };
-const ACC = { [A.DESCANSAR]: 'Descansar', [A.COMER]: 'Comer', [A.DORADO]: 'Fruto dorado', [A.ATACAR]: 'Atacar', [A.TRAICION]: 'Traicionar', [A.COMPARTIR]: 'Compartir', [A.PLANTAR]: 'Plantar', [A.REZAR]: 'Rezar', [A.AMAR]: 'Tener un hijo' };
+const ACC = { [A.DESCANSAR]: 'Descansar', [A.COMER]: 'Comer', [A.DORADO]: 'Fruto dorado', [A.ATACAR]: 'Atacar', [A.TRAICION]: 'Traicionar', [A.COMPARTIR]: 'Compartir', [A.PLANTAR]: 'Plantar', [A.REZAR]: 'Rezar', [A.AMAR]: 'Tener un hijo', [A.RECOLECTAR]: 'Recolectar', [A.COSECHAR]: 'Cosechar', [A.CONSTRUIR]: 'Construir', [A.INTERCAMBIAR]: 'Trueque' };
+const enlace = h => G.trozos(h).map(p => p.nom ? `<button class="${p.t ? 'm' : 'b'}" data-alma="${p.id}">${html(p.nom)}</button>` : html(p)).join(''), fila = h => `<li class="k-${h.k}"><small>Día ${h.d}, ${String(h.h).padStart(2, '0')}:00</small>${enlace(h)}</li>`;
+// Las listas solo cambian si hay algo nuevo, y se quedan quietas mientras el ratón está encima
+let vistoH = '', vistoV = '';
+function historias() { const u = $('#historias'), f = $('#filtro').value, L = f ? m.historias.filter(h => f.split(',').includes(h.k)) : m.historias, k = m.sem + f + (L.at(-1)?.n ?? 0); if (k === vistoH || u.matches(':hover')) return; vistoH = k; u.innerHTML = L.slice(-40).reverse().map(fila).join('') || '<li>Todavía no ha pasado nada que contar.</li>'; }
+function buscar(id) { const a = m.persona(id); if (!a) return avisar('Nadie recuerda ya a esa persona.'); elegir(a); if (!a.muerto) { vista.acercar(a); vista.seguir = true; $('#seguir').checked = true; } }
+$('#der').addEventListener('click', e => { const b = e.target.closest('[data-alma]'); if (b) buscar(+b.dataset.alma); });
+$('#filtro').onchange = historias; $('#pest').onclick = e => { const k = e.target.dataset.t; if (!k) return; for (const b of $('#pest').children) { b.setAttribute('aria-selected', b.dataset.t === k); $('#' + b.dataset.t).hidden = b.dataset.t !== k; } panel(); };
+// Nombres sobre las cabezas al acercarse y globos con lo que acaba de pasar
+const V = $('#voces'), rotulos = Array.from({ length: 16 }, () => { const d = document.createElement('div'); d.className = 'rot'; V.append(d); return d; }); let globos = [];
+const callar = () => { globos.forEach(g => g.o.remove()); globos = []; };
+function decir(f) { if (vel > 2 || !$('#nombres').checked || f.h.k === 'don' && globos.length) return; const p = vista.pantalla(f.x, f.y, 2); if (!p || p.d > 60 || globos.length > 3 || globos.some(g => Math.hypot(g.px - p.x, g.py - p.y) < 130)) return; const o = document.createElement('div'); o.className = 'glo k-' + f.h.k; o.textContent = G.relato(f.h); V.append(o); globos.push({ o, x: f.x, y: f.y, px: p.x, py: p.y, a: f.h.q[0].id, t: performance.now() + 4500 }); }
+function voces() {
+  const on = jugando && $('#nombres').checked, L = []; if (on) for (const a of m.gente) { const p = vista.pantalla(a.vx ?? a.x, a.vy ?? a.y, 0.95 + 1.1 * Math.min(1, 0.5 + a.edad / 500)); if (p && (p.d < 26 || a === vista.sel)) L.push([a, p]); } L.sort((x, y) => (y[0] === vista.sel) - (x[0] === vista.sel) || x[1].d - y[1].d);
+  rotulos.forEach((d, i) => { const q = L[i]; d.hidden = !q; if (!q) return; if (d.textContent !== q[0].nom) d.textContent = q[0].nom; d.className = 'rot t' + q[0].t; d.style.transform = `translate(${q[1].x.toFixed(1)}px,${q[1].y.toFixed(1)}px) translate(-50%,-100%)`; });
+  const n = performance.now(); globos = globos.filter(g => { const a = m.gente.find(b => b.id === g.a), p = on && n < g.t && vel < 3 && vista.pantalla(a ? a.vx ?? a.x : g.x, a ? a.vy ?? a.y : g.y, 2.3); if (!p) { g.o.remove(); return false; } g.px = p.x; g.py = p.y; g.o.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-100%)`; return true; });
+}
 const barra = (t, v, x = pc(v)) => `<div class="bar"><span>${t}</span><u><i style="width:${Math.max(0, Math.min(100, v * 100))}%"></i></u><span>${x}</span></div>`;
 function alma() {
-  const a = vista.sel, c = $('#alma'); c.hidden = !a; if (!a) return; let q = '';
+  const a = vista.sel, c = $('#alma'); c.hidden = !a; $('#der').classList.toggle('ficha', !!a); if (!a) return; let q = '';
   if (a.pr) { const o = [['Caminar', 0]]; for (let i = 0; i < NACC; i++) i < 8 ? o[0][1] += a.pr[i] : o.push([ACC[i], a.pr[i]]); q = '<h3>Lo que su cerebro quiere hacer</h3>' + o.sort((x, y) => y[1] - x[1]).slice(0, 4).map(x => barra(x[0], x[1])).join(''); }
-  $('#almaNom').textContent = a.nom; $('#almaNom').className = a.t ? 'm' : 'b'; $('#almaDatos').innerHTML = `<p>${a.muerto ? 'Ha muerto: ' + a.muerto : `Generación ${a.gen}, ${num(a.edad / DIA)} días, ${a.hijos} ${a.hijos === 1 ? 'hijo' : 'hijos'}${a.mal ? ', con peste' : ''}`}</p>${barra('Energía', a.e)}${barra('Salud', Math.max(0, a.hp))}${barra('Fe', a.fe)}${q}<h3>Genes (1 = los primeros)</h3>${Object.entries(GENES).map(([k, t]) => barra(t, a.g[k] / 1.7, num(a.g[k], 2))).join('')}`;
+  $('#almaNom').textContent = a.nom + (a.apodo ? ' ' + a.apodo : ''); const kv = a.id + ':' + (a.vida.at(-1)?.n ?? 0) + a.vida.length; if (kv !== vistoV && !$('#almaVida').matches(':hover')) { vistoV = kv; $('#almaVida').innerHTML = a.vida.slice(-8).reverse().map(fila).join('') || '<li>Su historia apenas empieza.</li>'; } const ca = a.casaRef, lle = a.muerto ? '' : G.BIENES.filter(b => a.bolsa[b]).map(b => `${G.UN[b]} ${a.bolsa[b]}`).join(', '); $('#almaNom').className = a.t ? 'm' : 'b'; $('#almaDatos').innerHTML = `<p>${a.muerto ? 'Ha muerto: ' + a.muerto : `Generación ${a.gen}, ${num(a.edad / DIA)} días, ${a.hijos} ${a.hijos === 1 ? 'hijo' : 'hijos'}${a.mal ? ', con peste' : ''}`}</p>${a.muerto ? '' : `<p>${ca ? `Vive ${ca.hab > 1 ? `con ${ca.hab - 1} más` : 'en soledad'}. En su despensa: ${G.BIENES.filter(b => ca.alm[b]).map(b => `${G.UN[b]} ${ca.alm[b]}`).join(', ') || 'nada'}` : 'No tiene casa'}. Lleva: ${lle || 'nada'}.</p>`}${barra('Energía', a.e)}${barra('Salud', Math.max(0, a.hp))}${barra('Fe', a.fe)}${q}<h3>Genes (1 = los primeros)</h3>${Object.entries(GENES).map(([k, t]) => barra(t, a.g[k] / 1.7, num(a.g[k], 2))).join('')}`;
 }
 // Los botones solo se crean al cambiar la lista; después se actualizan los textos, para no perder clics.
 let claveLeyes = null;
@@ -56,14 +72,14 @@ function grafica(id, k, dec) {
 }
 function panel() {
   const f = m.tick % DIA / DIA, h = (f * 24 + 6) % 24 | 0, s = m.hist.at(-1); $('#reloj').textContent = `Día ${m.dia}, ${String(h).padStart(2, '0')}:00${m.noche ? ', noche' : ''}`; leyes();
-  if (s) { const r = (t, f) => `<tr><td>${t}</td><td>${f(0)}</td><td>${f(1)}</td></tr>`, cab = '<tr><th></th><th class="b">Brasa</th><th class="m">Marea</th></tr>'; $('#tribus').innerHTML = `<table>${cab}${r('Fe media', t => pc(s.fe[t]))}${r('Energía media', t => pc(s.e[t]))}${r('Asesinatos sufridos', t => m.cuenta[t].asesin)}${r('Generación', t => m.cuenta[t].gen)}${r('Lecciones del cerebro', t => m.cer[t].lecciones)}</table>`; $('#genes').innerHTML = `<table>${Object.entries(GENES).map(([k, n]) => r('Gen: ' + n.toLowerCase(), t => num(s.g[t][k], 2))).join('')}</table>`; }
-  grafica('#g1', 'p', 0); grafica('#g2', 'v', 1); $('#cronica').innerHTML = m.cronica.slice(-5).map(l => `<li class="t${l.c}">Día ${l.d}. ${html(l.t)}</li>`).join('');
+  if (s) { const r = (t, f) => `<tr><td>${t}</td><td>${f(0)}</td><td>${f(1)}</td></tr>`, cab = '<tr><th></th><th class="b">Brasa</th><th class="m">Marea</th></tr>'; const av = t => { const q = G.EPOCAS[m.epoca[t] + 1]; if (!q) return 'ha llegado a la última época.'; return `para ser ${q.t.toLowerCase()}: ` + Object.keys(q.p).map(k => `${k} ${Math.min(q.p[k], m.avance(t, k))} de ${q.p[k]}`).join(', ') + '.'; }; $('#tribus').innerHTML = [0, 1].map(t => `<p class="epo"><b class="${t ? 'm' : 'b'}">${TRIBUS[t].nombre}: ${G.EPOCAS[m.epoca[t]].t}</b><br>${av(t)[0].toUpperCase() + av(t).slice(1)}</p>`).join('') + `<table>${cab}${r('Casas', t => m.avance(t, 'casas'))}${r('Trueques', t => m.cuenta[t].trueques)}${r('Cosechas', t => m.cuenta[t].cosechas)}${r('Fe media', t => pc(s.fe[t]))}${r('Energía media', t => pc(s.e[t]))}${r('Asesinatos sufridos', t => m.cuenta[t].asesin)}${r('Generación', t => m.cuenta[t].gen)}${r('Lecciones del cerebro', t => m.cer[t].lecciones)}</table>`; $('#genes').innerHTML = `<table>${Object.entries(GENES).map(([k, n]) => r('Gen: ' + n.toLowerCase(), t => num(s.g[t][k], 2))).join('')}</table>`; }
+  historias(); grafica('#g1', 'p', 0); grafica('#g2', 'v', 1); $('#cronica').innerHTML = m.cronica.slice(-5).map(l => `<li class="t${l.c}">Día ${l.d}. ${html(l.t)}</li>`).join('');
   $('#poder i').style.transform = `scaleX(${m.poder / 100})`; $('#poder span').textContent = m.infinito ? 'Poder infinito' : `Poder divino: ${Math.floor(m.poder)}`; document.querySelectorAll('#poderes button').forEach(b => b.classList.toggle('caro', !!b.dataset.p && !m.infinito && m.poder < PODERES[b.dataset.p].c));
   $('#pista').textContent = performance.now() < avisoT ? aviso : arma ? PODERES[arma].d : vel === 4 ? 'Entrenando a toda velocidad. También sigue, más despacio, si cambias de pestaña.' : 'Arrastra para girar, rueda para acercarte. Haz clic en alguien para leerle la mente.'; alma();
 }
 // Guardado
 const guarda = () => { if (!jugando) return; try { localStorage.setItem(CLAVE, JSON.stringify(m.guardar())); } catch { /* sin espacio o bloqueado */ } };
-const estrenar = n => { elegir(null); m = n; vista.poner(m); $('#infinito').checked = m.infinito; $('#arca').checked = m.arca; $('#aprende').checked = true; acum = 0; panel(); };
+const estrenar = n => { elegir(null); callar(); vistoH = ''; m = n; vista.poner(m); $('#infinito').checked = m.infinito; $('#arca').checked = m.arca; $('#aprende').checked = true; acum = 0; panel(); };
 const empezar = () => { $('#inicio').hidden = true; $('#ui').hidden = false; jugando = true; panel(); };
 let previo = null; try { previo = JSON.parse(localStorage.getItem(CLAVE)); } catch { /* nada guardado */ } $('#bSeguir').hidden = !previo; if (previo) $('#bCrear').textContent = 'Crear otro mundo';
 $('#bSeguir').onclick = () => { try { estrenar(Mundo.cargar(previo)); empezar(); } catch { $('#bSeguir').hidden = true; } }; $('#bCrear').onclick = () => { if (previo && !confirm('Tu mundo guardado se reemplazará por uno nuevo. ¿Seguir?')) return; empezar(); };
@@ -84,8 +100,8 @@ function cuadro(t) {
   else if (vel === 4) correr(24);
   else if (vel) { acum += dt * VEL[vel][1]; const lim = performance.now() + 24; while (acum >= 1) { m.paso(); acum--; if (performance.now() > lim) { acum %= 1; break; } } al = acum; } else al = 1;
   if (pulsado && (arma === 'alzar' || arma === 'hundir') && t > prox) { if (prox) usar(); prox = t + 90; }
-  if (vel === 4) m.fx = m.fx.filter(f => f.milagro); for (const f of m.fx.splice(0)) vista.efecto(f);
+  if (vel === 4) m.fx = m.fx.filter(f => f.milagro); for (const f of m.fx.splice(0)) f.k === 'dicho' ? jugando && decir(f) : vista.efecto(f);
   const p = jugando && arma && raton && vista.punto(raton.x, raton.y); vista.cuadro(dt, al, p ? { ...p, R: RADIO[arma], c: ['castigar', 'rayo', 'meteoro', 'peste', 'lobos'].includes(arma) ? 0xff5a5a : 0xffe08a } : null);
-  if (jugando && t > ui) { ui = t + 250; panel(); }
+  voces(); if (jugando && t > ui) { ui = t + 250; panel(); }
 }
 requestAnimationFrame(cuadro); globalThis.__juego = { get m() { return m; }, vista, ponVel, tomar, elegir };

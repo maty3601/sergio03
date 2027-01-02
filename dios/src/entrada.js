@@ -1,1 +1,1 @@
-import './cerebro.js'; import './mundo.js'; import './vista.js'; import './juego.js';
+import './cerebro.js'; import './mundo.js'; import './aldea.js'; import './vista.js'; import './juego.js';

@@ -7,7 +7,7 @@ function z(g, c, p = [0, 0, 0], s = [1, 1, 1], r = [0, 0, 0]) {
   const o = new THREE.Object3D(); o.position.set(...p); o.scale.set(...s); o.rotation.set(...r); o.updateMatrix(); g.applyMatrix4(o.matrix); return color(g, c);
 }
 function color(g, c) { const k = new THREE.Color(c), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) k.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g; }
-const une = L => mergeGeometries(L.flat());
+const une = L => mergeGeometries(L.flat(Infinity));
 const bola = (r, n = 16) => new THREE.SphereGeometry(r, n, Math.ceil(n * 0.7)), caps = (r, h) => new THREE.CapsuleGeometry(r, h, 4, 10), cono = (r, h, n = 12) => new THREE.ConeGeometry(r, h, n), arco = (r, g) => new THREE.TorusGeometry(r, g, 5, 10, PI);
 // Pega algo sobre la superficie de la cabeza, mirando hacia afuera
 function cara(az, el, g, c, s = [1, 1, 1], q = R, giro = 0) { const d = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)), o = new THREE.Object3D(); o.position.copy(d).multiplyScalar(q); o.lookAt(d.multiplyScalar(5)); o.rotateZ(giro); o.scale.set(...s); o.updateMatrix(); g.applyMatrix4(o.matrix); return color(g, c); }
@@ -63,3 +63,22 @@ export const hierba = () => une([-1, 0, 1].map(j => z(cono(0.04, 0.26, 5), 0xfff
 export const nube = () => une([[0, 0, 1], [1.1, -0.2, 0.75], [-1.1, -0.2, 0.8], [0.4, 0.5, 0.7]].map(a => z(bola(a[2], 12), 0xffffff, [a[0], a[1], 0])));
 export const corazon = () => une([lados(s => z(bola(0.1, 10), 0xffffff, [s * 0.075, 0.04, 0], [1, 1, 0.6])), z(cono(0.155, 0.24), 0xffffff, [0, -0.1, 0], [1, 1, 0.5], [PI, 0, 0])]);
 export const piedra = () => z(bola(0.5, 9), 0xffffff, [0, 0, 0], [1, 0.75, 0.9]);
+// ---- Aldea
+const ojitos = (x, y, w, k = 1) => lados(s => [z(bola(0.05 * k, 7), NEGRO, [x + s * 0.14 * k, y, w], [1, 1.25, 0.5]), z(bola(0.055 * k, 7), RUBOR, [x + s * 0.27 * k, y - 0.09 * k, w - 0.04 * k], [1.1, 0.65, 0.4])]);
+export const trigal = () => une([[-0.22, -0.12, 0.1], [0.05, 0.14, 0], [0.25, -0.1, -0.12], [-0.05, -0.2, 0.05]].map(a => [z(new THREE.CylinderGeometry(0.022, 0.03, 0.7, 5), 0x9fd06a, [a[0], 0.35, a[1]], [1, 1, 1], [0, 0, a[2]]), z(bola(0.085, 7), 0xffffff, [a[0] - a[2] * 0.4, 0.78, a[1]], [0.9, 1.9, 0.9], [0, 0, a[2]]), z(cono(0.05, 0.34, 4), 0x8cc65c, [a[0] + 0.07, 0.22, a[1]], [1, 1, 0.4], [0, 0, -0.5])]));
+export const arbol = () => une([z(new THREE.CylinderGeometry(0.13, 0.2, 1, 9), 0x94705f, [0, 0.45, 0]), [[0, 1.45, 0, 0.62], [0.45, 1.22, 0.1, 0.42], [-0.45, 1.25, 0.08, 0.44], [0.05, 1.95, 0, 0.42]].map((a, i) => z(bola(a[3], 12), i % 2 ? 0xffb9d2 : 0xffa6c5, a.slice(0, 3))), ojitos(0, 1.42, 0.6)]);
+export const mineral = () => une([z(bola(0.48, 11), 0xa9a3bd, [0, 0.28, 0], [1.1, 0.85, 0.95]), z(bola(0.3, 9), 0x958fac, [0.46, 0.18, 0.1], [1, 0.85, 1]), [[-0.25, 0.68, -0.05, 0.3], [0.05, 0.78, -0.12, -0.1], [0.3, 0.6, -0.1, -0.5]].map(a => z(cono(0.1, 0.42, 5), 0x9be8f0, [a[0], a[1], a[2]], [1, 1, 1], [0, 0, a[3]])), ojitos(0, 0.33, 0.46, 0.9)]);
+export const saco = () => une([z(bola(0.2, 10), 0xd9b183, [0, 0.17, 0], [1, 0.95, 0.85]), z(cono(0.11, 0.16, 8), 0xc79a69, [0, 0.4, 0], [1, 1, 1], [PI, 0, 0]), z(new THREE.TorusGeometry(0.065, 0.024, 5, 10).rotateX(PI / 2), 0xe5688a, [0, 0.34, 0])]);
+// Casas: cuerpo crema y techo con orejas de zorro o aleta de tiburón. Crecen de nivel 1 a 3.
+export function casa(t, col, n) {
+  const k = [1, 1.18, 1.18][n - 1], alto = n === 3 ? 0.95 : 0, L = [z(new THREE.CylinderGeometry(0.82, 0.9, 0.95, 18), CREMA, [0, 0.45, 0]), z(new THREE.CylinderGeometry(0.98, 1.02, 0.12, 18), 0xb9abb6, [0, 0.04, 0])];
+  if (n === 3) L.push(z(new THREE.CylinderGeometry(0.93, 0.93, 0.12, 18), col, [0, 0.95, 0]), z(new THREE.CylinderGeometry(0.72, 0.8, 0.9, 18), CREMA, [0, 1.4, 0]));
+  L.push(z(new THREE.SphereGeometry(1.06, 22, 9, 0, 2 * PI, 0, PI / 2), col, [0, 0.88 + alto, 0], [1, 0.86, 1]), z(new THREE.TorusGeometry(1.03, 0.07, 6, 24).rotateX(PI / 2), CREMA, [0, 0.9 + alto, 0]));
+  if (t === 0) L.push(lados(s => [z(cono(0.3, 0.62), col, [s * 0.55, 1.78 + alto, 0], [1, 1, 0.6], [0, 0, -s * 0.4]), z(cono(0.17, 0.4), CREMA, [s * 0.545, 1.75 + alto, 0.1], [1, 1, 0.5], [0, 0, -s * 0.4])])); else L.push(z(cono(0.42, 0.85), col, [0, 2 + alto, -0.1], [0.3, 1, 1], [-0.3, 0, 0]));
+  L.push(ojitos(0, 1.28 + alto, 0.97, 1.3), z(new THREE.CapsuleGeometry(0.26, 0.28, 5, 14), 0x8a5f4d, [0, 0.3, 0.76], [1, 1, 0.8]), z(bola(0.04, 6), 0xffd36b, [0.13, 0.36, 0.95]));
+  if (n > 1) L.push(z(new THREE.CylinderGeometry(0.12, 0.14, 0.6, 9), 0xb98a7a, [-0.55, 1.75 + alto, -0.45]), lados(s => [z(caps(0.13, 0.25).rotateZ(PI / 2), 0xb07c5e, [s * 0.62, 0.16, 0.85]), z(bola(0.1, 7), s < 0 ? 0xff9fbd : 0xffe07a, [s * 0.62, 0.34, 0.87])]));
+  return une(L).scale(k, k, k);
+}
+export const ventana = n => { const k = [1, 1.18, 1.18][n - 1], L = [lados(s => z(bola(0.15, 10), 0xffffff, [s * 0.58, 0.55, 0.62], [0.9, 1, 0.5], [0, s * 0.75, 0]))]; if (n === 3) L.push(lados(s => z(bola(0.13, 10), 0xffffff, [s * 0.32, 1.42, 0.7], [0.9, 1, 0.4], [0, s * 0.4, 0]))); return une(L).scale(k, k, k); };
+export function mercado(col) { const L = [z(new THREE.BoxGeometry(2.1, 0.75, 0.8), 0xc59672, [0, 0.38, 0]), lados(s => z(new THREE.CylinderGeometry(0.06, 0.06, 1.9, 7), 0x94705f, [s * 0.98, 0.95, -0.35]))]; for (let i = 0; i < 6; i++) L.push(z(caps(0.17, 0.95).rotateX(PI / 2), i % 2 ? CREMA : col, [-0.88 + i * 0.352, 1.85, 0.05], [1, 0.55, 1], [0.28, 0, 0])); [0xff6f91, 0xffd36b, 0xff6f91, 0x9be8f0, 0xffd36b].forEach((c, i) => L.push(z(bola(0.16, 9), c, [-0.72 + i * 0.36, 0.86, 0.1]))); return une([L, ojitos(0, 0.45, 0.42, 1.2)]); }
+export const pozo = col => une([z(new THREE.CylinderGeometry(0.62, 0.68, 0.6, 16), 0xb4aabf, [0, 0.3, 0]), z(new THREE.CylinderGeometry(0.48, 0.48, 0.04, 16), 0x62c3e2, [0, 0.6, 0]), lados(s => z(new THREE.CylinderGeometry(0.05, 0.05, 1.3, 7), 0x94705f, [s * 0.58, 0.95, 0])), z(cono(0.95, 0.6, 16), col, [0, 1.85, 0]), ojitos(0, 0.34, 0.66, 1.1)]);
