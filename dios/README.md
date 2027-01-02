@@ -14,7 +14,7 @@ Juego 3D en el que eres el dios de dos tribus que aprenden solas (aprendizaje po
 Teclas: espacio para pausar, 1 a 4 para la velocidad y Escape para soltar el poder.
 
 ## Código
-- `src/cerebro.js` redes y entrenamiento; `src/mundo.js` simulación y reglas; `src/vista.js` gráficos; `src/juego.js` interfaz.
+- `src/cerebro.js` redes y entrenamiento; `src/mundo.js` simulación y reglas; `src/vista.js` gráficos; `src/figuras.js` personajes y objetos; `src/juego.js` interfaz.
 - Tras un cambio: `npm install` y `npm run construir` rehacen `mandamientos.html`.
 - `node tests/aprende.js si 9000 7` mide si aprenden; con `no` simula el grupo de control.
-- `node tests/pantalla.js <vistas|poderes|guardado> <carpeta>` prueba el juego en un navegador.
+- `node tests/pantalla.js <vistas|cerca|poderes|guardado> <carpeta>` prueba el juego en un navegador.

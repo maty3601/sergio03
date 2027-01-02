@@ -5,7 +5,7 @@
   const FE_MIN = 0.5; // nadie deja de creer: la fe puede crecer, pero nunca baja de aquí
   const A = { DESCANSAR: 8, COMER: 9, DORADO: 10, ATACAR: 11, TRAICION: 12, COMPARTIR: 13, PLANTAR: 14, REZAR: 15, AMAR: 16 }, NACC = 17;
   const DIR = [...Array(8)].map((_, i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]);
-  const TRIBUS = [{ nombre: 'Brasa', gent: 'los Brasa', color: '#ff7048' }, { nombre: 'Marea', gent: 'los Marea', color: '#54b4ff' }];
+  const TRIBUS = [{ nombre: 'Brasa', gent: 'los Brasa', color: '#ff8230' }, { nombre: 'Marea', gent: 'los Marea', color: '#3f97f0' }];
   // Conductas que se pueden mandar o prohibir. ac: acción que la realiza; es: situación en que se está.
   const QUE = {
     rezar: { t: 'rezar', ac: [A.REZAR] }, compartir: { t: 'compartir su comida', ac: [A.COMPARTIR] },

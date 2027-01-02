@@ -1,6 +1,12 @@
 {
   "name": "mandamientos",
   "private": true,
-  "scripts": { "construir": "node construir.js" },
-  "devDependencies": { "three": "0.188.0", "esbuild": "^0.25.0 || ^0.27.0 || ^0.28.0", "@fontsource/alegreya-sans": "^5", "@fontsource/alegreya-sans-sc": "^5" }
+  "scripts": {
+    "construir": "node construir.js"
+  },
+  "devDependencies": {
+    "@fontsource/baloo-2": "^6.0.3",
+    "esbuild": "^0.25.0 || ^0.27.0 || ^0.28.0",
+    "three": "0.188.0"
+  }
 }

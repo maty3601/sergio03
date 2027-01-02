@@ -1,20 +1,24 @@
-// Prueba el juego en un navegador. Tres partes independientes, para lanzarlas a la vez:
-// node tests/pantalla.js <vistas|poderes|guardado> <carpeta>
+// Prueba el juego en un navegador. Cuatro partes independientes, para lanzarlas a la vez:
+// node tests/pantalla.js <vistas|cerca|poderes|guardado> <carpeta>
 const { chromium } = require('playwright'), path = require('path'), [, , parte, dir = '.'] = process.argv;
 const ok = (c, t) => { console.log(c ? 'bien ' : 'FALLA', parte + ':', t); if (!c) process.exitCode = 1; };
 (async () => {
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: parte === 'vistas' ? { width: 1366, height: 768 } : { width: 1000, height: 620 } }), err = [];
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ deviceScaleFactor: /vistas|cerca/.test(parte) ? 2 : 1, viewport: /vistas|cerca/.test(parte) ? { width: 1366, height: 768 } : { width: 1000, height: 620 } }), err = [];
   p.setDefaultTimeout(20000); p.on('pageerror', e => err.push(e.message)); p.on('console', c => c.type() === 'error' && err.push(c.text())); p.on('dialog', d => d.accept());
-  const J = (f, a) => p.evaluate(f, a), foto = n => p.screenshot({ path: `${dir}/${n}.png` }), hasta = h => J(h => { const m = __juego.m; do m.paso(); while (m.tick % 300 !== h); m.fx.length = 0; }, h);
-  await p.goto('file://' + path.resolve(__dirname, '../mandamientos.html')); await p.waitForTimeout(500); if (parte === 'vistas') await foto('1-inicio');
+  const J = (f, a) => p.evaluate(f, a), foto = async n => { await J(() => { __faltan = 2; }); await p.waitForFunction(() => __faltan === 0); await p.screenshot({ path: `${dir}/${n}.png` }); },
+    // Sin tarjeta gráfica cada imagen tarda mucho: el juego corre igual, pero solo se dibuja para las fotos
+    frenar = () => J(() => { const r = __juego.vista.r, f = r.render.bind(r); globalThis.__faltan = 0; r.render = (...a) => { if (__faltan > 0) { f(...a); __faltan--; } }; }), hasta = h => J(h => { const m = __juego.m; do m.paso(); while (m.tick % 300 !== h); m.fx.length = 0; }, h);
+  await p.goto('file://' + path.resolve(__dirname, '../mandamientos.html')); await frenar(); await p.waitForTimeout(300); if (parte === 'vistas') await foto('1-inicio');
   await p.click('#bCrear'); await p.click('#vel [data-v="0"]');
   if (parte === 'vistas') {
     for (const [o, q, c, t] of [['1', 'rezar', 'noche', '2'], ['0', 'traicion', 'siempre', '2'], ['0', 'dorado', 'siempre', '0']]) for (const [n, v] of [['orden', o], ['que', q], ['cuando', c], ['tribu', t]].concat([[null]])) n ? await p.selectOption(`[name=${n}]`, v) : await p.click('#dictar button');
     ok(await p.locator('#leyes li').count() === 3, 'se graban tres mandamientos');
     await J(() => { const m = __juego.m, f = performance.now() + 6000; while (performance.now() < f) m.paso(); }); await hasta(75);
-    await J(() => { __juego.elegir(__juego.m.gente[3]); __juego.m.paso(); }); await p.waitForTimeout(700); await foto('2-dia'); ok(await p.locator('#alma .bar').count() >= 8, 'se ve la mente de la persona elegida'); await p.check('#seguir'); ok(await J(() => __juego.vista.seguir), 'la cámara sigue a la persona'); await p.click('#cerrarAlma'); ok(await p.locator('#alma').isHidden(), 'se cierra su ficha');
-    await hasta(225); await J(() => { __juego.elegir(null); const t = __juego.m.totem[0], v = __juego.vista; v.ctl.target.set(t.x - 36, 1.5, t.y - 36); v.cam.position.set(t.x - 31, 7, t.y - 23); }); await p.waitForTimeout(700); await foto('3-noche');
+    await J(() => { __juego.elegir(__juego.m.gente[3]); __juego.m.paso(); }); await p.waitForTimeout(700); await foto('2-dia'); ok(await p.locator('#alma .bar').count() >= 8, 'se ve la mente de la persona elegida'); await p.check('#seguir'); ok(await J(() => __juego.vista.seguir), 'la cámara sigue a la persona'); await p.click('#cerrarAlma'); ok(await p.locator('#alma').isHidden(), 'se cierra su ficha'); await p.click('#bMenu'); await p.check('#ligero'); await p.waitForTimeout(400); ok(await J(() => __juego.vista.r.getPixelRatio() <= 1 && !__juego.vista.r.shadowMap.enabled), 'gráficos ligeros'); await p.uncheck('#ligero'); await p.click('#bMenu');
     await p.click('#leyes li:first-child button'); ok(await p.locator('#leyes li').count() === 2, 'se deroga un mandamiento');
+  } else if (parte === 'cerca') {
+    await hasta(225); await J(() => { __juego.elegir(null); const t = __juego.m.totem[0], v = __juego.vista; v.ctl.target.set(t.x - 36, 1.5, t.y - 36); v.cam.position.set(t.x - 31, 7, t.y - 23); }); await p.waitForTimeout(700); await foto('3-noche');
+    await J(() => { const m = __juego.m, t = m.totem[1], v = __juego.vista; m.gente = m.gente.filter((a, i) => i < 6 || a.y < t.y + 3); for (let i = 0; i < 6; i++) { const a = m.gente[i]; a.x = a.px = t.x - 2.5 + i; a.y = a.py = t.y + 5; a.vx = undefined; a.sx = a.sy = 0; a.rumbo = a.gv = 1.57; a.act = [15, 9, 13, 8, 11, 16][i]; } v.ctl.target.set(t.x - 36, 1.4, t.y - 32); v.cam.position.set(t.x - 36, 5, t.y - 23.5); m.tick += 150; }); await p.waitForTimeout(700); await foto('5-cerca'); ok(await J(() => __juego.vista.cabeza.count === __juego.m.gente.length), 'se dibuja a todos');
   } else if (parte === 'poderes') {
     await J(() => { const v = __juego.vista; v.ctl.target.set(0, 0, 0); v.cam.position.set(0, 26, 30); __juego.m.infinito = true; }); await hasta(60);
     const foto0 = () => J(() => { const m = __juego.m; return JSON.stringify([m.terr, m.gente.map(a => [a.hp, a.r, a.mal, a.fe]), m.plantas.length, m.plantas.filter(p => p.o).length, m.lobos.length, m.lluvias.length]); });
@@ -27,9 +31,9 @@ const ok = (c, t) => { console.log(c ? 'bien ' : 'FALLA', parte + ':', t); if (!
   } else {
     await hasta(299); const a = await J(() => [__juego.m.tick, __juego.m.gente.length]), f = dir + '/mundo.json';
     await p.click('#bMenu'); const [d] = await Promise.all([p.waitForEvent('download'), p.click('#bGuardar')]); await d.saveAs(f);
-    await p.reload(); await p.click('#bSeguir'); await p.click('#vel [data-v="0"]'); const c = await J(() => [__juego.m.tick, __juego.m.gente.length]); ok(c[0] >= a[0] && c[0] - a[0] < 60, `al reabrir continúa el mundo ${a} → ${c}`);
+    await p.reload(); await frenar(); await p.click('#bSeguir'); await p.click('#vel [data-v="0"]'); const c = await J(() => [__juego.m.tick, __juego.m.gente.length]); ok(c[0] >= a[0] && c[0] - a[0] < 60, `al reabrir continúa el mundo ${a} → ${c}`);
     await p.click('#bMenu'); await p.setInputFiles('#archivo', f); await p.waitForTimeout(500); ok(await J(() => __juego.m.tick) === a[0], 'se abre el archivo guardado');
     await p.click('#vel [data-v="4"]'); const t0 = await J(() => __juego.m.tick); await p.waitForTimeout(3000); ok(await J(() => __juego.m.tick) - t0 > 20, 'la velocidad máxima avanza');
   }
-  ok(!err.length, 'sin errores ' + err.slice(0, 3).join(' | ')); await b.close();
+  await foto('fin-' + parte); ok(!err.length, 'sin errores ' + err.slice(0, 3).join(' | ')); await b.close();
 })().catch(e => { console.log('FALLA', parte, e.message); process.exit(1); });
