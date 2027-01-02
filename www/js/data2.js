@@ -56,7 +56,7 @@ plus(FOES, {
   verdugo: { n: 'Verdugo', hp: 34, spd: 16, dmg: 18, w: 10, gold: 34, d: 'Lento, enorme y sin prisa. Tras dos hachazos necesita respirar.', q: '«Trabajo estable. Horario de noche.»' },
   reflejo: { n: 'Tu reflejo', hp: 26, spd: 40, dmg: 15, w: 6, gold: 26, d: 'Sale del espejo. Embiste y pega como tú, pero sin dudar. Si le ganas, deja un favor raro.', q: '«El guapo de los dos.»' },
   reyrata: { n: 'Rey Rata', hp: 86, spd: 26, dmg: 22, w: 12, gold: 65, boss: 1, d: 'Jefe del piso 3. Embiste en línea recta: haz que se estrelle contra la pared.', q: '«Su corona es robada. Respeto.»' },
-  organista: { n: 'El Organista', hp: 165, spd: 34, dmg: 20, w: 10, gold: 115, boss: 1, d: 'Jefe del piso 6. Toca, dispara notas y hace brotar tubos. Cuando acaba la pieza, saluda: ahí.', q: '«Toca siempre la misma. La de tu entierro.»' },
+  organista: { n: 'El Organista', hp: 150, spd: 34, dmg: 20, w: 10, gold: 115, boss: 1, d: 'Jefe del piso 6. Toca, dispara notas y hace brotar tubos. Cuando acaba la pieza, saluda: ahí.', q: '«Toca siempre la misma. La de tu entierro.»' },
   cerero: { n: 'Maese Cerero', hp: 185, spd: 15, dmg: 30, w: 14, gold: 120, boss: 1, d: 'Jefe del piso 6. Lanza cera hirviendo que arde en el suelo y suelta grumos.', q: '«Ese me hizo a mí. No le debo nada.»' }
 });
 // Enemigos posibles en cada piso; cada vez salen solo unos pocos, así dos pisos 4 no se parecen

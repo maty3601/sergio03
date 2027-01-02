@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
     namespace 'com.laultimavela'
     compileSdk 35
-    defaultConfig { applicationId 'com.laultimavela'; minSdk 26; targetSdk 35; versionCode 12; versionName '2.5' }
+    defaultConfig { applicationId 'com.laultimavela'; minSdk 26; targetSdk 35; versionCode 13; versionName '2.6' }
     // Clave de pruebas, para poder actualizar el APK sin desinstalar. Google Play necesita otra, privada.
     signingConfigs { pruebas { storeFile file('../pruebas.keystore'); storePassword 'android'; keyAlias 'pruebas'; keyPassword 'android' } }
     buildTypes { release { minifyEnabled false; signingConfig signingConfigs.pruebas } }

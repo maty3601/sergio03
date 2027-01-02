@@ -129,3 +129,17 @@ button{transition:transform .08s}button:active{transform:scale(.97)}
 #fps{position:fixed;left:50%;bottom:calc(2px + var(--b));transform:translateX(-50%);z-index:60;white-space:nowrap;pointer-events:none;font-size:13px;line-height:1.2;color:#9dff8a;background:#000b;padding:1px 8px}.px #fps{font-size:17px}
 .fx small{display:block;color:var(--dim);font-size:13px}.px .fx small{font-size:18px;line-height:1.05}.fx{padding:8px 0}.fx button{flex:none}.duo{display:flex;gap:10px}
 .foto{flex:none;width:84px;height:86px;margin:-4px 0;background-repeat:no-repeat;image-rendering:pixelated}
+
+/* portada, retos y diario (2.6) */
+.toca{position:fixed;left:50%;top:calc(150px + var(--t));width:170px;height:34vh;transform:translateX(-50%);background:none!important;border:0;box-shadow:none!important}.toca:active{background:none}
+.home{position:relative;z-index:1}.dice{justify-self:center;max-width:420px;color:#f6e3b4;text-shadow:0 0 5px #000,0 0 10px #000,0 1px 0 #000;text-wrap:balance;min-height:2.3em;display:grid;place-items:center;pointer-events:none}
+.home .tri{grid-template-columns:repeat(2,minmax(0,1fr))}
+.home .tri em{display:inline}
+.nota{margin-bottom:12px}.list .off{opacity:.85}.list .off h3{color:var(--dim)}.list .r4{border-color:#ffd64a}
+.hoja h3,.hoja h2{color:#ffc4d8}.mid.hoja p:not(.small){font-style:italic;color:#f6ead0}.gana{color:#ffd64a}.g2{color:#ffd64a;font-weight:700}
+button.big.otro{background:var(--pan);color:var(--fire);border-color:var(--fire)}button.big.otro:active{background:var(--bone);color:var(--bg)}
+.px .dice{font-size:22px;line-height:1.05}.px .list .off{--e:#3a2c40}.px .list .r4{--e:#ffd64a}.px .mid.hoja{--e:#c98aa4}.px button.big.otro{--e:var(--fire)}
+/* en ASCII la vela es más grande: una sola fila de botones y el saludo arriba, para no taparle la cara */
+body:not(.px) .home .tri{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}body:not(.px) .home .tri button{font-size:15px;padding:4px 2px}body:not(.px) .home .tri em{display:block;font-size:13px}
+body:not(.px) .dice{display:grid!important;position:fixed;left:16px;right:16px;top:calc(6px + var(--t));max-width:none;min-height:0;font-size:14px;line-height:1.3}
+@media(max-height:740px){.home .tri{grid-template-columns:repeat(4,minmax(0,1fr))}.home .tri button,.px .home .tri button{font-size:18px;padding:4px 2px}.px .home{gap:12px}.px .tri{gap:10px}.px .seg{gap:10px}.home .tri em{display:none}.dice:not(.on){display:none}.toca{height:24vh;top:calc(110px + var(--t))}}

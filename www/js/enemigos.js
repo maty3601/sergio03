@@ -1,7 +1,7 @@
 // Conducta de los enemigos y jefes de la versión 2. Todo ataque se anuncia: o con «!» o con un círculo en el suelo.
 'use strict';
 GAME.more(A => {
-  const G = GAME, { MIND, DIE, move, go, toward, dist, los, wallAt, part, burst, blow, bossIn, summon, strike, popup, dodged } = A, tau = Math.PI * 2;
+  const G = GAME, { MIND, DIE, move, go, toward, dist, los, wallAt, part, burst, blow, bossIn, summon, strike, popup, dodged, voz } = A, tau = Math.PI * 2;
   const face = e => { e.face = A.P.x > e.x ? 1 : -1; }, alive = k => A.L.foes.filter(e => !e.dead && (!k || e.k === k)).length;
   // embestida en línea recta: avisa (wind), sale y devuelve 'fin' o 'pared' al terminar
   const windDash = (e, t) => { e.st = 'dash'; e.wind = 1; e.t = t; face(e); };
@@ -70,14 +70,14 @@ GAME.more(A => {
   };
   MIND.becario = (e, d, dt, { T, wake0 }) => {
     if (e.st === 'idle') { if (wake0) { e.st = 'chase'; e.t = .8; } return; }
-    if (e.st === 'cast') { if (Math.random() < dt * 30) part(e.x + rnd(-9, 9), e.y, rnd(0, 6), 0, 0, 20, .6, pick('*?+'), [.45, 1, .55], true); if (e.hurt > 0) { e.st = 'tired'; e.t = 1; popup(e.x, e.y - 34, 'interrumpido', [.6, 1, .7]); return; } if (e.t < 0) { summon(e, 'muerto', 1); SND.play('roar'); e.st = 'chase'; e.t = 2.6; } return; }
+    if (e.st === 'cast') { if (Math.random() < dt * 30) part(e.x + rnd(-9, 9), e.y, rnd(0, 6), 0, 0, 20, .6, pick('*?+'), [.45, 1, .55], true); if (e.hurt > 0) { e.st = 'tired'; e.t = 1; popup(e.x, e.y - 34, 'interrumpido', [.6, 1, .7]); return; } if (e.t < 0) { summon(e, 'muerto', 1); SND.play('hueco'); voz(e, 'grito'); e.st = 'chase'; e.t = 2.6; } return; }
     if (e.st === 'throw') { face(e); if (e.t < 0) { shoot(e, 'verde', aimAt(e), 66, { c: [.45, 1, .55], tail: 1 }); SND.play('blaze'); e.st = 'chase'; e.t = rnd(1.6, 2.4); } return; }
     if (e.st === 'tired') { if (e.t < 0) { e.st = 'chase'; e.t = 1.4; } return; }
     if (d > 62 || !e.see) go(e, T.spd, dt); else if (d < 40) go(e, T.spd, dt, true); else face(e); if (e.t < 0 && e.see) { e.n = (e.n || 0) + 1; if (e.n % 2 && alive('muerto') < 3) { e.st = 'cast'; e.t = 1.5; G.say('becario', { p: .7, mood: 'susto' }); } else { e.st = 'throw'; e.t = .55; } }
   };
   MIND.llorona = (e, d, dt, { T, wake0 }) => {
     if (e.st === 'idle') { if (wake0) { e.st = 'chase'; e.t = .8; } return; } if (Math.random() < dt * 5) part(e.x + rnd(-3, 3), e.y, 20, 0, 0, -18, .8, '\'', [.55, .8, 1], true);
-    if (e.st === 'throw') { if (e.t < 0) { G.fx.push({ k: 'ring', x: e.x, y: e.y, r: 0, max: 54, t: 0, d: 1.25, c: [.5, .75, 1], foe: e, dmg: T.dmg }); SND.play('sing'); e.st = 'chase'; e.t = rnd(2.2, 3.2); } return; }
+    if (e.st === 'throw') { if (e.t < 0) { G.fx.push({ k: 'ring', x: e.x, y: e.y, r: 0, max: 54, t: 0, d: 1.25, c: [.5, .75, 1], foe: e, dmg: T.dmg }); voz(e, 'grito'); e.st = 'chase'; e.t = rnd(2.2, 3.2); } return; }
     if (d < 24) go(e, T.spd, dt, true); else if (d > 46 || !e.see) go(e, T.spd, dt); else face(e); if (e.t < 0) { if (e.see && d < 62) { e.st = 'throw'; e.t = .7; } else e.t = .4; }
   };
   MIND.armadura = (e, d, dt, { T, wake0 }) => {
@@ -85,7 +85,7 @@ GAME.more(A => {
     if (e.st === 'tired') { if (e.t < 0) { e.st = 'chase'; e.cd = .4; } return; } if (d < 19 && e.cd < 0) { e.st = 'swing'; e.t = .7; face(e); return; } if (d > 13) go(e, T.spd, dt); else face(e);
   };
   MIND.verdugo = (e, d, dt, { T, wake0 }) => {
-    if (e.st === 'idle') { if (wake0) { e.st = 'chase'; SND.play('roar'); } return; }
+    if (e.st === 'idle') { if (wake0) { e.st = 'chase'; voz(e, 'grito'); } return; }
     if (e.st === 'swing') { if (e.t < .3 && d > 15) { const a = aimAt(e); move(e, Math.cos(a) * 40 * dt, Math.sin(a) * 40 * dt); } if (e.t < 0) { blow(e, 23); G.shake = Math.max(G.shake, .4); if (e.n-- > 0) { e.t = .75; face(e); } else { e.st = 'tired'; e.t = 2.4; } } return; }
     if (e.st === 'tired') { if (e.t < 0) { e.st = 'chase'; e.cd = .5; } return; } if (d < 21 && e.cd < 0) { e.st = 'swing'; e.t = .85; e.n = 1; face(e); return; } if (d > 15) go(e, T.spd, dt); else face(e);
   };
@@ -100,7 +100,7 @@ GAME.more(A => {
     if (bossIn(e, d)) return; const rage = e.hp < e.max / 2; if (e.st !== 'tired') e.weak = 0;
     if (e.st === 'walk') {
       if (d > 17) go(e, T.spd * (rage ? 1.2 : 1), dt); else face(e); if (d < 24 && e.cd < 0) { e.st = 'swing'; e.t = .6; return; }
-      if (e.t < -.8) { e.n = (e.n || 0) + 1; if (e.n % 3 === 2 && alive('rata') < 5) { summon(e, 'rata', rage ? 4 : 3); SND.play('roar'); e.t = 1; } else { windDash(e, .8); e.again = rage ? 1 : 0; SND.play('roar'); } }
+      if (e.t < -.8) { e.n = (e.n || 0) + 1; if (e.n % 3 === 2 && alive('rata') < 5) { summon(e, 'rata', rage ? 4 : 3); voz(e, 'grito'); e.t = 1; } else { windDash(e, .8); e.again = rage ? 1 : 0; } }
     } else if (e.st === 'swing') { if (e.t < 0) { blow(e, 25); G.shake = .3; e.cd = 1.5; e.st = 'walk'; e.t = Math.min(e.t, rnd(0, .8)); } }
     else if (e.st === 'dash') {
       const r = dash(e, d, dt, 136, 1.3, 16, [1, .75, .35]); if (!e.wind) G.shake = Math.max(G.shake, .2); if (!r) return;
@@ -110,18 +110,18 @@ GAME.more(A => {
   };
   MIND.organista = (e, d, dt, { T }) => {
     if (bossIn(e, d)) return; const rage = e.hp < e.max / 2; if (e.st !== 'tired') e.weak = 0;
-    if (e.st === 'walk') { if (d > 52) go(e, T.spd, dt); else if (d < 30) go(e, T.spd, dt, true); else { const [x, y] = toward(e); if (move(e, -y * e.side * 24 * dt, x * e.side * 24 * dt)) e.side *= -1; face(e); e.fr += dt * 4; } if (e.t < 0) { e.st = 'play'; e.t = rage ? 4.6 : 4; e.b = .5; e.p = 1; e.n = 0; SND.play('sing'); popup(e.x, e.y - 48, pick(['do', 're', 'fa', 'si']), [.85, .65, 1]); } return; }
+    if (e.st === 'walk') { if (d > 52) go(e, T.spd, dt); else if (d < 30) go(e, T.spd, dt, true); else { const [x, y] = toward(e); if (move(e, -y * e.side * 24 * dt, x * e.side * 24 * dt)) e.side *= -1; face(e); e.fr += dt * 4; } if (e.t < 0) { e.st = 'play'; e.t = rage ? 4.2 : 3.6; e.b = .5; e.p = 1.1; e.n = 0; SND.play('organo'); popup(e.x, e.y - 48, pick(['do', 're', 'fa', 'si']), [.85, .65, 1]); } return; }
     if (e.st === 'play') {
       face(e); if (Math.random() < dt * 14) part(e.x + rnd(-14, 14), e.y, rnd(24, 40), rnd(-8, 8), 0, 9, 1, pick('dbPq'), [.85, .65, 1], true);
-      if ((e.b -= dt) < 0) { e.b = rage ? .62 : .75; const n = rage ? 7 : 6, o = e.n++ * .4; for (let i = 0; i < n; i++) shoot(e, 'nota', o + i / n * tau, 46, { t: 2.6, dmg: T.dmg * .6, c: [.8, .55, 1], s: i }); SND.play('sing'); }
-      if ((e.p -= dt) < 0) { e.p = rage ? 1 : 1.35; const P = A.P, x = P.x + P.vx * .25, y = P.y + P.vy * .25; if (!wallAt(x, y)) G.mark({ x, y, r: 11, t: .85, e, dmg: T.dmg, c: [1, .85, .35], f: m => { G.fx.push({ k: 'pua', x: m.x, y: m.y, t: 0, d: .6 }); } }); }
-      if (e.t < 0) { if (rage) G.fx.push({ k: 'ring', x: e.x, y: e.y, r: 0, max: 62, t: 0, d: 1.3, c: [.8, .55, 1], foe: e, dmg: T.dmg }); e.st = 'tired'; e.t = 2.7; e.weak = 1; popup(e.x, e.y - 48, 'saluda', [1, .9, .5]); SND.play('win'); } return;
+      if ((e.b -= dt) < 0) { e.b = rage ? .85 : 1; const n = rage ? 6 : 5, o = e.n++ * .4; for (let i = 0; i < n; i++) shoot(e, 'nota', o + i / n * tau, 43, { t: 2.6, dmg: T.dmg * .45, c: [.8, .55, 1], s: i }); SND.play('organo'); }
+      if ((e.p -= dt) < 0) { e.p = rage ? 1.3 : 1.65; const P = A.P, x = P.x + P.vx * .25, y = P.y + P.vy * .25; if (!wallAt(x, y)) G.mark({ x, y, r: 11, t: .95, e, dmg: T.dmg * .7, c: [1, .85, .35], f: m => { G.fx.push({ k: 'pua', x: m.x, y: m.y, t: 0, d: .6 }); } }); }
+      if (e.t < 0) { if (rage) G.fx.push({ k: 'ring', x: e.x, y: e.y, r: 0, max: 62, t: 0, d: 1.5, c: [.8, .55, 1], foe: e, dmg: T.dmg * .7 }); e.st = 'tired'; e.t = 3; e.weak = 1; popup(e.x, e.y - 48, 'saluda', [1, .9, .5]); SND.play('win'); } return;
     }
     if (e.t < 0) { e.st = 'walk'; e.t = rnd(1, 1.8); e.weak = 0; }
   };
   MIND.cerero = (e, d, dt, { T }) => {
     if (bossIn(e, d)) return; const f = e.hp / e.max, rage = f < .45; if (Math.random() < dt * 6) part(e.x + rnd(-12, 12), e.y, rnd(6, 26), 0, 0, -16, .7, 'o', [1, .85, .5], true);
-    if ((e.g || 0) < (f < .33 ? 2 : f < .66 ? 1 : 0)) { e.g = (e.g || 0) + 1; summon(e, 'grumo', 2); SND.play('roar'); G.shake = .6; }
+    if ((e.g || 0) < (f < .33 ? 2 : f < .66 ? 1 : 0)) { e.g = (e.g || 0) + 1; summon(e, 'grumo', 2); voz(e, 'grito'); G.shake = .6; }
     if (e.st === 'walk') { if (d > 19) go(e, T.spd * (rage ? 1.5 : 1), dt); else face(e); if (d < 27 && e.cd < 0) { e.st = 'swing'; e.t = .75; return; } if (e.t < -.5) { e.st = 'throw'; e.t = .6; } }
     else if (e.st === 'swing') { if (e.t < 0) { G.shake = .5; blow(e, 29); e.cd = 1.8; e.st = 'tired'; e.t = 1; } }
     else if (e.st === 'throw') { face(e); if (e.t < 0) { const P = A.P, n = rage ? 5 : 3; for (let i = 0; i < n; i++) { const a = rnd(tau), r = i ? rnd(14, 34) : 0, x = P.x + Math.cos(a) * r, y = P.y + Math.sin(a) * r; if (wallAt(x, y)) continue; const t = .85 + i * .13; G.fx.push({ k: 'tiro', x0: e.x, y0: e.y - 20, x, y, t: 0, d: t, ch: '@', c: [1, .8, .4] }); G.mark({ x, y, r: 11, t, e, dmg: T.dmg * .7, c: [1, .75, .35], f: m => G.zone({ k: 'fuego', x: m.x, y: m.y, r: 10, t: 4, dmg: 7, e }) }); } SND.play('swing'); e.st = 'tired'; e.t = rage ? 1.2 : 1.6; } }

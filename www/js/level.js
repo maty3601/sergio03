@@ -16,7 +16,7 @@ const LEVEL = (() => {
     for (;;) { const L = build(floor, o.themes, o.mod || {}, o.poco); if (L) return L; }
   };
   function build(floor, themes, mod, poco) {
-    const L = { floor, th: S.themeOf(floor, themes), t: new Uint8Array(LW * LH).fill(1), wet: new Uint8Array(LW * LH), rooms: [], props: [], items: [], foes: [], holes: [], cols: [], boss: bossOf(floor) }, prac = floor === 0, arena = L.boss || prac;   // piso 0 = sala de práctica
+    const L = { floor, th: S.themeOf(floor, themes), t: new Uint8Array(LW * LH).fill(1), wet: new Uint8Array(LW * LH), rooms: [], props: [], items: [], foes: [], holes: [], cols: [], boss: mod.jefe || bossOf(floor) }, prac = floor === 0, arena = L.boss || prac;   // piso 0 = sala de práctica
     const carve = (x, y, w, h) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) L.t[j * LW + i] = 0; };
     if (arena) {
       L.rooms.push({ x: 13, y: 24, w: 5, h: 4 }, { x: 9, y: 7, w: 13, h: 11 }); carve(13, 24, 5, 4); carve(15, 17, 2, 8); carve(9, 7, 13, 11);
@@ -77,15 +77,25 @@ const LEVEL = (() => {
       // pinchos en los pasos entre salas
       L.traps = []; const nt = mod.traps || (floor > 3 && Math.random() < .35 ? 4 : 0); for (let i = 0, n = 0; i < 300 && n < nt; i++) { const x = rint(2, LW - 3), y = rint(3, LH - 3); if (at(x, y) || used.has(K(x, y)) || Math.hypot(ctr(x, y).x - L.start.x, ctr(x, y).y - L.start.y) < 50) continue; used.add(K(x, y)); L.traps.push({ ...ctr(x, y), t: rnd(0, 3) }); n++; }
       // enemigos: un reparto de tres o cuatro tipos distinto en cada visita
-      const cand = REPARTO[floor <= 10 ? floor : 7 + floor % 3], pool = [...new Set([...cand].sort(() => Math.random() - .5))].slice(0, floor < 3 ? 3 : 4), n = Math.min(12, Math.round((3 + floor * .75) * (mod.foes || 1))), have = {};
+      const cand = REPARTO[floor <= 10 ? floor : 7 + floor % 3], pool = [...new Set([...cand].sort(() => Math.random() - .5))].slice(0, floor < 3 ? 3 : 4), n = Math.min(mod.tope || 12, Math.round((3 + floor * .75) * (mod.foes || 1))), have = {};
       const add = (k, p, o) => { if (k === 'craneo') for (let j = 0; j < 3; j++) L.foes.push({ k, x: p.x + (j - 1) * 8, y: p.y + (j & 1) * 5 - 2, grp: o.grp }); else if (k === 'rata') for (let j = 0; j < 3; j++) L.foes.push({ k, x: p.x + (j - 1) * 4, y: p.y + (j & 1) * 4 - 2, grp: o.grp }); else L.foes.push({ k, ...p, ...o }); };
       for (let i = 0; i < n; i++) { const k = pick(pool.filter(k => (have[k] || 0) < (TOPE[k] || 99)).concat(pool.every(k => TOPE[k]) ? ['muerto'] : [])), p = spot(pick(others), k === 'mimico' || k === 'gargola' ? byWall : null); if (!p) continue; have[k] = (have[k] || 0) + 1; add(k, p, { grp: i }); }
       for (let i = 0; i < (mod.rats || 0); i++) { const p = spot(pick(others)); if (p) add('rata', p, { grp: 50 + i }); }
       const s = spot(end); if (s) L.foes.push({ k: 'acechador', ...s });
       // rarezas
       const ok = L.foes.filter(f => !['acechador', 'rata', 'craneo', 'recaudador', 'sanguijuela', 'mimico', 'verdugo'].includes(f.k)).sort(() => Math.random() - .5); for (let i = 0, m = (mod.elite || 0) + (floor > 2 && Math.random() < .5 ? 1 : 0); i < m && ok[i]; i++) ok[i].el = pick(Object.keys(RAROS));
+      if (floor > 1 && Math.random() < (mod.secreto ?? .65)) oculta();
     } else { const p = ctr(15, 11); L.foes.push({ k: L.boss, x: p.x, y: p.y }); }
     finish(); return L;
+    // sala secreta: un cuarto suelto en la roca, lo más cerca posible de la pared agrietada que lleva a él
+    function oculta() {
+      const W = 4, H = 3, p = spot(pick(others), (x, y) => inRoom.has(K(x, y)) && [-1, 0, 1].every(i => at(x + i, y - 1) && !at(x + i, y))); if (!p) return; const px = p.x / TW | 0, py = p.y / TH | 0; let b = null, bd = 1e9;
+      for (let y = 3; y < LH - H - 1; y++) for (let x = 2; x < LW - W - 1; x++) { const d = Math.hypot(x + 1.5 - px, y + 1 - py); if (d >= bd) continue; let ok = true; for (let j = y - 2; ok && j <= y + H; j++) for (let i = x - 1; i <= x + W; i++) if (!at(i, j)) { ok = false; break; } if (ok) { bd = d; b = [x, y]; } }
+      if (!b) return; const [x, y] = b, c = (i, j) => ctr(x + i, y + j), muro = (i, j) => ({ x: (i + .5) * TW, y: j * TH }), tipo = pick(['tesoro', 'despensa', 'santuario']), put = (k, i, j, o) => L.items.push({ k, sec: 1, ...c(i, j), ...o }); carve(x, y, W, H); L.secreta = { x, y, w: W, h: H, tipo };
+      L.props.push({ k: 'grieta', ...muro(px, py), use: 'grieta', lc: null, to: c(0, 0) }, { k: 'grieta', sec: 1, ...muro(x, y), use: 'grieta', lc: [.25, .35, .6], abierta: 1, sale: 1, to: p });
+      if (SAVE.diario < DIARIO.length) put('pagina', 2, 1); else for (let j = 0; j < 6; j++) L.items.push({ k: 'moneda', sec: 1, x: c(2, 1).x + (j % 3 - 1) * 5, y: c(2, 1).y + (j / 3 | 0) * 4 - 2, v: Math.round(rnd(3, 6) * val), f: j });
+      if (tipo === 'tesoro') { put('cofre', 2, 0, { v: Math.round(rnd(18, 26) * val) }); put('cofre', 3, 0, { v: Math.round(rnd(18, 26) * val) }); put('cabo', 3, 2); } else if (tipo === 'despensa') for (const [i, j] of [[3, 0], [3, 2], [0, 2]]) put('cabo', i, j); else { L.props.push({ k: 'altar', sec: 1, ...c(3, 0), use: 'santuario', f: 0 }); put('cabo', 3, 2); }
+    }
     function finish() {
     L.seen = new Uint8Array(LW * LH); L.map = new Uint8Array(LW * LH * 4);
     for (let i = 0; i < LW * LH; i++) { L.map[i * 4] = L.t[i] ? 255 : 0; L.map[i * 4 + 3] = L.wet[i] ? 255 : 0; }
