@@ -10,10 +10,10 @@
     { t: 'Agricultores', d: 'Sus cultivos crecen más rápido.', p: { cosechas: 30, casas: 2 } },
     { t: 'Artesanos', d: 'Tienen herramientas: recolectan el doble y amplían casas.', p: { cosechas: 80, casas: 4, materiales: 150 } },
     { t: 'Mercaderes', d: 'Cargan más y abren un mercado.', p: { casas: 6, trueques: 80 } },
-    { t: 'Gran aldea', d: 'Casas altas, pozo y vidas más largas.', p: { casas: 8, trueques: 250, cosechas: 400 } },
+    { t: 'Gran aldea', d: 'Casas altas, pozo y vidas más largas.', p: { casas: 8, trueques: 150, cosechas: 300 } },
   ];
   const QUEMIDE = { cosechas: 'cosechas', casas: 'casas', materiales: 'materiales', trueques: 'trueques' };
-  const APODOS = { sembrar: 'Manos de Trigo', construir: 'Techo Firme', trocar: 'Buen Trato', rezar: 'Voz del Cielo', pelear: 'Colmillo', compartir: 'Mano Abierta', recolectar: 'Brazos de Roble' };
+  const APODOS = { sembrar: 'Manos de Trigo', construir: 'Techo Firme', trocar: 'Buen Trato', rezar: 'Voz del Cielo', pelear: 'Colmillo', robar: 'Dedos Largos', compartir: 'Mano Abierta', recolectar: 'Brazos de Roble' };
   const SIL = 'a e i o u na ra mi ko lu sa te no ri ma ke lo ti pa ne shi yu bo du fe ga ja vi zu ño'.split(' ');
   const clamp = (x, a, b) => x < a ? a : x > b ? b : x, d2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2, suma = b => b.baya + b.trigo + b.madera + b.piedra, vacio = () => ({ baya: 0, trigo: 0, madera: 0, piedra: 0 });
 
@@ -58,7 +58,14 @@
       if (a.act < 8) { const h = this.alt(a.x, a.y); if (h < 0.22 && r < 0.006) return this.perder(a, b, 'resbaló en la orilla y se lo llevó el agua'); if (n >= 4 && r < 0.0016) return this.perder(a, b, 'tropezó por ir con demasiado peso', true); if (this.noche && a.dT > 12 && !a.enCasa && r < 0.0012) return this.perder(a, b, 'se le cayó en la oscuridad', true); }
       if (a.bolsa.trigo && r < 0.008 && this.lluvias.some(l => d2(l, a) < 64)) this.perder(a, 'trigo', 'la lluvia lo echó a perder');
     },
-    robar(a, b) { const x = this.algo(b); if (!x || suma(a.bolsa) >= this.cupo(a.t) || this.rnd() > 0.35) return; b.bolsa[x]--; a.bolsa[x]++; a.r += 0.05; b.r -= 0.2; const c = b.compra; if (c && c.b === x && c.de.id !== a.id) { this.contar('robo', `{0} volvía a casa con ${EL[x]} que le cambió a {2}, pero {1} se ${LO[x]} robó.`, [b, a, c.de]); b.compra = null; } else { if (c && c.b === x) b.compra = null; this.contar('robo', `{1} le robó ${UN[x]} a {0}.`, [b, a]); } },
+// Robar es una decisión, no un accidente: por eso un mandamiento puede quitarles la costumbre
+    robar(a) {
+      const b = a.presa, x = b && !b.muerto && this.algo(b); if (!x || suma(a.bolsa) >= this.cupo(a.t)) { a.hizo = false; return; }
+      a.rumbo = Math.atan2(b.y - a.y, b.x - a.x); a.manos = this.tick + 90; this.obrar(a, 'robar');
+      if (this.rnd() < (b.act === A.DESCANSAR || this.noche ? 0.2 : 0.45)) { a.r -= 0.25; a.hp = Math.max(0.05, a.hp - 0.05); this.contar('robo', `{1} intentó robarle ${UN[x]} a {0}, pero {0} se dio cuenta.`, [b, a], a.x, a.y, this.rnd() < 0.8); return; }
+      b.bolsa[x]--; a.r += 0.16 / (1 + a.bolsa[x]); a.bolsa[x]++; b.r -= 0.3; this.cuenta[a.t].robos++; const c = b.compra;
+      if (c && c.b === x && c.de.id !== a.id) this.contar('robo', `{0} volvía a casa con ${EL[x]} que le cambió a {2}, pero {1} se ${LO[x]} robó.`, [b, a, c.de]); else this.contar('robo', `{1} le robó ${UN[x]} a {0}.`, [b, a], a.x, a.y, this.rnd() < 0.5); if (c && c.b === x) b.compra = null;
+    },
     // ---- Trueque: cada cual da lo que le sobra y recibe lo que le falta. Como ambos deben ganar,
     // deshacer un trato nunca conviene: así no pueden ganar recompensa cambiando lo mismo sin parar
     trato(a, b) {
@@ -107,6 +114,7 @@
       const n = suma(a.bolsa), cabe = n < this.cupo(a.t); BIENES.forEach((b, i) => { o[55 + i] = Math.min(1, a.bolsa[b] / 3); }); o[59] = n / this.cupo(a.t);
       a.nodo = cabe ? (dm < 3.2 && (dm < dp || a.bolsa.madera <= a.bolsa.piedra || dp >= 3.2) ? md : dp < 3.2 ? pd : null) : null; if (a.nodo) { o[61] = 1; m |= 1 << A.RECOLECTAR; }
       a.socio = this.trato(a, a.al && d2(a.al, a) < 9 ? a.al : null) ? a.al : this.trato(a, a.ri && d2(a.ri, a) < 9 ? a.ri : null) ? a.ri : null; if (a.socio) { o[62] = 1; m |= 1 << A.INTERCAMBIAR; }
+      a.presa = null; if (cabe && !a.cria && (a.manos || 0) <= this.tick) for (const b of [a.ri, a.al]) if (b && !b.muerto && !b.cria && d2(b, a) < 6 && suma(b.bolsa)) { a.presa = b; o[65] = 1; m |= 1 << A.ROBAR; break; }
       if (this.obraPosible(a)) { o[63] = 1; m |= 1 << A.CONSTRUIR; }
       if (cabe) for (const p of this.plantas) if (!p.o && p.f > 0.7) { const d = d2(p, a) * (p.v ? 0.5 : 1); if (d < dc) { dc = d; cd = p; } } a.mies = cd; if (cd) { o[64] = 1; m |= 1 << A.COSECHAR; }
       if (!(m >> A.COMER & 1) && a.e < 0.8 && (a.bolsa.trigo || a.bolsa.baya)) m |= 1 << A.COMER; return m;
@@ -116,6 +124,7 @@
       if (k === A.RECOLECTAR) { const q = a.nodo; if (!q || q.n < 1) { a.hizo = false; return; } mira(q); const n = Math.min(this.epoca[a.t] >= 2 ? 2 : 1, q.n | 0, this.cupo(a.t) - suma(a.bolsa)); q.n -= n; a.r += 0.28 / (1 + a.bolsa[q.k]); a.bolsa[q.k] += n; a.e -= 0.004; C.materiales += n; this.obrar(a, 'recolectar'); return; }
       if (k === A.COSECHAR) { const p = a.mies; if (!p || p.f < 0.7) { a.hizo = false; return; } mira(p); const b = p.v ? 'trigo' : 'baya', n = Math.min(p.v ? 2 : 1, this.cupo(a.t) - suma(a.bolsa)); p.f = 0; a.r += 0.28 / (1 + a.bolsa[b]); a.bolsa[b] += n; if (p.v) { C.cosechas++; this.obrar(a, 'sembrar'); this.hito('cos' + a.t, `${a.nom} recoge la primera cosecha de ${TRIBUS[a.t].nombre}.`, a.t); } return; }
       if (k === A.INTERCAMBIAR) return this.trocar(a);
+      if (k === A.ROBAR) return this.robar(a);
       if (k === A.CONSTRUIR) return this.construir(a);
     },
     comerBolsa(a) { const b = a.bolsa.trigo ? 'trigo' : a.bolsa.baya ? 'baya' : null; if (!b) return false; a.bolsa[b]--; const g = Math.min(1 - a.e, 0.3); a.e += g; a.r += g * 2.5; if (a.compra && a.compra.b === b) { this.contar('comida', `{0} se comió por el camino ${EL[b]} que le cambió a {1}.`, [a, a.compra.de]); a.compra = null; } return true; },

@@ -121,7 +121,7 @@
     }
     guardar() { return { a: b64(Float32Array.from(this.actor.p)), c: b64(Float32Array.from(this.critico.p)), l: this.lecciones, d: [this.nObs, this.nAcc] }; }
     cargar(o) {
-      if (!o.d && this.nObs !== 45) return this.injertar(o, 45, 17);
+      const [obs, acc] = o.d || [45, 17]; if (obs !== this.nObs || acc !== this.nAcc) return this.injertar(o, obs, acc);
       const a = deb64(o.a), c = deb64(o.c);
       if (a.length !== this.actor.n || c.length !== this.critico.n) throw Error('cerebro incompatible');
       this.actor.p.set(a); this.critico.p.set(c); this.lecciones = o.l;

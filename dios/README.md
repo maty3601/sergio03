@@ -10,6 +10,7 @@ Juego 3D en el que eres el dios de dos tribus que aprenden solas (aprendizaje po
 - Hay aldeas: recolectan madera y piedra, cultivan, construyen casas con despensa y hacen trueques. Con lo que logran pasan por cinco épocas, de Vagabundos a Gran aldea.
 - Cada cría elige su nombre al hacerse mayor, con las sílabas de la lengua de su tribu, que cambia con el tiempo.
 - Las historias cuentan hechos de la simulación: quién cambió qué con quién, si llegó a casa o cómo lo perdió.
+- Robar es una decisión aparte: puede salir mal, y «No deberán robar» les quita la costumbre.
 - Un mandamiento es una recompensa o un castigo que sienten al cumplirlo o romperlo. Cuanta más fe tienen, más lo sienten. La fe nunca baja del 50 %: nadie deja de creer.
 - Premiar y Castigar refuerzan o frenan lo que esas personas acaban de hacer.
 - La partida se guarda sola en el navegador. En Menú se puede guardar en un archivo.

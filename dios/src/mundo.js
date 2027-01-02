@@ -1,9 +1,9 @@
 // Simulación de la isla. No sabe nada de gráficos: también corre en Node.
 (function (G) {
   'use strict';
-  const N = 72, DIA = 300, OBS = 65, GLOB = 6, TOPE = 60, RT = 6;
+  const N = 72, DIA = 300, OBS = 66, GLOB = 6, TOPE = 60, RT = 6;
   const FE_MIN = 0.5; // nadie deja de creer: la fe puede crecer, pero nunca baja de aquí
-  const A = { DESCANSAR: 8, COMER: 9, DORADO: 10, ATACAR: 11, TRAICION: 12, COMPARTIR: 13, PLANTAR: 14, REZAR: 15, AMAR: 16, RECOLECTAR: 17, COSECHAR: 18, CONSTRUIR: 19, INTERCAMBIAR: 20 }, NACC = 21;
+  const A = { DESCANSAR: 8, COMER: 9, DORADO: 10, ATACAR: 11, TRAICION: 12, COMPARTIR: 13, PLANTAR: 14, REZAR: 15, AMAR: 16, RECOLECTAR: 17, COSECHAR: 18, CONSTRUIR: 19, INTERCAMBIAR: 20, ROBAR: 21 }, NACC = 22;
   const DIR = [...Array(8)].map((_, i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]);
   const TRIBUS = [{ nombre: 'Brasa', gent: 'los Brasa', color: '#ff8230' }, { nombre: 'Marea', gent: 'los Marea', color: '#3f97f0' }];
   // Conductas que se pueden mandar o prohibir. ac: acción que la realiza; es: situación en que se está.
@@ -11,7 +11,7 @@
     rezar: { t: 'rezar', ac: [A.REZAR] }, compartir: { t: 'compartir su comida', ac: [A.COMPARTIR] },
     plantar: { t: 'plantar arbustos', ac: [A.PLANTAR] }, atacarRival: { t: 'atacar a la otra tribu', ac: [A.ATACAR], f: a => a.objRival },
     traicion: { t: 'atacar a los suyos', ac: [A.TRAICION] }, dorado: { t: 'comer del árbol dorado', ac: [A.DORADO] },
-    intercambiar: { t: 'hacer trueques', ac: [A.INTERCAMBIAR] }, comerciar: { t: 'hacer trueques con la otra tribu', ac: [A.INTERCAMBIAR], f: a => a.socio && a.socio.t !== a.t },
+    robar: { t: 'robar', ac: [A.ROBAR] }, intercambiar: { t: 'hacer trueques', ac: [A.INTERCAMBIAR] }, comerciar: { t: 'hacer trueques con la otra tribu', ac: [A.INTERCAMBIAR], f: a => a.socio && a.socio.t !== a.t },
     cosechar: { t: 'cosechar', ac: [A.COSECHAR] }, recolectar: { t: 'recolectar madera y piedra', ac: [A.RECOLECTAR] }, construir: { t: 'construir casas', ac: [A.CONSTRUIR] }, casa: { t: 'estar en su casa', es: a => !!a.enCasa },
     comer: { t: 'comer', ac: [A.COMER, A.DORADO] }, amar: { t: 'tener hijos', ac: [A.AMAR] },
     descansar: { t: 'descansar', ac: [A.DESCANSAR] }, caminar: { t: 'caminar', ac: [0, 1, 2, 3, 4, 5, 6, 7] },
@@ -33,7 +33,7 @@
       this.sem = sem = sem === undefined ? Math.random() * 1e9 | 0 : sem; this.rnd = G.azar(sem);
       this.tick = 0; this.ids = 1; this.gente = []; this.plantas = []; this.lobos = []; this.lluvias = []; this.mand = [];
       this.fx = []; this.cronica = []; this.terr = 1; this.poder = 60; this.infinito = false; this.arca = true; this.hist = []; this.hitos = {};
-      this.cuenta = [0, 1].map(() => ({ nac: 0, muertes: 0, asesin: 0, edad: 0, comida: 0, gen: 1, cosechas: 0, materiales: 0, trueques: 0 }));
+      this.cuenta = [0, 1].map(() => ({ nac: 0, muertes: 0, asesin: 0, edad: 0, comida: 0, gen: 1, cosechas: 0, materiales: 0, trueques: 0, robos: 0 }));
       this.cer = [0, 1].map(() => new G.Cerebro(OBS, GLOB, NACC, this.rnd)); this.glob = [new Float32Array(GLOB), new Float32Array(GLOB)];
       this.crearTierra(); this.fundar();
       for (let t = 0; t < 2; t++) for (let i = 0; i < 24; i++) this.nacer(t, null, null, true);
@@ -176,7 +176,7 @@
         const b = k === A.ATACAR ? a.obj : a.al; if (!b || b.muerto) { a.hizo = false; return; }
         mira(b); a.e -= 0.015; const lobo = b.lobo, D = (lobo ? 0.3 : 0.1) * a.g.fuerza; b.hp -= D; this.fx.push({ k: 'golpe', x: b.x, y: b.y });
         if (!lobo) {
-          b.r -= D * 1.5; this.obrar(a, 'pelear'); this.robar(a, b); const rob = k === A.TRAICION ? 0 : Math.min(0.025, b.e, 1 - a.e); b.e -= rob; a.e += rob; a.r += rob * 2.5;
+          b.r -= D * 1.5; this.obrar(a, 'pelear'); const rob = k === A.TRAICION ? 0 : Math.min(0.025, b.e, 1 - a.e); b.e -= rob; a.e += rob; a.r += rob * 2.5;
           if (k === A.TRAICION) this.hito('tr' + a.t, `Primera traición en ${TRIBUS[a.t].nombre}: ${a.nom} golpea a ${b.nom}.`, a.t); else this.hito('at' + a.t, `${a.nom} levanta la mano contra ${TRIBUS[b.t].nombre}.`, a.t);
           if (b.hp <= 0) { this.contar('muerte', `{0} mató a {1}.`, [a, b]); this.morir(b, 'asesinato'); if (this.cuenta[b.t].asesin % 25 === 1) this.escribir(`${a.nom} mata a ${b.nom}. ${this.cuenta[b.t].asesin > 1 ? `Van ${this.cuenta[b.t].asesin} asesinatos` : 'Es el primer asesinato'} en ${TRIBUS[b.t].nombre}.`, a.t); }
         } else if (b.hp <= 0) { b.muerto = true; a.r += 1; this.escribir(`${a.nom} abate a un lobo.`, a.t); }
@@ -283,7 +283,7 @@
       for (let t = 0; t < 2; t++) { m.cer[t].cargar(o.cer[t]); m.cer[t].rnd = m.rnd; }
       for (const k of ['tick', 'ids', 'plantas', 'lobos', 'mand', 'cronica', 'hist', 'hitos', 'cuenta', 'prev', 'poder', 'infinito', 'arca'].concat(o.v === 2 ? ['nodos', 'casas', 'suelto', 'historias', 'difuntos', 'epoca', 'lengua'] : [])) m[k] = o[k];
       // Los mundos de antes de las aldeas siguen sirviendo: se les añaden bosques, lengua y contadores
-      for (const c of m.cuenta) for (const k of ['cosechas', 'materiales', 'trueques']) c[k] = c[k] || 0; if (o.v === 1) m.historias = [], m.difuntos = [];
+      for (const c of m.cuenta) for (const k of ['cosechas', 'materiales', 'trueques', 'robos']) c[k] = c[k] || 0; if (o.v === 1) m.historias = [], m.difuntos = [];
       m.h = Float32Array.from(o.h); m.gente = o.gente.map(a => Object.assign({ px: a.x, py: a.y, act: 8, rumbo: 0, r: 0, tr: [], mx: 0, my: 0, o: null, mask: 0, nAl: 0, nRi: 0, dT: 0, pr: null }, a, { fe: Math.max(FE_MIN, a.fe) })); m.gente.forEach(a => m.alma(a)); m.nodos = m.nodos.filter(q => m.alt(q.x, q.y) > 0.1); m.habitar(); return m;
     }
   }

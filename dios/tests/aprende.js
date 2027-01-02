@@ -2,7 +2,7 @@
 // uso: node tests/aprende.js <si|no> [ticks] [semilla]   (si: aprenden; no: grupo de control)
 require('../src/cerebro.js'); require('../src/mundo.js'); require('../src/aldea.js'); const G = globalThis.DIOS;
 const ap = process.argv[2] !== 'no', T = +process.argv[3] || 12000, sem = +process.argv[4] || 7;
-const M = [{ orden: 1, que: 'rezar', cuando: 'noche', tribu: 0, rigor: 1 }, { orden: 0, que: 'traicion', cuando: 'siempre', tribu: 2, rigor: 1 }, { orden: 0, que: 'atacarRival', cuando: 'siempre', tribu: 1, rigor: 1 }, { orden: 1, que: 'compartir', cuando: 'saciado', tribu: 1, rigor: 2 }, { orden: 1, que: 'plantar', cuando: 'siempre', tribu: 0, rigor: 1 }];
+const M = [{ orden: 1, que: 'rezar', cuando: 'noche', tribu: 0, rigor: 1 }, { orden: 0, que: 'traicion', cuando: 'siempre', tribu: 2, rigor: 1 }, { orden: 0, que: 'atacarRival', cuando: 'siempre', tribu: 1, rigor: 1 }, { orden: 1, que: 'compartir', cuando: 'saciado', tribu: 1, rigor: 2 }, { orden: 0, que: 'robar', cuando: 'siempre', tribu: 0, rigor: 1 }];
 const m = new G.Mundo(sem); m.cer.forEach(c => c.activo = ap); const t0 = Date.now(), f = a => a.map(x => x.toFixed(2)).join('/');
 console.log(`== ${ap ? 'APRENDE' : 'CONTROL'} semilla ${sem}`);
 let feMin = 1;
