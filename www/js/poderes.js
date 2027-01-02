@@ -211,9 +211,9 @@ GAME.more(A => {
     },
     list(list, t, on) {
       const P = A.P, T = ART.T, M = ART.F; for (const p of G.pals) list.push([p.y, () => {
-        const walk = t < (p.mt || 0), d = +(p.face < 0), fade = Math.min(1, p.t * 1.2); if (p.k === 'cuervo') return GFX.sprite(S.cuervo[d][(t * 9 | 0) % 2], p.x, p.y, { z: p.z });
+        const walk = t < (p.mt || 0), d = +(p.face < 0), fade = Math.min(1, p.t * 1.2); if (p.k === 'cuervo') return GFX.sprite(S.cuervo[d][(t * 9 | 0) % 2], p.x, p.y, { z: p.z, sh: 1 });
         if (p.k === 'doble') return GFX.sprite(S.thief[d][p.atk > 0 ? T.atk[1] : walk ? T.run[(p.fr * 2 | 0) % 8] : T.idle[(t * 3 | 0) % 4]], p.x, p.y, { a: .8 * fade, tint: [.5, .85, 1.6] });
-        const s = S[p.k === 'gato' ? 'gato' : 'muerto'][d]; GFX.sprite(s[p.atk > 0 ? M.hit : walk ? M.walk + (p.fr * 2 | 0) % 8 : M.idle + (t * 3 | 0) % 4], p.x, p.y, { a: fade, tint: p.k === 'esbirro' ? [.7, 1.05, 1.35] : null });
+        const s = S[p.k === 'gato' ? 'gato' : 'muerto'][d]; GFX.sprite(s[p.atk > 0 ? M.hit : walk ? M.walk + (p.fr * 2 | 0) % 8 : M.idle + (t * 3 | 0) % 4], p.x, p.y, { a: fade, tint: p.k === 'esbirro' ? [.7, 1.05, 1.35] : null, sh: 1 });
       }]);
       const q = G.decoy; if (q) list.push([q.y, () => GFX.sprite(S.candle[2][1][t * 9 % 4 | 0], q.x, q.y, { scale: 2 + Math.sin(t * 12) * .1 })]);
       if (P.shield > 0) list.push([P.y + .2, () => { if (GFX.px) return GFX.disc(8, P.x, P.y, 13 + P.shield * .8, [1, .84, .5], .8, 0, 8); for (let i = 0; i < 22; i++) { const a = i / 22 * tau + t * .7; GFX.glyph('o0O'[i % 3], P.x + Math.cos(a) * 9, P.y - 9 + Math.sin(a) * 12, [1, .92, .68], .35 + .18 * P.shield, true, 0, 1.3); } }]);

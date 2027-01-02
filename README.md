@@ -4,7 +4,7 @@ Juego de fantasía oscura para Android en pixel art, con filtro de televisor ant
 
 ## Carpetas
 - `www/`: el juego. Se abre con `www/index.html`, sin instalar ni compilar nada.
-  - `js/gl.js` luz, sombras, efectos y filtro (WebGL 2); `js/art.js` y `js/art2.js` figuras; `js/pixel.js` suelos y letra en píxel; `js/iconos.js` iconos; `js/data.js` y `js/data2.js` objetos, enemigos y frases.
+  - `js/gl.js` luz, sombras, efectos y filtro (WebGL 2); `js/acabado.js` acabado visual del estilo píxel (sombras de figuras, relieve, niebla, agua, color de cine): va aparte y, si se apaga o falla, `gl.js` dibuja como en la 2.0; `js/art.js` y `js/art2.js` figuras; `js/pixel.js` suelos y letra en píxel; `js/iconos.js` iconos; `js/data.js` y `js/data2.js` objetos, enemigos y frases.
   - `js/level.js` pisos; `js/game.js` partida; `js/poderes.js` poderes, favores y encuentros; `js/enemigos.js` enemigos y jefes de la 2.0; `js/ui.js` menús y controles; `js/audio.js` música y efectos.
 - `android/`: aplicación que incluye `www/`. `bash android/compilar.sh` crea `android/build/la-ultima-vela.apk` (JDK 17 o superior y SDK de Android en `ANDROID_HOME`). También hay archivos de Gradle para abrirlo en Android Studio, aún sin probar.
 - `tests/`: pruebas con Playwright. `node tests/ui.js` revisa menús y controles; `sh tests/bots.sh` juega partidas aceleradas.
@@ -18,3 +18,5 @@ Pruebas añadidas en la 1.2: `node tests/arreglos.js` (un caso por fallo corregi
 Pruebas de la 2.0: `node tests/nuevo.js` (cada poder, enemigo, jefe, encuentro y modo de piso), `node tests/efectos.js <carpeta> poderes|jefes|encuentros` (capturas en acción), `node tests/duelo.js <enemigo>` (dificultad de un enemigo) y `python3 tests/resumen.py <salida de bots.sh>` (duración por piso).
 
 La letra Jersey 10 (`www/letra/`) usa la licencia libre SIL OFL.
+
+Pruebas de la 2.1: `node tests/acabado.js` (el acabado no cambia la partida, cada efecto se apaga, un móvil sin soporte sigue jugando, calidades y contador de FPS).

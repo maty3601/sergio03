@@ -3,7 +3,7 @@
 const SAVE_KEY = 'laultimavela.v1';
 const SAVE = (() => {
   const base = { oro: 0, tengo: ['pala', 'harapos', 'nada', 'sebo'], usa: { arma: 'pala', armadura: 'harapos', equipable: 'nada', vela: 'sebo' }, atajos: [1], record: 0, partidas: 0, fin: {}, visto: {}, muertes: {}, tutor2: 0, practica: 0, saltada: 0, logros: {}, cuenta: {}, curso: 0, elige: 0, inicio: 1, sabe: {}, gracia: {},
-    aj: { musica: 7, efectos: 8, vibra: true, brillo: 5, parpadeo: true, control: 'libre', toque: false, frases: 'normal', zurdo: false, sens: 5, dif: 1, calidad: 'auto', estilo: 'pixel', tubo: 6 } };
+    aj: { musica: 7, efectos: 8, vibra: true, brillo: 5, parpadeo: true, control: 'libre', toque: false, frases: 'normal', zurdo: false, sens: 5, dif: 1, calidad: 'auto', estilo: 'pixel', tubo: 6, fps: false, e_sombra: true, e_oclusion: true, e_niebla: true, e_relieve: true, e_borde: true, e_cera: true, e_agua: true, e_halo: true, e_cine: true } };
   let d = {}; try { d = JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch (e) { }
   const s = { ...JSON.parse(JSON.stringify(base)), ...d, usa: { ...base.usa, ...d.usa }, aj: { ...base.aj, ...d.aj }, cuenta: { ...d.cuenta }, logros: { ...d.logros } };
   for (const k in ITEMS) if (!ITEMS[k].some(i => i.id === s.usa[k])) s.usa[k] = base.usa[k];      // guardado dañado o de otra versión
@@ -400,6 +400,7 @@ const GAME = (() => {
   }
 
   // ---------- Dibujo ----------
+  const CERA = { grumo: .95, cerero: .8, fantasma: .7, monaguillo: .45, polilla: .55, murcielago: .5, sanguijuela: .6, mano: .4, reyrata: .25, rata: .3 };      // por dónde se cuela la luz
   function drawFoe(e) {
     if (e.vis < .03 || e.st === 'hang' && e.z > 40 || e.st === 'buried') return; const n = SPR[e.k] || (e.st === 'stone' ? 'gargolaPiedra' : e.k), set = S[n], dir = +(e.face < 0), t = G.time, T = ART.T, Q = ART.F, thief = n === 'sombra' || n === 'primer'; let f, sh = 0;
     if (e.fr !== e.lf) { e.lf = e.fr; e.mt = t + .14; } const walk = t < (e.mt || 0), wind = e.wind || ['aim', 'swing', 'throw', 'cast', 'fuse', 'play'].includes(e.st), hit = e.now && wind || e.st === 'rush' || e.st === 'dash' && !e.wind || e.st === 'leap' || e.st === 'play' && (t * 3 | 0) % 2, ouch = e.hurt > 0 || e.stun > .3 && !P.V.freeze;
@@ -409,7 +410,7 @@ const GAME = (() => {
     if (hit) sh = e.face * 1.5; else if (wind) sh = -e.face * 1.2 + Math.sin(t * 50) * .35; e.spr = set[dir][f];
     const ice = e.stun > .3 && (P.V.freeze || e.ice), sc = e.sc, top = set[0][0].h * ASP / DEN * sc, rc = e.el && RAROS[e.el].c, o = { a: e.vis * (e.al ?? 1), z: e.z, dis: e.dis, scale: sc, tint: e.hurt > 0 ? [2.6, 1.6, 1.4] : ice ? [.6, .95, 1.5] : e.toxic > 0 ? [.75, 1.25, .6] : e.weak ? [1.5, 1.2, .9] : rc ? rc.map(c => .55 + c * .65) : null };
     if (P.Q.see && e.st === 'chest') o.tint = [1.5, .6, .7];
-    GFX.sprite(set[dir][f], e.x + sh, e.y, o); if (ql > 1 && L.th.water) GFX.sprite(set[dir][f], e.x, e.y, { mode: 2, a: e.vis, scale: sc });
+    o.sh = !e.dead && e.st !== 'under' && e.st !== 'hang'; o.wax = CERA[e.k] || 0; GFX.sprite(set[dir][f], e.x + sh, e.y, o); if (ql > 1 && L.th.water) GFX.sprite(set[dir][f], e.x, e.y, { mode: 2, a: e.vis, scale: sc });
     if (rc && e.vis > .4 && !e.dead) for (let i = 0; i < 3; i++) { const a = t * 2.6 + i * 2.1; GFX.glyph('*', e.x + Math.cos(a) * 7 * sc, e.y, rc, .9, true, top + 3 + Math.sin(a) * 1.6, 1.6); }
     if (e.stun > .3 && !ice && !e.dead) for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.1; GFX.glyph('+', e.x + Math.cos(a) * 5, e.y, [1, .95, .5], .9, true, top + 1 + Math.sin(a) * 1.3, 1.3); }
     const ey = S[n + 'Ojos']; if (ey && e.dis < .3 && (G.time * .37 + e.max) % 1 > .05) GFX.sprite(ey[dir][ey[dir].length > 1 ? f : 0], e.x + sh, e.y, { a: e.vis, z: e.z, scale: sc, tint: e.now || e.st === 'rush' || e.st === 'chase' ? [1, .22, .12] : e.k === 'craneo' ? [.5, 1, .8] : [1, .85, .3] });
@@ -423,14 +424,14 @@ const GAME = (() => {
     const t = G.time, T = ART.T, d = +(P.face < 0), F = P.face, blink = P.inv > 0 && P.inv < .9 && !G.leave && (t * 14 | 0) % 2, roll = P.roll > 0, atk = P.atk > 0, q = atk ? 1 - P.atk / P.atkD : 0;
     let f; if (G.out) f = T.fall[Math.min(2, (2.8 - G.out) * 5 | 0)]; else if (roll) f = T.roll[Math.min(5, (1 - P.roll / .42) * 6 | 0)]; else if (P.hurt > .08) f = T.hurt; else if (P.guard > 0) f = T.guard; else if (atk) f = T.atk[q < .15 ? 0 : q < .6 ? 1 : 2]; else if (P.walk) f = T.run[(P.walk * 2 | 0) % 8]; else f = (t * .31) % 1 > .965 ? T.blink : T.idle[t * 3 % 4 | 0];
     P.spr = S.thief[d][f]; if (blink && SAVE.aj.parpadeo && !roll) return; const go = G.leave ? G.leave / .55 : 1, bx = P.bump > 0 ? -F * P.bump * 14 : 0, bob = P.walk && !atk ? Math.abs(Math.sin((P.walk * 2 | 0) * Math.PI / 4)) * .9 : f < 4 ? [0, .2, .4, .2][f] : 0;
-    const o = { a: go, scale: .55 + .45 * go, tint: P.hurt > 0 ? [2.2, .9, .8] : null }, held = !roll && !G.out && !G.leave;
+    const o = { a: go, scale: .55 + .45 * go, tint: P.hurt > 0 ? [2.2, .9, .8] : null, sh: !roll || P.roll < .3, me: 1 }, held = !roll && !G.out && !G.leave;
     // el arma: al hombro, barriendo o cruzada para bloquear
     const e = 1 - (1 - Math.min(1, q * 1.5)) ** 3, wa = atk ? P.atkA + (e - .5) * P.atkW * P.sw : 0, front = atk && Math.sin(wa) > -.2;
     if (held && !atk && !(P.guard > 0)) arm(F > 0 ? -2.2 : -.94, 1, 8.5 + bob); if (held && atk && !front) arm(wa, 6, 9);
     GFX.sprite(P.spr, P.x + bx, P.y, o); if (ql > 1 && L.th.water) GFX.sprite(P.spr, P.x, P.y, { mode: 2 });
     if (held && front) arm(wa, 6, 9);
     if (P.guard > 0) { arm(F > 0 ? -1.2 : -1.95, 0, 6); const pf = P.guard < P.pw, w = pf ? 1 : .8 + Math.sin(t * 8) * .15; for (let i = -5; i <= 5; i++) for (const k of [0, 1, 2]) GFX.glyph('#+'[k] || (F > 0 ? ')' : '('), P.x + bx + F * (12.5 - i * i * .2 - k * 1.5), P.y - 9 + i * 1.8, pf ? [1, .95, .55] : [.5, .7, 1], w * (1 - k * .28), true, 0, 1.5); }
-    if (!G.out && !G.leave) { const lv = Math.min(2, P.wax / P.max * 3 | 0), ln = P.vx > 14 ? 0 : P.vx < -14 ? 2 : 1; if (roll) GFX.sprite(S.candle[lv][F > 0 ? 0 : 2][t * 14 % 4 | 0], P.x, P.y + .01, { z: 9 }); else { const h = f === T.guard ? 2 : f === T.hurt ? 3.5 : 4.8; GFX.sprite(S.candle[lv][ln][t * 11 % 4 | 0], P.x + bx + F * h, P.y + .01, { z: 9 + bob }); } }
+    if (!G.out && !G.leave) { const lv = Math.min(2, P.wax / P.max * 3 | 0), ln = P.vx > 14 ? 0 : P.vx < -14 ? 2 : 1; if (roll) GFX.sprite(S.candle[lv][F > 0 ? 0 : 2][t * 14 % 4 | 0], P.x, P.y + .01, { z: 9, wax: 1 }); else { const h = f === T.guard ? 2 : f === T.hurt ? 3.5 : 4.8; GFX.sprite(S.candle[lv][ln][t * 11 % 4 | 0], P.x + bx + F * h, P.y + .01, { z: 9 + bob, wax: 1 }); } }
   }
   function draw() {
     const sh = G.shake * (SAVE.aj.parpadeo ? 1 : .35), F = SAVE.aj.parpadeo ? 1 : .15, t = G.time, V = P.V, fl = 1 + (Math.sin(t * 11) * .025 + Math.sin(t * 27.3) * .02 + Math.sin(t * 5.1) * .025) * F;
@@ -439,12 +440,13 @@ const GAME = (() => {
     // cosas planas
     L.holes.forEach(h => GFX.sprite(S.hoyo[0], h.x, h.y + 5)); GFX.sprite(S[L.stairs.open ? 'escalera' : 'tapa'][0], L.stairs.x, L.stairs.y + 6);
     G.sys.flat(t, on); for (const e of L.foes) if (e.st === 'under') { const lock = e.t < .4, n = 26; for (let i = 0; i < n; i++) { const a = i / n * 6.28 + t; GFX.glyph(lock && !GFX.px ? '!' : '.', e.x + Math.cos(a) * 18, e.y + Math.sin(a) * 18, lock ? [1, .25, .15] : [1, .7, .35], .95, true, 0, 1.6); } }
+    const cast = GFX.fine() && ql > 1 && ACABADO.k.sombra;      // con el acabado nuevo la sombra la pone él
     // sombra de contacto: aleja un poco de la vela y se encoge si vuelan
-    const foot = (o, k, a, z = 0) => { const d = dist(o, P) || 1, m = o === P ? 0 : Math.min(2.4, d * .05); GFX.sprite(S.pie[k], o.x + (o.x - P.x) / d * m, o.y + (GFX.px ? -.6 : 1.6) + (o.y - P.y) / d * m * (GFX.px ? .5 : 1), { ay: .5, a: a * Math.max(.25, 1 - z / 40), scale: Math.max(.6, 1 - z / 60) }); };
+    const foot = (o, k, a, z = 0) => { if (cast) return; const d = dist(o, P) || 1, m = o === P ? 0 : Math.min(2.4, d * .05); GFX.sprite(S.pie[k], o.x + (o.x - P.x) / d * m, o.y + (GFX.px ? -.6 : 1.6) + (o.y - P.y) / d * m * (GFX.px ? .5 : 1), { ay: .5, a: a * Math.max(.25, 1 - z / 40), scale: Math.max(.6, 1 - z / 60) }); };
     if (!G.leave) foot(P, P.roll > 0 ? 1 : 0, .55); for (const e of L.foes) if (on(e) && !e.dead && !['under', 'hang', 'stuck', 'buried', 'stone'].includes(e.st)) foot(e, e.T.boss && e.k !== 'primero' ? 2 : ['polilla', 'craneo', 'sanguijuela', 'murcielago', 'rata'].includes(e.k) ? 0 : 1, .5 * e.vis, e.z); for (const p of G.pals) foot(p, p.k === 'cuervo' || p.k === 'gato' ? 0 : 1, .45, p.z); for (const i of L.items) if (on(i) && i.k === 'cabo') foot(i, 0, .35);
     for (const x of G.fx) if (x.k === 'onda') { const q = x.t / x.d; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.28, r = 1.5 + q * 9; GFX.glyph('~', x.x + Math.cos(a) * r, x.y + Math.sin(a) * r * .55, [.6, .95, 1], (1 - q) * .55, false); } }
-    const list = []; for (const p of L.props) if (on(p)) list.push([p.y, () => { const a = S[p.k], f = p.use ? +!!p.done : p.brz ? (p.lit ? (t * 9 + p.x) % 3 | 0 : 3) : p.k === 'corazon' ? +(Math.sin(t * 3) > .3) : (t * 7 + (p.f || 0)) % a.length | 0; GFX.sprite(a[f], p.x, p.y + 1); if (ql > 1 && L.th.water) GFX.sprite(a[f], p.x, p.y + 1, { mode: 2 }); }]);
-    for (const i of L.items) if (on(i)) list.push([i.y, () => { if (i.k === 'cofre') GFX.sprite(S.cofre[0][i.open ? 1 : 0], i.x, i.y); else { GFX.sprite(S[i.k][i.k === 'moneda' ? (t * 7 + i.f) % 4 | 0 : 0], i.x, i.y, { z: i.z || (i.k !== 'moneda' ? 1.2 + Math.sin(t * 2.6 + i.x) * .9 : 0) }); if ((t * .8 + i.x * .13) % 1 < .16) GFX.glyph('*', i.x + 1, i.y - 4, i.k === 'cabo' ? [1, .95, .7] : [1, .85, .35], .8, true); } }]);
+    const list = []; for (const p of L.props) if (on(p)) list.push([p.y, () => { const a = S[p.k], f = p.use ? +!!p.done : p.brz ? (p.lit ? (t * 9 + p.x) % 3 | 0 : 3) : p.k === 'corazon' ? +(Math.sin(t * 3) > .3) : (t * 7 + (p.f || 0)) % a.length | 0; GFX.sprite(a[f], p.x, p.y + 1, { sh: 1, wax: p.k === 'corazon' ? .8 : 0 }); if (ql > 1 && L.th.water) GFX.sprite(a[f], p.x, p.y + 1, { mode: 2 }); }]);
+    for (const i of L.items) if (on(i)) list.push([i.y, () => { if (i.k === 'cofre') GFX.sprite(S.cofre[0][i.open ? 1 : 0], i.x, i.y, { sh: 1 }); else { GFX.sprite(S[i.k][i.k === 'moneda' ? (t * 7 + i.f) % 4 | 0 : 0], i.x, i.y, { z: i.z || (i.k !== 'moneda' ? 1.2 + Math.sin(t * 2.6 + i.x) * .9 : 0), wax: i.k === 'cabo' ? 1 : 0 }); if ((t * .8 + i.x * .13) % 1 < .16) GFX.glyph('*', i.x + 1, i.y - 4, i.k === 'cabo' ? [1, .95, .7] : [1, .85, .35], .8, true); } }]);
     if (L.door && G.floor !== 10) list.push([L.door.y, () => GFX.sprite(S.puerta[0], L.door.x, L.door.y)]);
     for (const e of L.foes) if (on(e)) list.push([e.y, () => drawFoe(e)]);
     list.push([P.y, drawPlayer]); G.sys.list(list, t, on);
@@ -474,14 +476,14 @@ const GAME = (() => {
     lights.push(...ex.filter(on).sort((a, b) => dist(a, P) - dist(b, P)).slice(0, MAXL - 1));
     const dk = 1 - G.fade, b = G.bolt || 0, amb = L.th.amb.map((c, i) => c * (G.out ? .3 : 1.5) + b * [.5, .6, .9][i]);
     const mov = [[P.x, P.y, .75, 20], ...L.foes.filter(e => !e.dead && e.st !== 'hang' && on(e)).slice(0, 7).map(e => [e.x, e.y, .4, 11])];
-    GFX.render({ time: t, bright: (.6 + SAVE.aj.brillo * .08) * dk, lights, amb, soft: ql > 1, fog: ql > 2 ? { c: L.th.fog[0], d: L.th.fog[1] } : null, movers: mov, bloom: ql > 0 ? .8 : .5 });
+    GFX.render({ time: t, bright: (.6 + SAVE.aj.brillo * .08) * dk, lights, amb, soft: ql > 1, fog: ql > 2 || ql > 1 && GFX.fine() ? { c: L.th.fog[0], d: L.th.fog[1] } : null, movers: mov, bloom: ql > 0 ? .8 : .5, hand: [P.x + P.face * 4.8, P.y + 2.5] });
   }
   // Portada: la vela gigante y lo que mira desde lo oscuro
   function drawTitle() {
     const t = G.time, F = SAVE.aj.parpadeo ? 1 : .15, fl = 1 + (Math.sin(t * 9) * .03 + Math.sin(t * 23) * .025) * F, vh = GFX.vh, dim = G.mode === 'title' && !UI.open ? 1 : .32;
     GFX.camera(0, 0); GFX.begin(); const top = -vh * .53, cy = top + 48 + 53 + Math.min(16, Math.max(0, vh * .1 - 4));
     for (let i = 0; i < 7; i++) { const s = Math.sin(i * 91.7) * .5 + .5, x = (i % 2 ? 1 : -1) * (22 + s * (GFX.vw * .5 - 26)), y = top + 40 + ((i * 37) % 89) / 89 * (vh * .6), b = (t * .16 + s * 3) % 1; if (b > .1 && b < .72) for (const o of [-1.7, 1.7]) GFX.glyph(b > .68 || b < .13 ? '-' : 'o', x + o + Math.sin(t * .4 + i) * 1.5, y, i % 3 ? [1, .8, .3] : [1, .25, .15], .85, true, 0, 1.5); }
-    const look = (t * .23) % 1 > .965 ? 1 : Math.sin(t * .5) > .55 ? 2 : 0, br = Math.max(0, 1 - t / 1.3); GFX.sprite(S.velon[look][t * 8 % 4 | 0], 0, cy, { fy: cy - 40, dis: br }); if (!UI.open) GFX.sprite(S.titulo, 0, top + 46 + Math.sin(t * .9) * .5, { fy: top + 60, dis: Math.max(0, 1 - (t - .3) / 1.4) });
+    const look = (t * .23) % 1 > .965 ? 1 : Math.sin(t * .5) > .55 ? 2 : 0, br = Math.max(0, 1 - t / 1.3); GFX.sprite(S.velon[look][t * 8 % 4 | 0], 0, cy, { fy: cy - 40, dis: br, wax: .5 }); if (!UI.open) GFX.sprite(S.titulo, 0, top + 46 + Math.sin(t * .9) * .5, { fy: top + 60, dis: Math.max(0, 1 - (t - .3) / 1.4) });
     if (Math.random() < .012) part(17, cy - 26, 0, 0, 7, 0, 3, 'o', [1, .93, .75], true);
     if (Math.random() < .25) part(rnd(-4, 4), cy - 62, 0, rnd(-5, 5), rnd(-16, -8), 0, 1.8, pick('*.\'+'), [1, .7, .3], true); for (const p of G.parts) GFX.glyph(p.ch, p.x, p.y, p.c, Math.min(1, p.life / p.max * 1.6), true);
     GFX.render({ time: t, bright: (.6 + SAVE.aj.brillo * .08) * dim, lights: [{ x: 0, y: cy - 52, r: 92 * fl, c: [1.35 * fl, 1 * fl, .62 * fl] }], amb: [.05, .045, .08], soft: false, fog: null, movers: [], bloom: 1 });
@@ -489,10 +491,13 @@ const GAME = (() => {
 
   // ---------- Bucle ----------
   let last = 0, acc = 0; G.title = () => { G.mode = 'title'; G.parts = []; G.out = 0; GFX.setLevel(1, 1, new Uint8Array(4)); GFX.setMap(1, 1, new Uint8Array(4)); SND.theme = THEMES[1]; SND.tension = 0; };
-  G.quality = () => { ql = { auto: 3, alta: 3, ahorro: 1 }[SAVE.aj.calidad]; slow = frames = 0; };
+  // nivel de dibujo: 3 máxima, 2 media, 1 ahorro. Al bajar también baja la finura de la pantalla, que es lo que más cuesta
+  const level = n => { ql = n; ACABADO.set(SAVE.aj, n); const d = [2, 2, 2.5, 3][n]; if (GFX.px && GFX.maxDpr !== d) { const was = Math.min(devicePixelRatio || 1, GFX.maxDpr || 3); GFX.maxDpr = d; if (Math.min(devicePixelRatio || 1, d) !== was) GFX.resize(); } };
+  G.quality = () => { level({ auto: 3, alta: 3, media: 2, ahorro: 1 }[SAVE.aj.calidad] || 3); slow = frames = 0; };
+  let fn = 0, ft = 0, fw = 0; const meter = s => { fn++; ft += s; fw = Math.max(fw, s); if (ft < .5) return; UI.fps(Math.round(fn / ft), Math.round(1 / fw), ql); fn = ft = fw = 0; };
   G.frame = now => {
-    requestAnimationFrame(G.frame); if (SAVE.aj.calidad === 'ahorro' && now - last < 31) return; const raw = (now - last) / 1000; last = now; const dt = Math.min(.05, raw || .016); if (document.hidden) return;
-    if (SAVE.aj.calidad === 'auto' && G.mode === 'play') { frames++; if (raw > .024 && raw < .3) slow++; if (frames > 150) { if (slow > 70 && ql > 1) ql--; frames = slow = 0; } } G.ql = ql;
+    requestAnimationFrame(G.frame); if (SAVE.aj.calidad === 'ahorro' && now - last < 31) return; const raw = (now - last) / 1000; last = now; const dt = Math.min(.05, raw || .016); if (document.hidden) return; if (SAVE.aj.fps) meter(raw);
+    if (SAVE.aj.calidad === 'auto' && G.mode === 'play') { frames++; if (raw > .021 && raw < .3) slow++; if (frames > 150) { if (slow > 70 && ql > 1) level(ql - 1); frames = slow = 0; } } G.ql = ql;
     G.time += G.mode === 'pause' ? 0 : dt; if ((acc += dt) > .05) { acc = 0; SND.tick(); }
     if (G.mode === 'title' || G.mode === 'over') { ART.work(5); G.parts = G.parts.filter(p => { p.x += p.vx * dt; p.y += p.vy * dt; return (p.life -= dt) > 0; }); if (G.mode === 'over' && !G.swap) { G.swap = 1; GFX.setLevel(1, 1, new Uint8Array(4)); GFX.setMap(1, 1, new Uint8Array(4)); G.parts = []; } drawTitle(); return; }
     G.swap = 0;

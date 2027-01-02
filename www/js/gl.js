@@ -220,22 +220,27 @@ const GFX = (() => {
     if (!gl) return false;
     prog('light', VS_FS, FS_LIGHT); prog('world', VS_FS, S.px ? PX_WORLD : FS_WORLD); prog('spr', VS_SPR, S.px ? PX_SPR : FS_SPR);
     prog('fog', VS_FS, S.px ? PX_FOG : FS_FOG); if (S.px) prog('crt', VS_FS, FS_CRT); prog('blur', VS_FS, FS_BLUR); prog('bloom', VS_FS, FS_BLOOM);
-    vaoFS = gl.createVertexArray(); vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+    S.fin = null; vaoFS = gl.createVertexArray(); vao = gl.createVertexArray(); gl.bindVertexArray(vao);
     vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
     [[2, 0], [2, 2], [4, 4], [3, 8]].forEach(([n, off], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, F * 4, off * 4); });
     const ix = new Uint16Array(MAXQ * 6);
     for (let i = 0; i < MAXQ; i++) ix.set([0, 1, 2, 2, 1, 3].map(k => k + i * 4), i * 6);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW);
     gl.bindVertexArray(null);
-    S.resize(); return true;
+    S.resize();
+    // acabado moderno: si este móvil no puede con él, se sigue con el dibujo de siempre
+    if (S.px && typeof ACABADO !== 'undefined') try { S.fin = ACABADO.make(core); } catch (e) { drop(e); }
+    return true;
   };
+  let trial = 9; const drop = e => { S.fin = null; S.why = String(e && e.message || e); };
+  S.fine = () => !!S.fin && ACABADO.on && ACABADO.level > 0;      // ¿se está usando el acabado nuevo?
   S.resize = () => {
-    const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 3);
+    const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, S.px ? S.maxDpr || 3 : 3);
     OW = W = cv.width = Math.round(w * dpr); OH = H = cv.height = Math.round(h * dpr);
     // unas 98 columnas en un móvil en vertical; en pantallas grandes, letras mayores
     const css = S.px ? Math.max(3, Math.min(w / 110, h / (130 * ASP))) : Math.max(3.6, Math.min(w / 98, h / (116 * ASP)), dpr < 1.5 ? 5 : 0);
     if (S.px) {                                     // un punto del dibujo mide media letra de ancho
-      const p = css / 2; W = Math.ceil(w / p); H = Math.ceil(h / p); cw = 2; ch = 3.5; gw = Math.ceil(W / cw) + 2; gh = Math.ceil(H / ch) + 2; target('light'); target('em'); target('b1'); target('scr', W, H); S.vw = W / cw / DEN; S.vh = H / ch * ASP / DEN; return;
+      const p = css / 2; W = Math.ceil(w / p); H = Math.ceil(h / p); cw = 2; ch = 3.5; gw = Math.ceil(W / cw) + 2; gh = Math.ceil(H / ch) + 2; target('light'); target('em'); target('b1'); target('scr', W, H); S.vw = W / cw / DEN; S.vh = H / ch * ASP / DEN; if (S.fin) try { S.fin.resize(); } catch (e) { drop(e); } return;
     }
     cw = Math.max(4, Math.round(css * dpr)); ch = Math.round(cw * ASP);
     gw = Math.ceil(W / cw) + 2; gh = Math.ceil(H / ch) + 2;
@@ -243,13 +248,16 @@ const GFX = (() => {
     target('light'); target('em'); target('b1');
     S.vw = W / cw / DEN; S.vh = H / ch * ASP / DEN; S.cw = cw; S.ch = ch; S.k = dpr / cw;
   };
-  S.setSprites = im => upload('spr', im.width, im.height, im.data);
+  S.setSprites = im => {
+    upload('spr', im.width, im.height, im.data); if (!S.fin) return;
+    const a = new Uint32Array(im.data.buffer, im.data.byteOffset, im.data.byteLength >> 2); let i = a.length - 1; while (i > 0 && !a[i]) i--; S.fin.sprites(0, Math.floor(i / im.width) + 1);
+  };
   // actualiza solo unas filas de la lámina: lo recién dibujado
-  S.patchSprites = (im, y0, y1) => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex.spr); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y0, im.width, y1 - y0, gl.RGBA, gl.UNSIGNED_BYTE, im.data.subarray(y0 * im.width * 4, y1 * im.width * 4)); };
-  S.setLevel = (w, h, px) => { upload('level', w, h, px); S.lw = w; S.lh = h; };
-  S.setMap = (w, h, px) => { upload('map', w, h, px, true); S.mw = w; S.mh = h; };
+  S.patchSprites = (im, y0, y1) => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex.spr); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y0, im.width, y1 - y0, gl.RGBA, gl.UNSIGNED_BYTE, im.data.subarray(y0 * im.width * 4, y1 * im.width * 4)); if (S.fin) S.fin.sprites(y0, y1); };
+  S.setLevel = (w, h, px) => { upload('level', w, h, px); S.lw = w; S.lh = h; if (S.fin) S.fin.level(); };
+  S.setMap = (w, h, px) => { upload('map', w, h, px, true); S.mw = w; S.mh = h; if (S.fin) S.fin.level(); };
 
-  S.begin = () => { nq = 0; };
+  S.begin = () => { nq = 0; if (S.fin) S.fin.begin(); };
   // un rectángulo en puntos de pantalla, con su trozo de lámina
   const quad = (px, py, w, h, u0, v0, u1, v1, t, a, foot, md, dis) => {
     if (nq >= MAXQ || px > W || px + w < 0 || py > H + h || py + h < -h) return; let i = nq++ * 4 * F;
@@ -258,7 +266,8 @@ const GFX = (() => {
   const U = 2 * DEN;                              // puntos por unidad del mundo
   function spritePx(s, x, y, o) {
     const sc = o.scale || 1, md = o.mode || 0, w = s.pw * sc, h = s.ph * sc, X = Math.round(x * U - s.fw * sc * (o.ax ?? .5) - S.cx + (s.fl ? s.fw - s.tx - s.pw : s.tx) * sc), Y = md === 2 ? Math.round(y * U - S.cy + (s.fh - s.ty - s.ph) * sc) : Math.round((y - (o.z || 0)) * U - s.fh * sc * (o.ay ?? 1) - S.cy + s.ty * sc);
-    let u0 = s.u, u1 = s.u + s.pw, v0 = s.v, v1 = s.v + s.ph; if (s.fl) [u0, u1] = [u1 - .001, u0 - .001]; if (md === 2) [v0, v1] = [v1 - .001, v0 - .001]; quad(X, Y, w, h, u0, v0, u1, v1, o.tint || WHITE, o.a ?? 1, (o.fy ?? y) * U, md, o.dis || 0);
+    let u0 = s.u, u1 = s.u + s.pw, v0 = s.v, v1 = s.v + s.ph; if (s.fl) [u0, u1] = [u1 - .001, u0 - .001]; if (md === 2) [v0, v1] = [v1 - .001, v0 - .001]; quad(X, Y, w, h, u0, v0, u1, v1, o.tint || WHITE, o.a ?? 1, (o.fy ?? y) * U, md || (o.wax || 0) * .49, o.dis || 0);
+    if (o.sh && S.fin) S.fin.cast(s, x, y, o);
   }
   // Chispas y trazos: cada signo es un motivo de uno a cinco puntos
   const DOTS = { '.': 0, ',': 0, "'": 0, '`': 0, ':': 0, '-': 1, '=': 1, '~': 1, '_': 1, '|': 2, '/': 3, '\\': 4, '*': 5, '+': 5, 'x': 5, 'X': 5 };
@@ -309,6 +318,8 @@ const GFX = (() => {
     }
     return { u, T };
   }
+  const core = { S, progs, tex, fb, prog, mkTex, use, DEN, MAXL, MAXM, get gl() { return gl; }, src: { VS: VS_FS, VSS: VS_SPR, HEAD, PX, LIGHT: FS_LIGHT, SPR: PX_SPR, CRT: FS_CRT },
+    size: () => ({ W, H, gw, gh, OW, OH, cw, ch }), full: () => full(), quads: () => quads(), sendQuads: () => { gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, nq * 4 * F); } };
   const full = () => { gl.bindVertexArray(vaoFS); gl.drawArrays(gl.TRIANGLES, 0, 3); };
   const quads = () => { gl.bindVertexArray(vao); gl.drawElements(gl.TRIANGLES, nq * 6, gl.UNSIGNED_SHORT, 0); };
   S.camera = (x, y) => {                          // (x,y) = centro de la vista en unidades
@@ -318,6 +329,10 @@ const GFX = (() => {
   const lpA = new Float32Array(MAXL * 4), lcA = new Float32Array(MAXL * 4), mvA = new Float32Array(MAXM * 4);
   // e: {time, bright, lights:[{x,y,r,c,shadow}], amb, fog:{c,d}, movers, bloom, soft, fx}
   S.render = e => {
+    if (S.fine()) {
+      if (trial > 0) for (let i = 0; i < 9 && gl.getError(); i++);      // los primeros cuadros se vigilan
+      try { S.fin.render(e); if (trial > 0) { trial--; const k = gl.getError(); if (k) throw Error('GL ' + k); } return; } catch (x) { drop(x); gl.disable(gl.SCISSOR_TEST); gl.blendEquation(gl.FUNC_ADD); }
+    }
     S.time = e.time; S.bright = e.bright;
     const nl = Math.min(MAXL, e.lights.length);
     for (let i = 0; i < nl; i++) { const l = e.lights[i]; lpA.set([l.x, l.y, l.r, l.shadow ? 1 : 0], i * 4); lcA.set([...l.c, 0], i * 4); }

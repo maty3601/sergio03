@@ -88,7 +88,7 @@ const LEVEL = (() => {
     finish(); return L;
     function finish() {
     L.seen = new Uint8Array(LW * LH); L.map = new Uint8Array(LW * LH * 4);
-    for (let i = 0; i < LW * LH; i++) L.map[i * 4] = L.t[i] ? 255 : 0;
+    for (let i = 0; i < LW * LH; i++) { L.map[i * 4] = L.t[i] ? 255 : 0; L.map[i * 4 + 3] = L.wet[i] ? 255 : 0; }
     L.cols.forEach(c => { if (c.k !== 'brasero') L.map[K(c.x / TW | 0, c.y / TH | 0) * 4] = 128; });
     paint(L);
     }
@@ -131,6 +131,6 @@ const LEVEL = (() => {
     }
     L.px = px; L.pw = w; L.ph = h;
   }
-  S.load = L => { GFX.setLevel(L.pw, L.ph, L.px); GFX.setMap(LW, LH, L.map); };
+  S.load = L => { GFX.zone = THEMES.indexOf(L.th); GFX.setLevel(L.pw, L.ph, L.px); GFX.setMap(LW, LH, L.map); };
   return S;
 })();

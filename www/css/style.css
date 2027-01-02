@@ -126,3 +126,5 @@ button{transition:transform .08s}button:active{transform:scale(.97)}
 .px .pw .ic{border:0;border-radius:0;background:#0d0911;box-shadow:0 -3px var(--c),0 3px var(--c),-3px 0 var(--c),3px 0 var(--c)}
 .px .row{border-bottom-color:#3a2c40}.px .tabs{margin-bottom:16px}.px #scr header{margin-bottom:16px}.px #tax{--e:#ffd64a}
 @media(max-width:350px){.px{font-size:20px}.px #ctl button small{font-size:16px}}
+#fps{position:fixed;left:50%;bottom:calc(2px + var(--b));transform:translateX(-50%);z-index:60;white-space:nowrap;pointer-events:none;font-size:13px;line-height:1.2;color:#9dff8a;background:#000b;padding:1px 8px}.px #fps{font-size:17px}
+.fx small{display:block;color:var(--dim);font-size:13px}.px .fx small{font-size:18px;line-height:1.05}.fx{padding:8px 0}.fx button{flex:none}.duo{display:flex;gap:10px}

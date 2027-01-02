@@ -33,7 +33,7 @@ const ART = (() => {
   function alloc(w, h) {
     if (shelfX + w > AW) { shelfX = 0; shelfY += shelfH; shelfH = 0; }
     if (shelfY + h > AH) throw Error('lámina llena');
-    const r = { u: shelfX, v: shelfY, w, h }; touch(shelfY, shelfY + h); shelfX += w; shelfH = Math.max(shelfH, h); return r;
+    const r = { u: shelfX, v: shelfY, w, h }; touch(shelfY, shelfY + h); const gap = A.px ? 1 : 0; shelfX += w + gap; shelfH = Math.max(shelfH, h + gap); return r;      // un punto de aire: el relieve mira a los vecinos
   }
   // Pincel con trazos cortos. Unidades: celda = 4 x 7
   function brush(c, m) {
